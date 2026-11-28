@@ -1,4 +1,4 @@
-// «Mis eventos» (decisión 99): prioridad y ocultar por persona; bloquear y eliminar solo el backend.
+// «Mis eventos» (decisión 100): prioridad y ocultar por persona; bloquear y eliminar solo el backend.
 // Cada prueba corre en una transacción que se deshace al final. Se corre con `npm run test:db`.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import pg from "pg";

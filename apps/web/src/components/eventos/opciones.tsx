@@ -21,7 +21,7 @@ const DELETE_REASONS = [
 type Result = { ok: boolean; error: string | null };
 
 /**
- * Cuadro de opciones de cada tarjeta (decisión 99). Se abre con la casilla «Opciones».
+ * Cuadro de opciones de cada tarjeta (decisión 100). Se abre con la casilla «Opciones».
  * Cualquiera: prioridad y ocultar de su lista. Solo el backend: bloquear (crisis o actualización) y eliminar.
  */
 export function EventOptions({

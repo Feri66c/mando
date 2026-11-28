@@ -22,7 +22,7 @@ export default async function MyEventsPage() {
     getMyLook(user.id),
   ]);
   const canCreate = orgs.length > 0;
-  // Decisión 99: la papelera no aparece en la lista; lo oculto va aparte, plegado. El orden es mi prioridad.
+  // Decisión 100: la papelera no aparece en la lista; lo oculto va aparte, plegado. El orden es mi prioridad.
   const visible = events.filter((e) => !e.archivedAt && !e.hiddenAt);
   const hidden = events.filter((e) => !e.archivedAt && e.hiddenAt);
   const trash = events.filter((e) => e.archivedAt && e.role === "backend");
@@ -179,7 +179,7 @@ function EventCard({ event, client: brand }: { event: MyEvent; client: { name: s
       </li>
     );
   }
-  // Bloqueado: solo el productor general entra (decisión 99).
+  // Bloqueado: solo el productor general entra (decisión 100).
   if (blocked && !isBackend) {
     return (
       <li>

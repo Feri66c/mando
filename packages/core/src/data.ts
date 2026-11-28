@@ -47,7 +47,7 @@ export type MyEvent = {
   /** Directo, de agencia o tercerizado (decisión 62), y el nombre de la agencia si la hay. */
   modality: string;
   agencyName: string | null;
-  /** Mi orden (decisión 99): 1 alta, 2 media, 3 baja. Y si lo oculté de mi lista. */
+  /** Mi orden (decisión 100): 1 alta, 2 media, 3 baja. Y si lo oculté de mi lista. */
   priority: 1 | 2 | 3;
   hiddenAt: string | null;
   /** Bloqueado por el backend: por crisis o por actualización. Nadie más del equipo entra. */

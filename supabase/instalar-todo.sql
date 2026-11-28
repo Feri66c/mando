@@ -8277,8 +8277,8 @@ select distinct on (b.event_id) b.event_id, left(trim(b.body), 10000), b.created
 on conflict (event_id) do nothing;
 
 
--- ===================== 20261221000028_orden_bloqueo_y_papelera.sql =====================
--- MANDO · Ordenar, ocultar, bloquear y eliminar eventos desde «Mis eventos» (decisión 99).
+-- ===================== 20261222000029_orden_bloqueo_y_papelera.sql =====================
+-- MANDO · Ordenar, ocultar, bloquear y eliminar eventos desde «Mis eventos» (decisión 100).
 --
 -- 1. Cada persona ordena SU lista: prioridad (1 alta, 2 media, 3 baja) y puede ocultar un evento solo para ella.
 -- 2. El backend del evento lo puede BLOQUEAR por crisis o por actualización: nadie más del equipo entra

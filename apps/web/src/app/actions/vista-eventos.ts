@@ -1,6 +1,6 @@
 "use server";
 
-// «Mis eventos» (decisión 99): prioridad y ocultar son de cada persona; bloquear y eliminar, del backend.
+// «Mis eventos» (decisión 100): prioridad y ocultar son de cada persona; bloquear y eliminar, del backend.
 // Los permisos los decide la base (set_my_event_view, set_event_block, set_event_archived).
 
 import { refresh } from "next/cache";

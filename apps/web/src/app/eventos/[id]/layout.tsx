@@ -22,7 +22,7 @@ export default async function EventLayout({ children, params }: { children: Reac
   const ctx = await getEventContext(id);
   if (!ctx) notFound(); // no es miembro: para la base de datos, el evento no existe
   const { user, event, isTeam } = ctx;
-  // Decisión 99: en la papelera o bloqueado, solo el productor general entra.
+  // Decisión 100: en la papelera o bloqueado, solo el productor general entra.
   if (event.archivedAt && event.role !== "backend") notFound();
   if (event.blockedAt && event.role !== "backend") {
     return (
