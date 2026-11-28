@@ -19,7 +19,7 @@ export default async function PanelPage() {
   const user = await getCurrentUser();
   const orgs = await getAdminOrgs(user.id);
   if (orgs.length === 0) redirect("/eventos"); // solo el productor general tiene panel
-  const events = (await getMyEvents(user.id)).filter((e) => e.role === "backend");
+  const events = (await getMyEvents(user.id)).filter((e) => e.role === "backend" && !e.archivedAt);
   const brand = await getMyOrgBrand(user.id);
   const myOrg = brand?.isAdmin ? brand : null;
   const requests = myOrg ? await getOrgRequests(myOrg.id) : [];
