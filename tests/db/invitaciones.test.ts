@@ -96,10 +96,11 @@ describe("Crear un evento desde su plantilla", () => {
       expect(me[0].welcomed_at).not.toBeNull();
 
       expect((await admin("select body from briefs where event_id = $1", [id])).rows[0].body).toBe("Entregar 2000 muestras.");
-      const log = (await admin("select kind, summary from log_entries where event_id = $1", [id])).rows;
-      expect(log).toHaveLength(1);
-      expect(log[0].kind).toBe("event_created");
-      expect(log[0].summary).toContain("5 piezas");
+      // El brief de creación es el brief que lee el equipo (decisión 99).
+      expect((await admin("select version, summary from event_briefs where event_id = $1", [id])).rows[0]).toEqual({ version: 1, summary: "Entregar 2000 muestras." });
+      const log = (await admin("select kind, summary from log_entries where event_id = $1 order by id", [id])).rows;
+      expect(log.map((l) => l.kind).sort()).toEqual(["brief_updated", "event_created"]);
+      expect(log.find((l) => l.kind === "event_created")?.summary).toContain("5 piezas");
     });
   });
 
