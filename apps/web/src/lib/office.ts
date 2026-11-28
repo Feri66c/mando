@@ -175,7 +175,8 @@ export async function buildBreakdownXlsx(d: BreakdownSheetInput): Promise<Buffer
     if (isTotal) for (let c = 2; c <= 8; c++) row.getCell(c).fill = fill(NAVY);
     if (labelText === "Subtotal") for (let c = 2; c <= 8; c++) row.getCell(c).border = { top: { style: "thin", color: { argb: NAVY } } };
   });
-  wb.definedNames.add(`'Resumen'!$E$${totalRow}`, "Subtotal");
+  // «Subtotal» chocaría con la función SUBTOTAL de Excel.
+  wb.definedNames.add(`'Resumen'!$E$${totalRow}`, "SubtotalLocal");
   wb.definedNames.add(`'Resumen'!$E$${totalRow + 4}`, "TotalLocal");
   top.getCell(`C${totalRow + 6}`).value = "Cambia el país, el fee o el impuesto en las celdas amarillas: todo se recalcula, también cuando borras filas en Desglose.";
   top.getCell(`C${totalRow + 6}`).font = font({ size: 9, color: { argb: MUTED } });
@@ -201,7 +202,7 @@ export async function buildBreakdownXlsx(d: BreakdownSheetInput): Promise<Buffer
   cover.getCell("B9").alignment = { wrapText: true, vertical: "top" };
   const kpis: [ExcelJS.CellValue, ExcelJS.CellValue, string][] = [
     ["ÍTEMS", { formula: `SUM('Resumen'!D${first}:D${last})` }, "0"],
-    [{ formula: `"SUBTOTAL ("&Moneda&")"` }, { formula: "Subtotal" }, MONEY],
+    [{ formula: `"SUBTOTAL ("&Moneda&")"` }, { formula: "SubtotalLocal" }, MONEY],
     [{ formula: `"TOTAL ("&Moneda&")"` }, { formula: "TotalLocal" }, MONEY],
     ["TOTAL (US$)", { formula: "IFERROR(TotalLocal/TipoCambio,0)" }, MONEY],
   ];
@@ -311,7 +312,8 @@ export async function buildBreakdownXlsx(d: BreakdownSheetInput): Promise<Buffer
   }
   total.height = 24;
   ws.autoFilter = { from: "A6", to: `L${row - 1}` };
-  ws.pageSetup = { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 };
+  // Sin fitToPage: junto con las filas agrupadas, ExcelJS escribe <sheetPr> en un orden que Excel da por dañado.
+  ws.pageSetup = { orientation: "landscape", scale: 55, paperSize: 9 };
   ws.headerFooter = { oddFooter: "&LMANDO · Desglose para cotizar&Rpágina &P de &N" };
 
   // ---- Original de la IA (oculto) --------------------------------------------------------
