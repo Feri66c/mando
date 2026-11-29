@@ -389,7 +389,7 @@ Fecha: 26 de noviembre de 2026. Pedido de Fer al revisar la app publicada.
 | 110 | Un evento cerrado se sigue pudiendo leer | El banco de talentos usaba el candado de «cambiar» para leer y su pantalla se caía en los eventos cerrados. Leer pide ser del equipo con nivel 1 o 2; cambiar sigue pidiendo el candado completo. |
 | 111 | Empezar pide la planificación completa | «Empezar ahora» solo funciona con la planificación completa (o en modo diseño) y dice qué falta. A su hora el evento entra en vivo igual, porque ocurre, pero si falta algo levanta una red flag «El evento empezó con la planificación incompleta» con la lista. |
 | 112 | Una sola fecha tope en el expediente | Si el evento se creó con poco tiempo, la fecha tope del expediente es la de los documentos urgentes (48 h desde que se crearon), no la de 48 h antes del evento, para que la pantalla no muestre dos plazos distintos. |
-| 113 | Fechas y lecturas más claras | La hoja de ruta bloqueada muestra el plan en solo lectura; cada actividad de otro día dice su día. Varias alertas automáticas del mismo minuto salen en una línea de la bitácora. «Cambio» en Hoy pasa a llamarse «Mover hora» para no confundirlo con «Registrar un cambio». La app corre en São Paulo, junto a la base. |
+| 113 | Fechas y lecturas más claras | La hoja de ruta bloqueada muestra el plan en solo lectura; cada actividad de otro día dice su día. Varias alertas automáticas del mismo minuto salen en una línea de la bitácora. «Cambio» en Hoy pasa a llamarse «Mover hora» para no confundirlo con «Registrar un cambio». La app corre en São Paulo, junto a la base. El índice de People Experience no cuenta «Cumplimiento» hasta que empieza la primera actividad. |
 
 ## Supuestos de esta tanda
 

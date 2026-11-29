@@ -62,8 +62,9 @@ export function peopleExperience(d: ExperienceData): ExperienceResult {
       fact: d.itemsStarted > 0 ? `${d.itemsOnTime} de ${d.itemsStarted} empezaron a su hora` : "Aún no empieza ninguna actividad",
     },
     cumplimiento: {
-      value: d.itemsTotal > 0 ? d.itemsDone / d.itemsTotal : null,
-      fact: d.itemsTotal > 0 ? `${d.itemsDone} de ${d.itemsTotal} terminadas` : "Sin hoja de ruta",
+      // Antes de que empiece la primera actividad no hay nada que cumplir todavía: no resta.
+      value: d.itemsTotal > 0 && d.itemsStarted > 0 ? d.itemsDone / d.itemsTotal : null,
+      fact: d.itemsTotal === 0 ? "Sin hoja de ruta" : d.itemsStarted === 0 ? "Aún no empieza ninguna actividad" : `${d.itemsDone} de ${d.itemsTotal} terminadas`,
     },
     estabilidad: {
       value: d.itemsTotal > 0 ? 1 - clamp(weighted(d.changes, config.peso_de_cada_cambio, 0.75) / d.itemsTotal) : null,
