@@ -43,10 +43,14 @@ export function personFilePath(organizationId: string, kind: "foto" | "dni", fil
   return `personas/${organizationId}/${kind}/${fileId}.${safeExtension(fileName)}`;
 }
 
-// ---- Último minuto (decisión 80) ----
+// ---- Registrar un cambio (decisiones 80 y 108) ----
 
-export type LastMinuteKind = { clave: string; nombre: string; ejemplo: string; ir_a: string | null };
-export const LAST_MINUTE_KINDS: readonly LastMinuteKind[] = lastMinute.tipos;
+/** Qué cambia para la cadena de mando. La urgencia la calcula el servidor con la hora del evento. */
+export const CHANGE_KINDS = ["persona", "proveedor", "horario", "locacion", "otro"] as const;
+export type ChangeKind = (typeof CHANGE_KINDS)[number];
+
+export type LastMinuteKind = { clave: string; nombre: string; ejemplo: string; cambia: ChangeKind; ir_a: string | null };
+export const LAST_MINUTE_KINDS: readonly LastMinuteKind[] = lastMinute.tipos as LastMinuteKind[];
 
 export function validateLastMinute(): string[] {
   const problems: string[] = [];
@@ -56,6 +60,7 @@ export function validateLastMinute(): string[] {
     if (keys.has(k.clave)) problems.push(`Tipo repetido: ${k.clave}.`);
     keys.add(k.clave);
     if (!k.nombre.trim() || k.nombre.length > 60) problems.push(`Nombre inválido en ${k.clave}.`);
+    if (!(CHANGE_KINDS as readonly string[]).includes(k.cambia)) problems.push(`«cambia» inválido en ${k.clave}.`);
   }
   if (LAST_MINUTE_KINDS.length === 0) problems.push("Falta al menos un tipo de último minuto.");
   return problems;

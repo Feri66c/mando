@@ -5,8 +5,11 @@ import type { Talent } from "./talents";
 import { EXPERIENCE_TOLERANCE_MIN, type ChangeOrigin, type ExperienceData, type MinuteRow, type MomentTag } from "./experience";
 import { isVisibility, type AccessRow, type BrandKind, type ChainMember, type EmergencyKind, type EmergencyWindow, type RequestStatus, type Visibility } from "./command";
 import {
+  fallbackPhase,
+  isEventPhase,
   isEventRole,
   type AlertStatus,
+  type EventPhase,
   type CommitmentOutcome,
   type EventRole,
   type EventStatus,
@@ -57,6 +60,9 @@ export type MyEvent = {
   /** En la papelera: no aparece en la lista de nadie; el backend lo puede restaurar. */
   archivedAt: string | null;
   archivedReason: string | null;
+  /** Fase única del evento (decisión 101) y, si está en planificación, lo que falta. */
+  phase: EventPhase;
+  phaseMissing: string | null;
 };
 
 export type RouteItem = {
@@ -149,6 +155,8 @@ function toMyEvent(
     blockedNote: e.blocked_note ?? null,
     archivedAt: e.archived_at ?? null,
     archivedReason: e.archived_reason ?? null,
+    phase: fallbackPhase({ status: e.status, blockedAt: e.blocked_at ?? null, archivedAt: e.archived_at ?? null }),
+    phaseMissing: null,
   };
 }
 
@@ -159,6 +167,15 @@ export function compareMyEvents(a: MyEvent, b: MyEvent): number {
 
 /** «Mis eventos»: los eventos donde la persona es miembro, con su rol en cada uno. */
 export async function fetchMyEvents(client: SupabaseClient, userId: string): Promise<MyEvent[]> {
+  // Primero la base pone al día el estado de mis eventos (en vivo a su hora, cerrado 12 h después) y dice su fase.
+  // Si la pieza 30 aún no está instalada, se sigue con la fase deducida del estado guardado.
+  const phases = new Map<string, { phase: EventPhase; missing: string | null }>();
+  const { data: phaseRows, error: phaseError } = await client.rpc("my_event_phases");
+  if (!phaseError && Array.isArray(phaseRows)) {
+    for (const r of phaseRows as { event_id: string; phase: string; missing: string | null }[]) {
+      if (isEventPhase(r.phase)) phases.set(r.event_id, { phase: r.phase, missing: r.missing ?? null });
+    }
+  }
   const { data, error } = await client
     .from("event_members")
     .select(`role, title, level, welcomed_at, accepted_at, visibility, priority, hidden_at, events (${EVENT_COLUMNS})`)
@@ -180,6 +197,10 @@ export async function fetchMyEvents(client: SupabaseClient, userId: string): Pro
         row.priority as number | null,
         row.hidden_at as string | null,
       );
+    })
+    .map((e) => {
+      const p = e && phases.get(e.id);
+      return e && p ? { ...e, phase: p.phase, phaseMissing: p.missing } : e;
     })
     .filter((e): e is MyEvent => e !== null)
     .sort(compareMyEvents);
@@ -640,6 +661,8 @@ export type Requirement = {
   title: string;
   mandatory: boolean;
   dueAt: string | null;
+  /** Nació sin tiempo para su plazo normal: tiene 48 horas desde que se creó (decisión 104). */
+  urgent: boolean;
   status: "pending" | "done" | "not_applicable";
   ownerId: string | null;
   ownerName: string | null;
@@ -656,7 +679,7 @@ export type Requirement = {
 export async function fetchRequirements(client: SupabaseClient, eventId: string): Promise<Requirement[]> {
   const { data, error } = await client
     .from("event_requirements")
-    .select("id, key, category, title, mandatory, due_at, status, owner_id, file_path, file_name, note, done_at, sworn_at, owner:profiles!event_requirements_owner_id_fkey (full_name), signer:profiles!event_requirements_done_by_fkey (full_name)")
+    .select("id, key, category, title, mandatory, due_at, urgent, status, owner_id, file_path, file_name, note, done_at, sworn_at, owner:profiles!event_requirements_owner_id_fkey (full_name), signer:profiles!event_requirements_done_by_fkey (full_name)")
     .eq("event_id", eventId)
     .order("sort_order", { ascending: true });
   if (error) throw new Error(`No se pudo leer el expediente: ${error.message}`);
@@ -674,6 +697,7 @@ export async function fetchRequirements(client: SupabaseClient, eventId: string)
     title: r.title as string,
     mandatory: Boolean(r.mandatory),
     dueAt: (r.due_at as string | null) ?? null,
+    urgent: Boolean(r.urgent),
     status: r.status as Requirement["status"],
     ownerId: (r.owner_id as string | null) ?? null,
     ownerName: (first(r.owner) as { full_name: string | null } | null)?.full_name ?? null,

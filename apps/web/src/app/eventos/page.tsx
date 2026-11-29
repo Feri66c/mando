@@ -138,7 +138,7 @@ function EventCard({ event, client: brand }: { event: MyEvent; client: { name: s
         </div>
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <EventStatusText status={event.status} />
+        <EventStatusText phase={event.phase} />
         <span className="flex items-center gap-2">
           {PRIORITY_LABEL[event.priority] && (
             <span className={`senal font-mono text-xs uppercase tracking-[0.12em] ${event.priority === 1 ? "text-gold-500" : "text-ink-muted"}`}>
@@ -155,6 +155,9 @@ function EventCard({ event, client: brand }: { event: MyEvent; client: { name: s
         <p className="font-display text-xl font-bold uppercase tracking-wide text-gold-500">{event.title ?? ROLE_LABEL[event.role]}</p>
       )}
       <h2 className="mt-2 font-display text-lg font-semibold leading-snug">{event.name}</h2>
+      {event.phase === "planificacion" && event.phaseMissing && event.role !== "viewer" && (
+        <p className="mt-1 line-clamp-2 text-xs text-ink-muted">Falta · {event.phaseMissing}</p>
+      )}
       <p className="mt-2 font-mono text-base font-medium">
         {when.length > 1 ? (
           <>

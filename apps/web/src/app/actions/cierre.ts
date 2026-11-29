@@ -235,3 +235,18 @@ export async function saveSatisfactionAction(_prev: CierreState, fd: FormData): 
   if (!Number.isInteger(stars) || stars < 1 || stars > 5) return { ok: false, error: "Elige de 1 a 5." };
   return run("save_satisfaction", { p_event: text(fd, "event_id"), p_stars: stars, p_comment: text(fd, "comment") || null }, "Gracias. Tu ficha quedó guardada.");
 }
+
+/** El backend adelanta el inicio: el evento pasa a «En vivo» ya, sin esperar la hora. */
+export async function startEventAction(eventId: string): Promise<CierreState> {
+  return run("start_event", { p_event: eventId }, "El evento está en vivo.");
+}
+
+/** El backend reabre un evento cerrado; desde ahí no se vuelve a cerrar solo. */
+export async function reopenEventAction(eventId: string): Promise<CierreState> {
+  return run("reopen_event", { p_event: eventId }, "Evento reabierto. Ciérralo a mano cuando termines.");
+}
+
+/** Pasa el desglose guardado a las partidas del presupuesto, a costo 0 («por cotizar»). */
+export async function applyBreakdownAction(breakdownId: string): Promise<CierreState> {
+  return run("apply_breakdown_to_budget", { p_breakdown: breakdownId }, "Listo: los ítems ya están en el presupuesto, por cotizar.");
+}

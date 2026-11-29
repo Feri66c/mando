@@ -5,8 +5,9 @@ import { BudgetExtraDecision, BudgetExtrasRequest, BudgetExtrasToggle } from "@/
 import { Card, Empty, PageTitle, SectionTitle } from "@/components/operacion/ui";
 import { COST_REFERENCES, budgetLinesTotal, budgetWarnings, formatMoney } from "@mando/core/planning";
 import { BUDGET_EXTRA_LABEL } from "@mando/core/data";
-import { formatTime } from "@mando/core/time";
-import { getBudget, getCustomBudgetParts, getEventContext } from "@/lib/data";
+import { formatDate, formatTime } from "@mando/core/time";
+import { ApplyBreakdownButton } from "@/components/operacion/desglose";
+import { getBudget, getCustomBudgetParts, getEventContext, getLatestBreakdown } from "@/lib/data";
 
 export const metadata: Metadata = { title: "Presupuesto" };
 
@@ -29,7 +30,11 @@ export default async function BudgetPage({ params }: { params: Promise<{ id: str
   const isBackend = event.role === "backend";
   if (!isClient && !(event.level !== null && event.level <= 2)) notFound();
   const closed = event.status === "closed";
-  const [budget, customParts] = await Promise.all([getBudget(id), isClient ? Promise.resolve([]) : getCustomBudgetParts(id)]);
+  const [budget, customParts, breakdown] = await Promise.all([
+    getBudget(id),
+    isClient ? Promise.resolve([]) : getCustomBudgetParts(id),
+    isBackend ? getLatestBreakdown(id) : Promise.resolve(null),
+  ]);
   const lines = budget?.lines ?? [];
   const warnings = budgetWarnings(lines);
   const linesTotal = budgetLinesTotal(lines);
@@ -154,6 +159,27 @@ export default async function BudgetPage({ params }: { params: Promise<{ id: str
           <Card>
             <BudgetForm eventId={id} total={budget?.total ?? null} breakdownVisible={budget?.breakdownVisible ?? false} />
           </Card>
+          {breakdown && (
+            <>
+              <SectionTitle>Desglose para cotizar</SectionTitle>
+              <Card>
+                <p className="text-sm">
+                  {breakdown.itemCount} ítems, armado por la IA el {formatDate(breakdown.createdAt, event.timezone)} a las {formatTime(breakdown.createdAt, event.timezone)}.
+                  {breakdown.appliedAt ? ` Ya lo pasaste al presupuesto el ${formatDate(breakdown.appliedAt, event.timezone)}.` : ""}
+                </p>
+                {breakdown.fileUrl && (
+                  <a href={breakdown.fileUrl} className="mt-2 inline-block text-sm underline">
+                    Descargar el Excel{breakdown.fileName ? ` (${breakdown.fileName})` : ""}
+                  </a>
+                )}
+                {budget ? (
+                  <ApplyBreakdownButton breakdownId={breakdown.id} applied={Boolean(breakdown.appliedAt)} />
+                ) : (
+                  <p className="mt-2 text-sm text-ink-muted">Carga primero el presupuesto global; después pasas el desglose a las partidas.</p>
+                )}
+              </Card>
+            </>
+          )}
           {budget && (
             <>
               <SectionTitle>Agregar partida</SectionTitle>

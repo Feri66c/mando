@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CloseEventForm, CriterionButtons, PrintButton, PublishUrlForm, RatingForm } from "@/components/operacion/cierre";
+import { LifecycleButton } from "@/components/operacion/ciclo";
 import { CriteriaBars, ScoreCard } from "@/components/operacion/merits";
 import { Card, Empty, PageTitle, SectionTitle } from "@/components/operacion/ui";
 import { MERIT_CONFIG } from "@mando/core/merits";
@@ -257,6 +258,15 @@ export default async function ClosingPage({ params }: { params: Promise<{ id: st
           <SectionTitle>Cerrar el evento</SectionTitle>
           <Card>
             <CloseEventForm eventId={id} pendingMandatories={score.mandatories.pending} />
+          </Card>
+        </div>
+      )}
+
+      {closed && event.role === "backend" && (
+        <div className="no-imprimir">
+          <SectionTitle>Reabrir el evento</SectionTitle>
+          <Card>
+            <LifecycleButton eventId={id} mode="reopen" />
           </Card>
         </div>
       )}

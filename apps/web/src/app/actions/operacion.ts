@@ -230,6 +230,16 @@ export async function markMomentAction(input: {
 }
 
 /** Último minuto: lo que llegó a última hora, con su comprobante si lo hay. Queda en la bitácora. */
+export type ChangeState = ActionState & { window?: string | null };
+
+const WINDOW_TEXT: Record<string, string> = {
+  con_tiempo: "Cambio registrado en la bitácora.",
+  "48h": "Cambio registrado: quedó marcado como de 48 horas antes y avisado a la cadena de mando.",
+  "24h": "Cambio registrado: quedó marcado como de 24 horas antes y avisado a la cadena de mando.",
+  ultimo_minuto: "Cambio registrado como de último minuto, con aviso a la cadena de mando.",
+};
+
+/** «Registrar un cambio» (decisión 108): una sola entrada. El servidor pone la urgencia y avisa. */
 export async function lastMinuteAction(input: {
   eventId: string;
   kind: string;
@@ -237,22 +247,29 @@ export async function lastMinuteAction(input: {
   filePath?: string | null;
   sha256?: string | null;
   capturedAt?: string | null;
-}): Promise<ActionState> {
+}): Promise<ChangeState> {
   const kind = LAST_MINUTE_KINDS.find((k) => k.clave === input.kind);
-  if (!kind) return { ok: false, error: "Elige qué quieres ingresar de último minuto." };
-  return run(
-    "last_minute",
-    {
+  if (!kind) return { ok: false, error: "Elige qué cambia." };
+  try {
+    const supabase = await createClient();
+    if (!supabase) throw new Error("La app aún no está conectada a Supabase.");
+    const { data, error } = await supabase.rpc("register_change", {
       p_event: input.eventId,
-      p_kind: kind.clave,
+      p_type: kind.clave,
       p_label: kind.nombre,
+      p_change_kind: kind.cambia,
       p_note: input.note.trim(),
       p_file_path: input.filePath ?? null,
       p_sha256: input.sha256 ?? null,
       p_captured_at: input.capturedAt ?? null,
-    },
-    "Anotado en la bitácora como último minuto.",
-  );
+    });
+    if (error) throw error;
+    const window = (data as { window?: string } | null)?.window ?? null;
+    refresh();
+    return { ok: true, error: null, message: WINDOW_TEXT[window ?? "con_tiempo"] ?? WINDOW_TEXT.con_tiempo, window };
+  } catch (e) {
+    return { ok: false, error: friendly(e) };
+  }
 }
 
 // ---------------------------------------------------------------- Alertas

@@ -5,7 +5,7 @@
 
 import { refresh } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { emergencyWindowLabel, isModality, isVisibility } from "@mando/core/command";
+import { isModality, isVisibility } from "@mando/core/command";
 import type { CierreState } from "./cierre";
 
 const text = (fd: FormData, key: string) => String(fd.get(key) ?? "").trim();
@@ -100,19 +100,3 @@ export async function setModalityAction(_prev: CierreState, fd: FormData): Promi
   return run("set_event_modality", { p_event: text(fd, "event_id"), p_modality: modality, p_agency: text(fd, "agencia") || null }, "Modalidad guardada.");
 }
 
-export async function reportEmergencyAction(_prev: CierreState, fd: FormData): Promise<CierreState> {
-  const title = text(fd, "titulo");
-  if (!title) return { ok: false, error: "Cuenta en una línea qué cambia." };
-  try {
-    const data = await call<{ window?: string } | null>("report_emergency_change", {
-      p_event: text(fd, "event_id"),
-      p_kind: text(fd, "tipo"),
-      p_title: title,
-      p_detail: text(fd, "detalle") || null,
-    });
-    refresh();
-    return { ok: true, error: null, message: `Registrado como «${emergencyWindowLabel(data?.window ?? "")}». Quedó en la bitácora.` };
-  } catch (e) {
-    return { ok: false, error: friendly(e) };
-  }
-}

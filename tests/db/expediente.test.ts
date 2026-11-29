@@ -78,7 +78,7 @@ describe("Expediente del evento", () => {
     await scenario(async ({ admin, asUser }) => {
       const id = (
         await asUser(USERS.backend)(
-          "select public.create_event_from_template($1, 'Sampling', null, null, 'America/Lima', '2026-12-06T15:00:00Z', $2::jsonb, '{}'::jsonb) as id",
+          "select public.create_event_from_template($1, 'Sampling', null, null, 'America/Lima', '2027-02-06T15:00:00Z', $2::jsonb, '{}'::jsonb) as id",
           [ORG, SAMPLING],
         )
       ).rows[0].id;
@@ -88,8 +88,8 @@ describe("Expediente del evento", () => {
       expect(rows.every((r) => r.status === "pending")).toBe(true);
       const permit = rows.find((r) => r.key === "permiso-municipal");
       expect(permit.mandatory).toBe(true);
-      expect(new Date(permit.due_at).toISOString()).toBe("2026-12-01T15:00:00.000Z"); // 5 días antes
-      expect(new Date(rows.find((r) => r.key === "facturas").due_at).toISOString()).toBe("2026-12-08T15:00:00.000Z"); // 2 días después
+      expect(new Date(permit.due_at).toISOString()).toBe("2027-02-01T15:00:00.000Z"); // 5 días antes
+      expect(new Date(rows.find((r) => r.key === "facturas").due_at).toISOString()).toBe("2027-02-08T15:00:00.000Z"); // 2 días después
     });
   });
 

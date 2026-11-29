@@ -1,10 +1,12 @@
 {
-  "_nota": "Último minuto (decisión 80): lo que llega a última hora. Cada tipo queda anotado en la bitácora con su nombre. «ir_a» es la pantalla donde después se completa el cambio, si la hay.",
+  "_nota": "Registrar un cambio (decisiones 80 y 108): una sola entrada para todo lo que cambia. Cada tipo queda en la bitácora con su nombre y con su urgencia (con tiempo, 48 h, 24 h o último minuto), que el servidor calcula con la hora del evento. «cambia» es qué cambia para la cadena de mando (persona, proveedor, horario, locacion u otro). «ir_a» es la pantalla donde después se completa el cambio, si la hay.",
   "tipos": [
-    { "clave": "permiso", "nombre": "Nuevo permiso o documento", "ejemplo": "Llegó el permiso de la junta de vecinos", "ir_a": "expediente" },
-    { "clave": "personal", "nombre": "Cambio en el personal", "ejemplo": "Ya no va el chofer 1, va el chofer 2", "ir_a": "personal" },
-    { "clave": "pago", "nombre": "Pago a cuenta de un proveedor", "ejemplo": "Adelanto de S/ 500 a sonido, aquí está el voucher", "ir_a": null },
-    { "clave": "tecnico", "nombre": "Cambio técnico", "ejemplo": "Se cambió el proveedor de pantallas", "ir_a": "tecnico" },
-    { "clave": "otro", "nombre": "Otra cosa de último minuto", "ejemplo": "El cliente pidió mover el ingreso de invitados", "ir_a": null }
+    { "clave": "permiso", "nombre": "Nuevo permiso o documento", "ejemplo": "Llegó el permiso de la junta de vecinos", "cambia": "otro", "ir_a": "expediente" },
+    { "clave": "personal", "nombre": "Cambio en el personal", "ejemplo": "Ya no va el chofer 1, va el chofer 2", "cambia": "persona", "ir_a": "personal" },
+    { "clave": "pago", "nombre": "Pago a cuenta de un proveedor", "ejemplo": "Adelanto de S/ 500 a sonido, aquí está el voucher", "cambia": "proveedor", "ir_a": null },
+    { "clave": "tecnico", "nombre": "Cambio técnico o de proveedor", "ejemplo": "Se cambió el proveedor de pantallas", "cambia": "proveedor", "ir_a": "tecnico" },
+    { "clave": "horario", "nombre": "Cambio de horario", "ejemplo": "El show principal se corre 30 minutos", "cambia": "horario", "ir_a": "hoja-de-ruta" },
+    { "clave": "locacion", "nombre": "Cambio en la locación", "ejemplo": "El ingreso de proveedores pasa a la puerta 3", "cambia": "locacion", "ir_a": "locacion" },
+    { "clave": "otro", "nombre": "Otra cosa", "ejemplo": "El cliente pidió mover el ingreso de invitados", "cambia": "otro", "ir_a": null }
   ]
 }
