@@ -33,7 +33,15 @@ export default async function RequirementsPage({ params }: { params: Promise<{ i
   const applicable = requirements.filter((r) => r.status !== "not_applicable");
   const done = applicable.filter((r) => r.status === "done").length;
   const isBackend = event.role === "backend";
-  const cap = requirementCap(event.startsAt);
+  // Con poco tiempo, los urgentes tienen 48 h desde que se crearon (decisión 104): la fecha tope es la más tarde de las dos.
+  const baseCap = requirementCap(event.startsAt);
+  const urgentDue = requirements
+    .filter((r) => r.urgent && r.status === "pending" && r.dueAt && (!event.startsAt || r.dueAt < event.startsAt))
+    .map((r) => r.dueAt as string)
+    .sort()
+    .at(-1);
+  const extended = Boolean(baseCap && urgentDue && urgentDue > baseCap);
+  const cap = extended ? (urgentDue as string) : baseCap;
   const capLabel = cap ? `${formatDate(cap, event.timezone)}, ${formatTime(cap, event.timezone)}` : "";
   const capDate = cap ? zonedDate(cap, event.timezone) : undefined;
   const pendingCount = applicable.length - done;
@@ -49,7 +57,7 @@ export default async function RequirementsPage({ params }: { params: Promise<{ i
         <p className="mt-1 text-[15px] leading-snug">
           No importa qué documento llega primero, pero <strong>todos deben quedar visados</strong>. El cliente no ve esta pantalla.
         </p>
-        {cap && <DeadlineClock capIso={cap} capLabel={capLabel} pending={pendingCount} />}
+        {cap && <DeadlineClock capIso={cap} capLabel={capLabel} pending={pendingCount} extended={extended} />}
         {applicable.length > 0 && (
           <>
             <div className="leds mt-4" role="img" aria-label={`${done} de ${applicable.length} documentos listos`}>
@@ -66,7 +74,7 @@ export default async function RequirementsPage({ params }: { params: Promise<{ i
           <strong>Declaración jurada.</strong> Quien sube un documento responde por él: declara que es verdadero, que tiene validez legal y que lo verificó. Es la responsabilidad de un gran productor.
         </p>
       </div>
-      {cap && <DeadlineReminder eventId={id} capIso={cap} capLabel={capLabel} pending={pendingCount} mandatoryPending={mandatoryPending} />}
+      {cap && <DeadlineReminder eventId={id} capIso={cap} capLabel={capLabel} pending={pendingCount} mandatoryPending={mandatoryPending} extended={extended} />}
 
       {groups.map((g) => (
         <section key={g.clave} className="categoria" data-categoria={g.clave}>

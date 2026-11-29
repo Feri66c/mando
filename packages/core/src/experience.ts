@@ -71,7 +71,7 @@ export function peopleExperience(d: ExperienceData): ExperienceResult {
     },
     anticipacion: {
       value: 1 - clamp(weighted(d.emergencies, config.peso_de_cada_emergencia, 1) / config.tope_de_emergencias),
-      fact: emergencies === 0 ? "Sin cambios de emergencia" : `${emergencies} ${emergencies === 1 ? "cambio" : "cambios"} de emergencia`,
+      fact: emergencies === 0 ? "Sin cambios registrados" : `${emergencies} ${emergencies === 1 ? "cambio registrado" : "cambios registrados"}`,
     },
     respuesta: {
       value: d.alertsTotal > 0 ? d.alertsResolved / d.alertsTotal : null,

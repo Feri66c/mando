@@ -25,7 +25,7 @@ export default async function MorePage({ params }: { params: Promise<{ id: strin
   ];
   const team = [
     ...(isBackend ? [{ href: `${base}/backend`, label: "Backend", hint: "Instrucciones al productor, avisos al cliente, plazo y lo que espera tu revisión." }] : []),
-    { href: `${base}/mando`, label: "Cadena de mando", hint: "Mando central y submandos: quién reporta a quién, qué ve cada uno, lista de ingreso y cambios de emergencia." },
+    { href: `${base}/mando`, label: "Cadena de mando", hint: "Mando central y submandos: quién reporta a quién, qué ve cada uno, lista de ingreso y cambios registrados." },
     { href: `${base}/cierre`, label: "Estrellas y cierre", hint: "Cómo va el evento, los no negociables y el informe para guardar en PDF." },
     { href: `${base}/aprendizajes`, label: isTeam ? "Aprendizajes" : "Ficha de satisfacción", hint: isTeam ? "Lo que te llevas de este evento, en seis puntos." : "Cuéntanos qué impresión te deja el evento." },
     { href: `${base}/planificacion`, label: "Planificación", hint: "Los 5 elementos: legal, personal, técnico, presupuesto y aprobaciones. Desbloquean el timeline." },
@@ -49,7 +49,7 @@ export default async function MorePage({ params }: { params: Promise<{ id: strin
   // Submando (decisión 60): ve su mando y lo que le toca. Lo demás no aparece, y la base tampoco se lo entrega.
   const full = isTeam && seesAll(event.role, event.visibility);
   const submando = [
-    { href: `${base}/mando`, label: "Mi mando", hint: "A quién reportas, tu gente y los cambios de emergencia." },
+    { href: `${base}/mando`, label: "Mi mando", hint: "A quién reportas, tu gente y los cambios registrados." },
     { href: `${base}/locacion`, label: "Locación", hint: "Punto de encuentro, mapa, transporte y antecedentes del lugar." },
     { href: `${base}/tecnico`, label: "Lista técnica", hint: "Los equipos y documentos técnicos del evento." },
     { href: `${base}/expediente`, label: "Mis documentos", hint: "Los documentos que te toca subir." },

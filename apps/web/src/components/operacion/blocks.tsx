@@ -2,17 +2,18 @@ import Link from "next/link";
 import type { CriticalityConfig } from "@mando/core/criticality";
 import { ALERT_STATUS_LABEL, EVIDENCE_KIND_LABEL } from "@mando/core/labels";
 import { formatShift, minutesLate } from "@mando/core/route";
-import { formatTime } from "@mando/core/time";
+import { formatDay, formatTime } from "@mando/core/time";
 import type { Alert, Evidence, LogEntry, RouteItem } from "@/lib/data";
 import { Empty, LevelChip, StatusChip, areaColor } from "./ui";
 
 /** Fila de la hoja de ruta: compacta para que entren de seis a ocho por pantalla. */
-export function RouteRow({ item, eventId, timeZone, isTeam }: { item: RouteItem; eventId: string; timeZone: string; isTeam: boolean }) {
+export function RouteRow({ item, eventId, timeZone, isTeam, showDay = false }: { item: RouteItem; eventId: string; timeZone: string; isTeam: boolean; showDay?: boolean }) {
   const shift = minutesLate(item.plannedStart, item.currentStart, new Date());
   const inner = (
     <div className="flex items-stretch gap-3">
       <span aria-hidden className="w-1 shrink-0 rounded-full" style={{ background: areaColor(item.areaOrder) }} />
-      <div className="w-12 shrink-0 font-mono text-sm leading-5">
+      <div className={`${showDay ? "w-[4.5rem]" : "w-12"} shrink-0 font-mono text-sm leading-5`}>
+        {showDay && <div className="text-[10px] uppercase tracking-wide text-ice-300">{formatDay(item.currentStart, timeZone)}</div>}
         {formatTime(item.currentStart, timeZone)}
         <div className="text-xs text-ink-muted">{formatTime(item.currentEnd, timeZone)}</div>
       </div>
@@ -50,9 +51,27 @@ export function RouteRow({ item, eventId, timeZone, isTeam }: { item: RouteItem;
 
 export function LogList({ entries, timeZone, config }: { entries: LogEntry[]; timeZone: string; config: CriticalityConfig | null }) {
   if (entries.length === 0) return <Empty>La bitácora está vacía.</Empty>;
+  // Varias alertas automáticas del mismo minuto y nivel se muestran en una sola línea, para que no tapen lo demás.
+  const rows: { e: LogEntry; more: LogEntry[] }[] = [];
+  for (const e of entries) {
+    const last = rows.at(-1);
+    if (
+      last &&
+      e.kind === "alert_raised" &&
+      last.e.kind === "alert_raised" &&
+      !e.actorName &&
+      !last.e.actorName &&
+      e.level === last.e.level &&
+      formatTime(e.at, timeZone) === formatTime(last.e.at, timeZone)
+    ) {
+      last.more.push(e);
+    } else {
+      rows.push({ e, more: [] });
+    }
+  }
   return (
     <ol className="space-y-1" aria-label="Bitácora">
-      {entries.map((e) => (
+      {rows.map(({ e, more }) => (
         <li key={e.id} className="flex gap-3 rounded-2xl px-2 py-2 odd:bg-surface-100/60">
           <time className="w-12 shrink-0 font-mono text-sm text-ice-300">{formatTime(e.at, timeZone)}</time>
           <div className="min-w-0 flex-1 text-sm">
@@ -61,7 +80,9 @@ export function LogList({ entries, timeZone, config }: { entries: LogEntry[]; ti
                 <LevelChip level={e.level} config={config} />
               </span>
             )}
-            <span className="align-middle">{e.summary}</span>
+            <span className="align-middle">
+              {more.length === 0 ? e.summary : `${more.length + 1} alertas: ${e.summary} y ${more.length} más.`}
+            </span>
             {e.actorName && e.kind !== "change_applied" && <span className="block text-xs text-ink-muted">{e.actorName}</span>}
           </div>
         </li>

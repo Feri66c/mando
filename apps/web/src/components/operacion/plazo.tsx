@@ -6,7 +6,7 @@ import { countdown } from "@mando/core/requirements";
 const two = (n: number) => String(n).padStart(2, "0");
 
 /** Reloj grande del plazo: cuenta regresiva a la fecha tope de los documentos (48 horas antes del evento). */
-export function DeadlineClock({ capIso, capLabel, pending }: { capIso: string; capLabel: string; pending: number }) {
+export function DeadlineClock({ capIso, capLabel, pending, extended = false }: { capIso: string; capLabel: string; pending: number; extended?: boolean }) {
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
     const first = setTimeout(() => setNow(new Date()), 0);
@@ -38,14 +38,17 @@ export function DeadlineClock({ capIso, capLabel, pending }: { capIso: string; c
         )}
       </p>
       <p className="plazo-nota">
-        Fecha tope: <strong>{capLabel}</strong>. No es el día del evento: los documentos cierran 48 horas antes.
+        Fecha tope: <strong>{capLabel}</strong>.{" "}
+        {extended
+          ? "El evento se creó con poco tiempo: los documentos urgentes tienen 48 horas desde que se crearon."
+          : "No es el día del evento: los documentos cierran 48 horas antes."}
       </p>
     </div>
   );
 }
 
 /** Aviso al entrar: «No olvides, te quedan N días». Una vez por visita y por evento. */
-export function DeadlineReminder({ eventId, capIso, capLabel, pending, mandatoryPending }: { eventId: string; capIso: string; capLabel: string; pending: number; mandatoryPending: number }) {
+export function DeadlineReminder({ eventId, capIso, capLabel, pending, mandatoryPending, extended = false }: { eventId: string; capIso: string; capLabel: string; pending: number; mandatoryPending: number; extended?: boolean }) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   useEffect(() => {
@@ -78,7 +81,7 @@ export function DeadlineReminder({ eventId, capIso, capLabel, pending, mandatory
         <p id="aviso-plazo-titulo" className="aviso-titulo">{text}</p>
         <p className="aviso-texto">
           Faltan <strong>{pending}</strong> {pending === 1 ? "documento" : "documentos"}
-          {mandatoryPending > 0 ? `, ${mandatoryPending} no ${mandatoryPending === 1 ? "negociable" : "negociables"}` : ""}. La fecha tope es {capLabel}, 48 horas antes del evento. MANDO anota
+          {mandatoryPending > 0 ? `, ${mandatoryPending} no ${mandatoryPending === 1 ? "negociable" : "negociables"}` : ""}. La fecha tope es {capLabel}{extended ? ", 48 horas desde que se crearon los urgentes" : ", 48 horas antes del evento"}. MANDO anota
           la presión en la bitácora.
         </p>
         <button type="button" autoFocus onClick={() => setOpen(false)} className="inline-flex min-h-14 w-full items-center justify-center rounded-full bg-gold-500 px-5 text-base font-semibold text-navy-950">

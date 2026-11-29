@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { RouteRow } from "@/components/operacion/blocks";
 import { Empty, PageTitle } from "@/components/operacion/ui";
-import { zoneLabel } from "@mando/core/time";
+import { zoneLabel, zonedDate } from "@mando/core/time";
 import { PLANNING_ELEMENTS, planningReady } from "@mando/core/planning";
 import { getEventContext, getPlanning, getRouteItems } from "@/lib/data";
 
@@ -15,7 +15,10 @@ export default async function RoutePage({ params }: { params: Promise<{ id: stri
   if (!ctx) notFound();
   const { event, isTeam } = ctx;
   const [items, planning] = await Promise.all([getRouteItems(id), getPlanning(id)]);
+  // Si las actividades caen en días distintos, cada fila dice su día.
+  const showDay = new Set(items.map((i) => zonedDate(i.currentStart, event.timezone))).size > 1;
   // El timeline se desbloquea cuando los 5 elementos de la planificación están completos.
+  // Mientras tanto se ve el plan (solo lectura), para que el equipo sepa qué viene.
   if (planning.gate && !planningReady(planning.elements)) {
     const missing = PLANNING_ELEMENTS.filter((e) => !planning.elements.find((s) => s.key === e.clave)?.ready);
     return (
@@ -36,6 +39,16 @@ export default async function RoutePage({ params }: { params: Promise<{ id: stri
             Ir a la planificación
           </Link>
         </div>
+        {items.length > 0 && (
+          <>
+            <p className="mt-5 text-sm text-ink-muted">El plan, para que sepas qué viene. Se puede marcar cuando el timeline se abra.</p>
+            <ol className="mt-2 grid gap-2 opacity-80" aria-label="Actividades del plan">
+              {items.map((item) => (
+                <RouteRow key={item.id} item={item} eventId={id} timeZone={event.timezone} isTeam={false} showDay={showDay} />
+              ))}
+            </ol>
+          </>
+        )}
       </>
     );
   }
@@ -62,7 +75,7 @@ export default async function RoutePage({ params }: { params: Promise<{ id: stri
       ) : (
         <ol className="mt-4 grid gap-2" aria-label="Actividades">
           {items.map((item) => (
-            <RouteRow key={item.id} item={item} eventId={id} timeZone={event.timezone} isTeam={isTeam} />
+            <RouteRow key={item.id} item={item} eventId={id} timeZone={event.timezone} isTeam={isTeam} showDay={showDay} />
           ))}
         </ol>
       )}
