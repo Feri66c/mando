@@ -95,7 +95,7 @@ export function PlusButton({ eventId }: { eventId: string }) {
 
   const options = [
     { label: "Evidencia", hint: "Foto, audio, video o documento", href: evidenceHref },
-    { label: "Cambio", hint: "«Dame una hora más»", href: itemMatch ? `${base}/actividad/${itemMatch[1]}#cambio` : `${base}/hoja-de-ruta` },
+    { label: "Mover hora", hint: "«Dame una hora más»: mueve la actividad", href: itemMatch ? `${base}/actividad/${itemMatch[1]}#cambio` : `${base}/hoja-de-ruta` },
     { label: "Alerta", hint: "Reporta un problema", href: `${base}/alertas#reportar` },
     { label: "Momento crítico", hint: "Prueba de sonido, montaje, puertas…", href: `${base}/momentos#nuevo` },
   ];

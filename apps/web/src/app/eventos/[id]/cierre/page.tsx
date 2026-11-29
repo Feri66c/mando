@@ -191,7 +191,7 @@ export default async function ClosingPage({ params }: { params: Promise<{ id: st
           </dl>
           {emergencies.length > 0 && (
             <p className="mt-2 rounded-card bg-surface-100 px-4 py-3 text-sm">
-              <span className="font-semibold">Cambios de emergencia:</span>{" "}
+              <span className="font-semibold">Cambios registrados:</span>{" "}
               <span className="text-ink-muted">{emergencies.map((w) => `${w.count} ${w.name.toLowerCase()}`).join(" · ")}</span>
             </p>
           )}

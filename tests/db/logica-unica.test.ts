@@ -69,10 +69,10 @@ const phaseOf = async (q: Q, event = EVENT) =>
 const CHANGE = "select public.register_change($1, $2, $3, $4, $5) as r";
 
 describe("Registro de piezas", () => {
-  it("la base dice qué piezas tiene instaladas: aquí, las 30", async () => {
+  it("la base dice qué piezas tiene instaladas: aquí, las 32", async () => {
     await scenario(async ({ asUser }) => {
       const rows = (await asUser(USERS.producer)("select * from public.mando_check()")).rows;
-      expect(rows).toHaveLength(30);
+      expect(rows).toHaveLength(32);
       expect(rows.filter((r) => !r.installed)).toEqual([]);
     });
   });
@@ -108,8 +108,30 @@ describe("Un solo estado del evento", () => {
       expect((await backend("select missing from public.my_event_phases() where event_id = $1", [EVENT])).rows[0].missing).toMatch(/Legal|Personal|Presupuesto/);
 
       expect(await errorOf(asUser(USERS.producer), "select public.start_event($1)", [EVENT])).toMatch(/Solo el backend/);
+      // Antes de hora no se empieza con la planificación incompleta; en modo diseño sí.
+      expect(await errorOf(backend, "select public.start_event($1)", [EVENT])).toMatch(/Aún no se puede empezar/);
+      await admin("update events set design_mode = true where id = $1", [EVENT]);
       await backend("select public.start_event($1)", [EVENT]);
       expect(await phaseOf(backend)).toBe("en_vivo");
+    });
+  });
+
+  it("a su hora entra en vivo igual, pero con la planificación incompleta levanta una red flag", async () => {
+    await scenario(async ({ admin }) => {
+      await admin("update events set status = 'planned', planning_gate = true, starts_at = $2, ends_at = $3 where id = $1", [EVENT, hoursFromNow(-1), hoursFromNow(5)]);
+      await admin("select public.sync_event_statuses()");
+      expect((await admin("select status from events where id = $1", [EVENT])).rows[0].status).toBe("live");
+      const flag = await admin("select level, detail from alerts where event_id = $1 and rule_key = 'live_incomplete'", [EVENT]);
+      expect(flag.rows).toHaveLength(1);
+      expect(flag.rows[0].level).toBe(4);
+      expect(flag.rows[0].detail).toMatch(/^Falta: /);
+    });
+  });
+
+  it("un evento cerrado se sigue pudiendo leer: el banco de talentos abre", async () => {
+    await scenario(async ({ admin, asUser }) => {
+      await admin("update events set status = 'closed', closed_at = now() where id = $1", [EVENT]);
+      expect(await errorOf(asUser(USERS.backend), "select * from public.talent_bank($1)", [EVENT])).toBeNull();
     });
   });
 

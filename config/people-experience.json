@@ -5,7 +5,7 @@
     { "clave": "puntualidad", "nombre": "Puntualidad", "peso": 30, "detalle": "Actividades que empezaron a su hora, con la tolerancia indicada." },
     { "clave": "cumplimiento", "nombre": "Cumplimiento", "peso": 20, "detalle": "Actividades de la hoja de ruta que se terminaron." },
     { "clave": "estabilidad", "nombre": "Estabilidad del plan", "peso": 15, "detalle": "Cuánto se movió el minuto a minuto. Un cambio pedido por el cliente pesa menos que uno de producción." },
-    { "clave": "anticipacion", "nombre": "Anticipación", "peso": 10, "detalle": "Cambios de emergencia. Mientras más cerca de la hora del evento, más pesan." },
+    { "clave": "anticipacion", "nombre": "Anticipación", "peso": 10, "detalle": "Cambios registrados. Mientras más cerca de la hora del evento, más pesan." },
     { "clave": "respuesta", "nombre": "Respuesta a las alertas", "peso": 10, "detalle": "Alertas que quedaron resueltas." },
     { "clave": "cliente", "nombre": "Satisfacción del cliente", "peso": 15, "detalle": "Estrellas que dejó el cliente en su ficha de satisfacción." }
   ],

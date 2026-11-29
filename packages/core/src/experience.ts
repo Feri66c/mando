@@ -62,8 +62,9 @@ export function peopleExperience(d: ExperienceData): ExperienceResult {
       fact: d.itemsStarted > 0 ? `${d.itemsOnTime} de ${d.itemsStarted} empezaron a su hora` : "Aún no empieza ninguna actividad",
     },
     cumplimiento: {
-      value: d.itemsTotal > 0 ? d.itemsDone / d.itemsTotal : null,
-      fact: d.itemsTotal > 0 ? `${d.itemsDone} de ${d.itemsTotal} terminadas` : "Sin hoja de ruta",
+      // Antes de que empiece la primera actividad no hay nada que cumplir todavía: no resta.
+      value: d.itemsTotal > 0 && d.itemsStarted > 0 ? d.itemsDone / d.itemsTotal : null,
+      fact: d.itemsTotal === 0 ? "Sin hoja de ruta" : d.itemsStarted === 0 ? "Aún no empieza ninguna actividad" : `${d.itemsDone} de ${d.itemsTotal} terminadas`,
     },
     estabilidad: {
       value: d.itemsTotal > 0 ? 1 - clamp(weighted(d.changes, config.peso_de_cada_cambio, 0.75) / d.itemsTotal) : null,
@@ -71,7 +72,7 @@ export function peopleExperience(d: ExperienceData): ExperienceResult {
     },
     anticipacion: {
       value: 1 - clamp(weighted(d.emergencies, config.peso_de_cada_emergencia, 1) / config.tope_de_emergencias),
-      fact: emergencies === 0 ? "Sin cambios de emergencia" : `${emergencies} ${emergencies === 1 ? "cambio" : "cambios"} de emergencia`,
+      fact: emergencies === 0 ? "Sin cambios registrados" : `${emergencies} ${emergencies === 1 ? "cambio registrado" : "cambios registrados"}`,
     },
     respuesta: {
       value: d.alertsTotal > 0 ? d.alertsResolved / d.alertsTotal : null,

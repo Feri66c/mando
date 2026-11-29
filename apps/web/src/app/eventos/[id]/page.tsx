@@ -11,7 +11,7 @@ import { MomentButtons } from "@/components/operacion/momento";
 import { Empty, SectionTitle, StatusChip, buttonPrimary } from "@/components/operacion/ui";
 import { PLANNING_ELEMENTS, planningProgress } from "@mando/core/planning";
 import { nowAndNext } from "@mando/core/route";
-import { formatDate, formatTime } from "@mando/core/time";
+import { formatDate, formatDay, formatTime, zonedDate } from "@mando/core/time";
 import { Express } from "./express";
 import { getAlerts, getBrief, getClientNotices, getEventContext, getPlanning, getEvidences, getLog, getRouteItems, type RouteItem } from "@/lib/data";
 
@@ -32,6 +32,7 @@ function Slot({ item, timeZone }: { item: RouteItem | null; timeZone: string }) 
       <p className="mt-1.5 font-display text-[26px] font-bold leading-[1.05]">{item.title}</p>
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
         <span className="font-mono text-[17px] font-medium">
+          {zonedDate(item.currentStart, timeZone) !== zonedDate(new Date().toISOString(), timeZone) && `${formatDay(item.currentStart, timeZone)} · `}
           {formatTime(item.currentStart, timeZone)} – {formatTime(item.currentEnd, timeZone)}
         </span>
         <StatusChip status={item.status} />
@@ -81,7 +82,7 @@ export default async function TodayPage({ params }: { params: Promise<{ id: stri
   const doneCount = stages.filter((i) => i.status === "done").length;
   const quick = [
     { label: "Evidencia", href: `${base}/evidencias#evidencia`, icon: <><path d="M3 7 H7.5 L9.5 4.5 H14.5 L16.5 7 H21 V19 H3 Z" /><path d="M12 9.5 L15 13 L12 16.5 L9 13 Z" /></> },
-    { label: "Cambio", href: current ? `${base}/actividad/${current.id}#cambio` : `${base}/hoja-de-ruta`, icon: <><path d="M4 8 H19" /><path d="M15.5 4 L19.5 8 L15.5 12" /><path d="M20 16 H5" /><path d="M8.5 12 L4.5 16 L8.5 20" /></> },
+    { label: "Mover hora", href: current ? `${base}/actividad/${current.id}#cambio` : `${base}/hoja-de-ruta`, icon: <><path d="M4 8 H19" /><path d="M15.5 4 L19.5 8 L15.5 12" /><path d="M20 16 H5" /><path d="M8.5 12 L4.5 16 L8.5 20" /></> },
     { label: "Alerta", href: `${base}/alertas#reportar`, icon: <><path d="M8 2.5 H16 L21.5 8 V16 L16 21.5 H8 L2.5 16 V8 Z" /><path d="M12 7 V13" /><path d="M12 16.5 V17" /></> },
     { label: "Momento crítico", href: `${base}/momentos#nuevo`, icon: <><path d="M12 2.5 L21.5 12 L12 21.5 L2.5 12 Z" /><path d="M12 8 V12.5 H15.5" /></> },
   ];

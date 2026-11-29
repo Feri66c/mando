@@ -45,6 +45,13 @@ export function formatDate(iso: string, timeZone?: string | null): string {
   }).format(new Date(iso));
 }
 
+/** Día corto para actividades de otro día: "lun 30 nov". */
+export function formatDay(iso: string, timeZone?: string | null): string {
+  return new Intl.DateTimeFormat(LOCALE, { timeZone: safeZone(timeZone), weekday: "short", day: "numeric", month: "short" })
+    .format(new Date(iso))
+    .replace(/\./g, "");
+}
+
 /** Rango del evento: "sáb. 12 dic. 2026 · 08:00 – 01:00". */
 export function formatEventRange(startIso: string | null, endIso: string | null, timeZone?: string | null): string {
   if (!startIso) return "Fecha por definir";
