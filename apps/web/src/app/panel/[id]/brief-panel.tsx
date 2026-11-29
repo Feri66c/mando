@@ -473,7 +473,10 @@ function BriefTools({
             run("excel", () => buildQuoteBreakdown({ eventId, brief, synopsis }), (r) => {
               if (!r.ok) return;
               download(r);
-              setNote(`Listo: ${r.count} ítems en ${r.rubros} rubros. Recórtalo en Excel y vuelve a subirlo abajo para que la IA lo revise.`);
+              setNote(
+                `Listo: ${r.count} ítems en ${r.rubros} rubros. Recórtalo en Excel y vuelve a subirlo abajo para que la IA lo revise.` +
+                  (r.saved ? " También quedó guardado en el evento: en Presupuesto puedes pasarlo a las partidas." : ""),
+              );
             })
           }
         >

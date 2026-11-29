@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { Eyebrow, PanelShell, TierMeter } from "@/components/panel/kit";
 import { Card, Empty, buttonGhost, buttonPrimary } from "@/components/operacion/ui";
 import { EventStatusText } from "@/components/pills";
-import { getAdminOrgs, getCurrentUser, getMyLook, getMyOrgBrand, getMyEvents, getOrgBackends, getOrgRequests } from "@/lib/data";
+import { getAdminOrgs, getCurrentUser, getMyLook, getMyOrgBrand, getMissingPieces, getMyEvents, getOrgBackends, getOrgRequests } from "@/lib/data";
 import { NewBackendForm, RevokeBackendButton } from "@/components/panel/backends";
 import { MandoLockup } from "@/components/brand";
 import { CustomizationForm, CustomizationStatusForm, OrgBrandForm } from "@/components/panel/marca";
@@ -19,11 +19,12 @@ export default async function PanelPage() {
   const user = await getCurrentUser();
   const orgs = await getAdminOrgs(user.id);
   if (orgs.length === 0) redirect("/eventos"); // solo el productor general tiene panel
-  const events = (await getMyEvents(user.id)).filter((e) => e.role === "backend");
+  const events = (await getMyEvents(user.id)).filter((e) => e.role === "backend" && !e.archivedAt);
   const brand = await getMyOrgBrand(user.id);
   const myOrg = brand?.isAdmin ? brand : null;
   const requests = myOrg ? await getOrgRequests(myOrg.id) : [];
   const backends = await getOrgBackends(orgs[0].id);
+  const missing = await getMissingPieces();
 
   return (
     <PanelShell userName={user.fullName} brand={brand} face={(await getMyLook(user.id)).faceUrl}>
@@ -45,6 +46,15 @@ export default async function PanelPage() {
         </div>
       </div>
 
+      {missing.length > 0 && (
+        <div role="alert" className="mt-6 border border-[#e8b84a] bg-[#e8b84a]/10 p-4 text-sm">
+          <p className="font-semibold">A la base de datos le faltan piezas por instalar.</p>
+          <p className="mt-1 text-ink-muted">
+            Algunas funciones no van a responder hasta instalarlas: {missing.map((p) => `pieza ${p.piece} (${p.name})`).join(", ")}.
+          </p>
+        </div>
+      )}
+
       <h2 className="mb-3 mt-10 font-display text-lg font-semibold">Tus eventos</h2>
       {events.length === 0 ? (
         <Empty>Todavía no creaste eventos. Empieza con «Crear evento».</Empty>
@@ -55,7 +65,7 @@ export default async function PanelPage() {
               <Link href={`/panel/${event.id}`} className="block h-full">
                 <Card className="h-full transition-colors hover:bg-surface-200">
                   <div className="flex items-center justify-between gap-2">
-                    <EventStatusText status={event.status} />
+                    <EventStatusText phase={event.phase} />
                     {event.tier && <TierMeter tier={event.tier} label={TIERS[event.tier as TierKey]?.nombre ?? event.tier} />}
                   </div>
                   <p className="mt-2 font-display text-lg font-semibold leading-snug">{event.name}</p>

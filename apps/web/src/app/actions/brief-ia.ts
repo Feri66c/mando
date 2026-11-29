@@ -327,7 +327,33 @@ const ITEM_SCHEMA = {
   additionalProperties: false,
 };
 
-export type BreakdownResult = (Extract<FileResult, { ok: true }> & { count: number; rubros: number }) | { ok: false; error: string };
+export type BreakdownResult = (Extract<FileResult, { ok: true }> & { count: number; rubros: number; saved: boolean }) | { ok: false; error: string };
+
+/**
+ * Guarda el desglose en el evento (decisión 106): el Excel en el almacenamiento y los ítems en la base,
+ * para pasarlos al presupuesto sin volver a generarlos. Si no se puede guardar, la descarga sigue igual.
+ */
+async function saveBreakdown(eventId: string, items: BreakdownItem[], buffer: Buffer, name: string): Promise<boolean> {
+  try {
+    const supabase = await createClient();
+    if (!supabase) return false;
+    const path = `${eventId}/desglose/${Date.now()}.xlsx`;
+    const { error: upload } = await supabase.storage.from("evidences").upload(path, buffer, {
+      contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      upsert: false,
+    });
+    const { error } = await supabase.rpc("save_breakdown", {
+      p_event: eventId,
+      p_items: items,
+      p_file_path: upload ? null : path,
+      p_file_name: upload ? null : name,
+    });
+    if (!error) refresh();
+    return !error;
+  } catch {
+    return false;
+  }
+}
 
 /** Arma de 100 a 150 ítems para cotizar, en tres partes a la vez para que no tarde, y los entrega en Excel. */
 export async function buildQuoteBreakdown(input: { eventId: string; brief: string; synopsis?: string }): Promise<BreakdownResult> {
@@ -374,13 +400,16 @@ export async function buildQuoteBreakdown(input: { eventId: string; brief: strin
       country: countryForZone(ev.timezone),
       fx: await usdRates(),
     });
+    const name = `Desglose para cotizar - ${fileName(ev.name)}.xlsx`;
+    const saved = await saveBreakdown(ev.id, items, buffer, name);
     return {
       ok: true,
-      name: `Desglose para cotizar - ${fileName(ev.name)}.xlsx`,
+      name,
       base64: buffer.toString("base64"),
       mime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       count: items.length,
       rubros: new Set(items.map((i) => i.rubro)).size,
+      saved,
     };
   } catch (e) {
     return { ok: false, error: failure(e) };
@@ -471,4 +500,91 @@ export async function reviewQuoteExcel(formData: FormData): Promise<ReviewResult
     if (e instanceof AiUnavailable) return { ok: false, error: e.message };
     return { ok: false, error: failure(e) };
   }
+}
+
+// ---------------------------------------------------------------------------
+// Propuesta de hoja de ruta desde el brief (decisión 107)
+// ---------------------------------------------------------------------------
+
+export type RouteProposalItem = { titulo: string; inicio_min: number; duracion_min: number; clave: boolean; visible_cliente: boolean };
+export type RouteProposalResult = { ok: true; items: RouteProposalItem[] } | { ok: false; error: string };
+
+const ROUTE_SCHEMA = {
+  type: "object",
+  properties: {
+    items: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          titulo: { type: "string" },
+          inicio_min: { type: "integer" },
+          duracion_min: { type: "integer" },
+          clave: { type: "boolean" },
+          visible_cliente: { type: "boolean" },
+        },
+        required: ["titulo", "inicio_min", "duracion_min", "clave", "visible_cliente"],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ["items"],
+  additionalProperties: false,
+};
+
+/** Lee el brief guardado del evento y propone la hoja de ruta. No guarda nada: el backend la revisa primero. */
+export async function proposeRouteFromBrief(eventId: string): Promise<RouteProposalResult> {
+  const ev = await backendEvent(eventId);
+  if (typeof ev === "string") return { ok: false, error: ev };
+  if (!aiReady()) return { ok: false, error: NOT_READY };
+  const supabase = await createClient();
+  if (!supabase) return { ok: false, error: "La app aún no está conectada a Supabase." };
+  const { data } = await supabase
+    .from("event_briefs")
+    .select("summary")
+    .eq("event_id", ev.id)
+    .maybeSingle();
+  const brief = String(data?.summary ?? "").trim().slice(0, BRIEF_MAX_CHARS);
+  if (brief.length < 40) return { ok: false, error: "Primero guarda el brief con «Continuar»; la hoja de ruta sale de ahí." };
+  try {
+    const out = await askJson<{ items: RouteProposalItem[] }>({
+      system: STYLE,
+      prompt:
+        `${eventLine(ev)}\n\n<brief>\n${brief}\n</brief>\n\n` +
+        "Propón la hoja de ruta del día del evento: de 8 a 30 actividades en orden, desde el montaje hasta el desmontaje. " +
+        "«inicio_min» son los minutos respecto de la hora de inicio del evento (negativo para lo que va antes, como el montaje o la prueba de sonido). " +
+        "«duracion_min» es lo que dura, con un margen realista. «clave» es true solo para los momentos que no pueden fallar. " +
+        "«visible_cliente» es false para lo puramente interno (montaje, desmontaje, reuniones de equipo). Títulos cortos, de menos de 60 letras.",
+      schema: ROUTE_SCHEMA,
+      maxTokens: 4000,
+      timeoutMs: 120_000,
+    });
+    const items = (out.items ?? [])
+      .filter((i) => String(i.titulo ?? "").trim())
+      .slice(0, 40)
+      .map((i) => ({
+        titulo: String(i.titulo).trim().slice(0, 160),
+        inicio_min: Math.round(Number(i.inicio_min) || 0),
+        duracion_min: Math.max(0, Math.round(Number(i.duracion_min) || 30)),
+        clave: Boolean(i.clave),
+        visible_cliente: i.visible_cliente !== false,
+      }))
+      .sort((a, b) => a.inicio_min - b.inicio_min);
+    if (items.length < 3) return { ok: false, error: "La IA devolvió muy pocas actividades. Intenta de nuevo." };
+    return { ok: true, items };
+  } catch (e) {
+    return { ok: false, error: failure(e) };
+  }
+}
+
+/** El backend confirma la propuesta: reemplaza la hoja de ruta, solo si todavía no empezó. */
+export async function applyRouteProposal(eventId: string, items: RouteProposalItem[]): Promise<{ ok: true; count: number } | { ok: false; error: string }> {
+  const ev = await backendEvent(eventId);
+  if (typeof ev === "string") return { ok: false, error: ev };
+  const supabase = await createClient();
+  if (!supabase) return { ok: false, error: "La app aún no está conectada a Supabase." };
+  const { data, error } = await supabase.rpc("replace_route_from_proposal", { p_event: ev.id, p_items: (items ?? []).slice(0, 40) });
+  if (error) return { ok: false, error: /row-level|permission/i.test(error.message) ? "No tienes permiso para hacer eso." : error.message };
+  refresh();
+  return { ok: true, count: Number(data) || 0 };
 }

@@ -60,6 +60,9 @@ export function Express({
           Tienes elementos por aprobar
         </Link>
       )}
+      <Link href={`${base}/minuto-a-minuto`} className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-card border border-line text-sm font-semibold">
+        Ver el minuto a minuto
+      </Link>
       {status === "closed" && (
         <Link href={`${base}/aprendizajes`} className={`${buttonPrimary} mt-3 w-full`}>
           Llenar la ficha de satisfacción

@@ -4,9 +4,9 @@
 // y reportar cambios de emergencia.
 
 import { useActionState, useRef, useState } from "react";
-import { addBrandAction, inviteSubmandoAction, removeBrandAction, reportEmergencyAction, setMemberCommandAction, setModalityAction } from "@/app/actions/mando";
+import { addBrandAction, inviteSubmandoAction, removeBrandAction, setMemberCommandAction, setModalityAction } from "@/app/actions/mando";
 import type { CierreState } from "@/app/actions/cierre";
-import { BRAND_KINDS, EMERGENCY_KINDS, MODALITIES, VISIBILITIES, brandLogoPath, type Visibility } from "@mando/core/command";
+import { BRAND_KINDS, MODALITIES, VISIBILITIES, brandLogoPath, type Visibility } from "@mando/core/command";
 import { getBrowserClient } from "@/lib/supabase/browser";
 import { buttonGhost, buttonPrimary, buttonSecondary, inputClass } from "./ui";
 
@@ -184,45 +184,6 @@ export function SubmandoInviteForm({ eventId, areas }: { eventId: string; areas:
       <button type="submit" disabled={pending} className={`${buttonPrimary} w-full`}>
         {pending ? "Sumando…" : "Dar el mando"}
       </button>
-      <Feedback state={state} />
-    </form>
-  );
-}
-
-/** Reportar un cambio de emergencia. La ventana (48 h, 24 h, último minuto) la pone el servidor. */
-export function EmergencyForm({ eventId }: { eventId: string }) {
-  const [state, action, pending] = useActionState(reportEmergencyAction, INITIAL);
-  return (
-    <form action={action} className="space-y-3" key={state.ok ? `ok-${state.message}` : "nuevo"}>
-      <input type="hidden" name="event_id" value={eventId} />
-      <div>
-        <label htmlFor="emergencia-tipo" className={label}>
-          Qué cambia
-        </label>
-        <select id="emergencia-tipo" name="tipo" defaultValue="persona" className={`${inputClass} mt-1.5`}>
-          {EMERGENCY_KINDS.map((k) => (
-            <option key={k.clave} value={k.clave}>
-              {k.nombre}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div>
-        <label htmlFor="emergencia-titulo" className={label}>
-          En una línea
-        </label>
-        <input id="emergencia-titulo" name="titulo" required maxLength={160} autoComplete="off" className={`${inputClass} mt-1.5`} />
-      </div>
-      <div>
-        <label htmlFor="emergencia-detalle" className={label}>
-          Detalle <span className="font-normal text-ink-muted">(quién sale, quién entra, por qué)</span>
-        </label>
-        <textarea id="emergencia-detalle" name="detalle" rows={3} maxLength={1000} className={`${inputClass} mt-1.5 py-2`} />
-      </div>
-      <button type="submit" disabled={pending} className={`${buttonPrimary} w-full`}>
-        {pending ? "Registrando…" : "Registrar cambio de emergencia"}
-      </button>
-      <p className="text-xs text-ink-muted">No se edita ni se borra. MANDO anota a cuántas horas del evento ocurrió.</p>
       <Feedback state={state} />
     </form>
   );

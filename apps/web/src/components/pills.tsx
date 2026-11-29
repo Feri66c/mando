@@ -1,4 +1,4 @@
-import { EVENT_STATUS_LABEL, ITEM_STATUS_LABEL, ROLE_LABEL, type EventRole, type EventStatus, type ItemStatus } from "@mando/core/labels";
+import { EVENT_PHASE_LABEL, ITEM_STATUS_LABEL, ROLE_LABEL, type EventPhase, type EventRole, type ItemStatus } from "@mando/core/labels";
 
 // Regla 8: todo estado lleva su palabra; el color solo acompaña.
 
@@ -12,20 +12,23 @@ export function RolePill({ role }: { role: EventRole }) {
   );
 }
 
-// Programado es verde (listo para salir), en vivo rojo, borrador hielo y cerrado gris.
-const EVENT_STATUS_TONE: Record<EventStatus, string> = {
-  draft: "var(--ice-300)",
-  planned: "var(--ok)",
-  live: "var(--critical)",
-  closed: "var(--ink-muted)",
+// Fase del evento (decisión 101). En vivo rojo, listo verde, en planificación ámbar, cerrado gris.
+const EVENT_PHASE_TONE: Record<EventPhase, string> = {
+  planificacion: "var(--gold-500)",
+  listo: "var(--ok)",
+  en_vivo: "var(--critical)",
+  cerrado: "var(--ink-muted)",
+  bloqueado: "var(--critical)",
+  papelera: "var(--ink-muted)",
 };
 
-/** Cuadro de señal del estado: un pulsador que late siempre mientras el evento no esté cerrado. */
-export function EventStatusText({ status }: { status: EventStatus }) {
+/** Cuadro de señal de la fase: un pulsador que late mientras el evento siga abierto. */
+export function EventStatusText({ phase }: { phase: EventPhase }) {
+  const still = phase === "cerrado" || phase === "papelera";
   return (
-    <span className="senal" data-vivo={status === "closed" ? undefined : ""} style={{ "--tono": EVENT_STATUS_TONE[status] } as React.CSSProperties}>
+    <span className="senal" data-vivo={still ? undefined : ""} style={{ "--tono": EVENT_PHASE_TONE[phase] } as React.CSSProperties}>
       <span aria-hidden className="senal-punto" />
-      {EVENT_STATUS_LABEL[status]}
+      {EVENT_PHASE_LABEL[phase]}
     </span>
   );
 }

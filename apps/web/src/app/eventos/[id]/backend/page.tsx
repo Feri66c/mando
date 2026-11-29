@@ -6,6 +6,8 @@ import { LogList } from "@/components/operacion/blocks";
 import { BrandForm, BrandRemove, ModalityForm } from "@/components/operacion/cadena";
 import { Semaforo } from "@/components/operacion/semaforo";
 import { DesignModeToggle } from "@/components/operacion/modo-diseno";
+import { LifecycleButton } from "@/components/operacion/ciclo";
+import { RouteFromBrief } from "@/components/operacion/ruta-ia";
 import { Card, Empty, PageTitle, SectionTitle } from "@/components/operacion/ui";
 import { brandKindLabel } from "@mando/core/command";
 import { BUDGET_EXTRA_LABEL, NOTICE_LABEL } from "@mando/core/data";
@@ -49,6 +51,16 @@ export default async function BackendPage({ params }: { params: Promise<{ id: st
       <PageTitle>Backend</PageTitle>
       <p className="mb-3 mt-1 text-sm text-ink-muted">Desde aquí das instrucciones al productor e informas al cliente.</p>
       {!closed && <DesignModeToggle eventId={id} on={planning.designMode} />}
+      {!closed && event.status !== "live" && <LifecycleButton eventId={id} mode="start" />}
+
+      {!closed && event.status !== "live" && (
+        <>
+          <SectionTitle>Hoja de ruta desde el brief</SectionTitle>
+          <Card>
+            <RouteFromBrief eventId={id} startsAt={event.startsAt} timezone={event.timezone} />
+          </Card>
+        </>
+      )}
 
       <SectionTitle>Te esperan</SectionTitle>
       {waiting === 0 ? (

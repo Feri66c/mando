@@ -9,17 +9,21 @@ import { getEventContext, getRouteItems, getRouteVersions } from "@/lib/data";
 
 export const metadata: Metadata = { title: "Minuto a minuto" };
 
-/** El minuto a minuto vigente, listo para PDF o WhatsApp, y el historial de versiones (decisiones 65 y 66). */
+/**
+ * El minuto a minuto vigente, listo para PDF o WhatsApp, y el historial de versiones (decisiones 65 y 66).
+ * El cliente lo ve desde MANDO Express, solo lectura y solo con lo que la producción marcó visible (decisión 105).
+ */
 export default async function MinutePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const ctx = await getEventContext(id);
-  if (!ctx || !ctx.isTeam) notFound();
-  const { event } = ctx;
-  const [items, versions] = await Promise.all([getRouteItems(id), getRouteVersions(id)]);
+  if (!ctx) notFound();
+  const { event, isTeam } = ctx;
+  if (!isTeam && event.role !== "viewer") notFound();
+  const [items, versions] = await Promise.all([getRouteItems(id), isTeam ? getRouteVersions(id) : Promise.resolve([])]);
   const tz = event.timezone;
   const rows: MinuteRow[] = items
     .filter((i) => i.status !== "cancelled")
-    .map((i) => ({ title: i.title, start: i.currentStart, end: i.currentEnd, area: i.areaName, milestone: i.isMilestone, status: i.status }))
+    .map((i) => ({ title: i.title, start: i.currentStart, end: i.currentEnd, area: isTeam ? i.areaName : null, milestone: i.isMilestone, status: i.status }))
     .sort((a, b) => a.start.localeCompare(b.start));
   const version = versions[0]?.version ?? 1;
   const text = minuteByMinuteText({ eventName: event.name, version, rows, timeZone: tz });
@@ -67,7 +71,13 @@ export default async function MinutePage({ params }: { params: Promise<{ id: str
         </ol>
       )}
 
-      <div className="no-imprimir">
+      {!isTeam && (
+        <Link href={`/eventos/${id}`} className="no-imprimir mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-ice-300 underline underline-offset-4">
+          Volver a MANDO Express
+        </Link>
+      )}
+
+      {isTeam && <div className="no-imprimir">
         <SectionTitle>Historial de versiones</SectionTitle>
         {versions.length === 0 ? (
           <Empty>Todavía es la versión 1. Cada cambio aplicado a la hoja de ruta guarda una versión nueva aquí.</Empty>
@@ -103,7 +113,7 @@ export default async function MinutePage({ params }: { params: Promise<{ id: str
         <Link href={`/eventos/${id}/hoja-de-ruta`} className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-ice-300 underline underline-offset-4">
           Volver a la hoja de ruta
         </Link>
-      </div>
+      </div>}
     </article>
   );
 }

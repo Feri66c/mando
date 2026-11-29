@@ -24,6 +24,34 @@ export const EVENT_STATUS_LABEL: Record<EventStatus, string> = {
   closed: "Cerrado",
 };
 
+/**
+ * Fase del evento (decisión 101): un solo estado que se lee en todas las tarjetas.
+ * planificacion → listo → en_vivo → cerrado; bloqueado y papelera mandan sobre las demás.
+ */
+export type EventPhase = "planificacion" | "listo" | "en_vivo" | "cerrado" | "bloqueado" | "papelera";
+
+export const EVENT_PHASE_LABEL: Record<EventPhase, string> = {
+  planificacion: "En planificación",
+  listo: "Listo",
+  en_vivo: "En vivo",
+  cerrado: "Cerrado",
+  bloqueado: "Bloqueado",
+  papelera: "En la papelera",
+};
+
+export function isEventPhase(value: unknown): value is EventPhase {
+  return typeof value === "string" && value in EVENT_PHASE_LABEL;
+}
+
+/** La fase cuando la base todavía no la calcula (pieza 30 sin instalar): se deduce del estado guardado. */
+export function fallbackPhase(e: { status: EventStatus; blockedAt?: string | null; archivedAt?: string | null }): EventPhase {
+  if (e.archivedAt) return "papelera";
+  if (e.blockedAt) return "bloqueado";
+  if (e.status === "closed") return "cerrado";
+  if (e.status === "live") return "en_vivo";
+  return "planificacion";
+}
+
 export const ITEM_STATUS_LABEL: Record<ItemStatus, string> = {
   pending: "Pendiente",
   in_progress: "En curso",

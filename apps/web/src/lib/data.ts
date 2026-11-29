@@ -377,3 +377,49 @@ export async function getOrgBackends(orgId: string): Promise<{
     })),
   };
 }
+
+/**
+ * Las piezas de la base que faltan instalar (decisión 101). Si la base no tiene ni el chequeo, falta
+ * la pieza 30 entera. Devuelve una lista vacía cuando todo está en su sitio.
+ */
+export async function getMissingPieces(): Promise<{ piece: number; name: string }[]> {
+  const client = await requireClient();
+  const { data, error } = await client.rpc("mando_check");
+  if (error) return [{ piece: 30, name: "Lógica única (incluye este chequeo)" }];
+  return ((data ?? []) as { piece: number; name: string; installed: boolean }[])
+    .filter((p) => !p.installed)
+    .map((p) => ({ piece: p.piece, name: p.name }));
+}
+
+/** El último desglose para cotizar guardado en el evento (decisión 106), con enlace al Excel. */
+export async function getLatestBreakdown(eventId: string): Promise<{
+  id: string;
+  itemCount: number;
+  createdAt: string;
+  appliedAt: string | null;
+  fileName: string | null;
+  fileUrl: string | null;
+} | null> {
+  const client = await requireClient();
+  const { data, error } = await client
+    .from("event_breakdowns")
+    .select("id, item_count, created_at, applied_at, file_path, file_name")
+    .eq("event_id", eventId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error || !data) return null;
+  let fileUrl: string | null = null;
+  if (data.file_path) {
+    const { data: signed } = await client.storage.from("evidences").createSignedUrl(data.file_path as string, 60 * 60);
+    fileUrl = signed?.signedUrl ?? null;
+  }
+  return {
+    id: data.id as string,
+    itemCount: Number(data.item_count ?? 0),
+    createdAt: data.created_at as string,
+    appliedAt: (data.applied_at as string | null) ?? null,
+    fileName: (data.file_name as string | null) ?? null,
+    fileUrl,
+  };
+}

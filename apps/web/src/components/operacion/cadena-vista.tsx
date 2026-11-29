@@ -1,4 +1,5 @@
-import { EmergencyForm, MemberCommandForm, SubmandoInviteForm } from "@/components/operacion/cadena";
+import { MemberCommandForm, SubmandoInviteForm } from "@/components/operacion/cadena";
+import { UltimoMinuto } from "@/components/operacion/ultimo-minuto";
 import { Card, Empty, PageTitle, SectionTitle, buttonSecondary } from "@/components/operacion/ui";
 import {
   accessCargos, areaSummary, commandTree, emergencyKindLabel, emergencyWindowLabel, visibilityLabel,
@@ -187,19 +188,19 @@ export function CommandView({
         </>
       )}
 
-      <SectionTitle>Cambios de emergencia</SectionTitle>
+      <SectionTitle>Cambios registrados</SectionTitle>
       {canReport && (
-        <Card className="mb-2">
+        <div className="mb-2">
           <p className="mb-3 text-sm text-ink-muted">
-            Si alguien se cae o algo cambia cerca del evento, regístralo aquí. MANDO lo marca como 48 horas, 24 horas o último minuto.
+            Todo cambio entra por aquí o por el mismo botón en Hoy. MANDO lo marca como con tiempo, 48 horas, 24 horas o último minuto, y avisa a la cadena.
           </p>
-          <EmergencyForm eventId={id} />
-        </Card>
+          <UltimoMinuto eventId={id} />
+        </div>
       )}
       {emergencies.length === 0 ? (
-        <Empty>No hay cambios de emergencia registrados.</Empty>
+        <Empty>No hay cambios registrados.</Empty>
       ) : (
-        <ul aria-label="Cambios de emergencia" className="grid gap-2">
+        <ul aria-label="Cambios registrados" className="grid gap-2">
           {emergencies.map((c) => (
             <li key={c.id}>
               <Card>

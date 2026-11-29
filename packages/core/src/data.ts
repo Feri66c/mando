@@ -5,8 +5,11 @@ import type { Talent } from "./talents";
 import { EXPERIENCE_TOLERANCE_MIN, type ChangeOrigin, type ExperienceData, type MinuteRow, type MomentTag } from "./experience";
 import { isVisibility, type AccessRow, type BrandKind, type ChainMember, type EmergencyKind, type EmergencyWindow, type RequestStatus, type Visibility } from "./command";
 import {
+  fallbackPhase,
+  isEventPhase,
   isEventRole,
   type AlertStatus,
+  type EventPhase,
   type CommitmentOutcome,
   type EventRole,
   type EventStatus,
@@ -47,6 +50,19 @@ export type MyEvent = {
   /** Directo, de agencia o tercerizado (decisión 62), y el nombre de la agencia si la hay. */
   modality: string;
   agencyName: string | null;
+  /** Mi orden (decisión 100): 1 alta, 2 media, 3 baja. Y si lo oculté de mi lista. */
+  priority: 1 | 2 | 3;
+  hiddenAt: string | null;
+  /** Bloqueado por el backend: por crisis o por actualización. Nadie más del equipo entra. */
+  blockedAt: string | null;
+  blockedReason: "crisis" | "actualizacion" | null;
+  blockedNote: string | null;
+  /** En la papelera: no aparece en la lista de nadie; el backend lo puede restaurar. */
+  archivedAt: string | null;
+  archivedReason: string | null;
+  /** Fase única del evento (decisión 101) y, si está en planificación, lo que falta. */
+  phase: EventPhase;
+  phaseMissing: string | null;
 };
 
 export type RouteItem = {
@@ -91,11 +107,27 @@ type EventRow = {
   tier: string | null;
   modality: string | null;
   agency_name: string | null;
+  blocked_at?: string | null;
+  blocked_reason?: string | null;
+  blocked_note?: string | null;
+  archived_at?: string | null;
+  archived_reason?: string | null;
 };
 
-const EVENT_COLUMNS = "id, name, event_type, client_name, venue_name, timezone, starts_at, ends_at, status, kind, tier, modality, agency_name";
+const EVENT_COLUMNS =
+  "id, name, event_type, client_name, venue_name, timezone, starts_at, ends_at, status, kind, tier, modality, agency_name, blocked_at, blocked_reason, blocked_note, archived_at, archived_reason";
 
-function toMyEvent(e: EventRow, role: EventRole, title: string | null, level: number | null, welcomedAt: string | null, acceptedAt: string | null = null, visibility: string | null = null): MyEvent {
+function toMyEvent(
+  e: EventRow,
+  role: EventRole,
+  title: string | null,
+  level: number | null,
+  welcomedAt: string | null,
+  acceptedAt: string | null = null,
+  visibility: string | null = null,
+  priority: number | null = null,
+  hiddenAt: string | null = null,
+): MyEvent {
   return {
     id: e.id,
     name: e.name,
@@ -116,14 +148,37 @@ function toMyEvent(e: EventRow, role: EventRole, title: string | null, level: nu
     visibility: role === "viewer" ? null : visibility && isVisibility(visibility) ? visibility : "completa",
     modality: e.modality ?? "directo",
     agencyName: e.agency_name,
+    priority: priority === 1 || priority === 3 ? priority : 2,
+    hiddenAt,
+    blockedAt: e.blocked_at ?? null,
+    blockedReason: e.blocked_reason === "crisis" || e.blocked_reason === "actualizacion" ? e.blocked_reason : null,
+    blockedNote: e.blocked_note ?? null,
+    archivedAt: e.archived_at ?? null,
+    archivedReason: e.archived_reason ?? null,
+    phase: fallbackPhase({ status: e.status, blockedAt: e.blocked_at ?? null, archivedAt: e.archived_at ?? null }),
+    phaseMissing: null,
   };
+}
+
+/** Orden de «Mis eventos»: primero mi prioridad (alta arriba), después el más próximo. */
+export function compareMyEvents(a: MyEvent, b: MyEvent): number {
+  return a.priority - b.priority || (a.startsAt ?? "9999").localeCompare(b.startsAt ?? "9999");
 }
 
 /** «Mis eventos»: los eventos donde la persona es miembro, con su rol en cada uno. */
 export async function fetchMyEvents(client: SupabaseClient, userId: string): Promise<MyEvent[]> {
+  // Primero la base pone al día el estado de mis eventos (en vivo a su hora, cerrado 12 h después) y dice su fase.
+  // Si la pieza 30 aún no está instalada, se sigue con la fase deducida del estado guardado.
+  const phases = new Map<string, { phase: EventPhase; missing: string | null }>();
+  const { data: phaseRows, error: phaseError } = await client.rpc("my_event_phases");
+  if (!phaseError && Array.isArray(phaseRows)) {
+    for (const r of phaseRows as { event_id: string; phase: string; missing: string | null }[]) {
+      if (isEventPhase(r.phase)) phases.set(r.event_id, { phase: r.phase, missing: r.missing ?? null });
+    }
+  }
   const { data, error } = await client
     .from("event_members")
-    .select(`role, title, level, welcomed_at, accepted_at, visibility, events (${EVENT_COLUMNS})`)
+    .select(`role, title, level, welcomed_at, accepted_at, visibility, priority, hidden_at, events (${EVENT_COLUMNS})`)
     .eq("profile_id", userId);
   if (error) throw new Error(`No se pudieron leer tus eventos: ${error.message}`);
 
@@ -131,10 +186,24 @@ export async function fetchMyEvents(client: SupabaseClient, userId: string): Pro
     .map((row) => {
       const event = (Array.isArray(row.events) ? row.events[0] : row.events) as EventRow | null;
       if (!event || !isEventRole(row.role)) return null;
-      return toMyEvent(event, row.role, row.title as string | null, row.level as number | null, row.welcomed_at as string | null, row.accepted_at as string | null, row.visibility as string | null);
+      return toMyEvent(
+        event,
+        row.role,
+        row.title as string | null,
+        row.level as number | null,
+        row.welcomed_at as string | null,
+        row.accepted_at as string | null,
+        row.visibility as string | null,
+        row.priority as number | null,
+        row.hidden_at as string | null,
+      );
+    })
+    .map((e) => {
+      const p = e && phases.get(e.id);
+      return e && p ? { ...e, phase: p.phase, phaseMissing: p.missing } : e;
     })
     .filter((e): e is MyEvent => e !== null)
-    .sort((a, b) => (a.startsAt ?? "9999").localeCompare(b.startsAt ?? "9999"));
+    .sort(compareMyEvents);
 }
 
 /** Hoja de ruta del evento, tal como la base de datos permite verla a esta persona. */
@@ -592,6 +661,8 @@ export type Requirement = {
   title: string;
   mandatory: boolean;
   dueAt: string | null;
+  /** Nació sin tiempo para su plazo normal: tiene 48 horas desde que se creó (decisión 104). */
+  urgent: boolean;
   status: "pending" | "done" | "not_applicable";
   ownerId: string | null;
   ownerName: string | null;
@@ -608,7 +679,7 @@ export type Requirement = {
 export async function fetchRequirements(client: SupabaseClient, eventId: string): Promise<Requirement[]> {
   const { data, error } = await client
     .from("event_requirements")
-    .select("id, key, category, title, mandatory, due_at, status, owner_id, file_path, file_name, note, done_at, sworn_at, owner:profiles!event_requirements_owner_id_fkey (full_name), signer:profiles!event_requirements_done_by_fkey (full_name)")
+    .select("id, key, category, title, mandatory, due_at, urgent, status, owner_id, file_path, file_name, note, done_at, sworn_at, owner:profiles!event_requirements_owner_id_fkey (full_name), signer:profiles!event_requirements_done_by_fkey (full_name)")
     .eq("event_id", eventId)
     .order("sort_order", { ascending: true });
   if (error) throw new Error(`No se pudo leer el expediente: ${error.message}`);
@@ -626,6 +697,7 @@ export async function fetchRequirements(client: SupabaseClient, eventId: string)
     title: r.title as string,
     mandatory: Boolean(r.mandatory),
     dueAt: (r.due_at as string | null) ?? null,
+    urgent: Boolean(r.urgent),
     status: r.status as Requirement["status"],
     ownerId: (r.owner_id as string | null) ?? null,
     ownerName: (first(r.owner) as { full_name: string | null } | null)?.full_name ?? null,

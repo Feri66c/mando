@@ -10,8 +10,9 @@ import { buttonGhost, buttonPrimary, inputClass } from "./ui";
 type Status = { kind: "idle" } | { kind: "working"; text: string } | { kind: "ok"; text: string; goTo: string | null; goName: string } | { kind: "error"; text: string };
 
 /**
- * Último minuto (decisión 80): un botón grande. Se elige qué llegó, se cuenta en una línea y, si hay, se adjunta el comprobante.
- * Todo queda en la bitácora marcado como «Último minuto», para evidenciar las eventualidades del evento.
+ * Registrar un cambio (decisiones 80 y 108): la única entrada para todo lo que cambia. Se elige qué cambia, se cuenta
+ * en una línea y, si hay, se adjunta el comprobante. El servidor lo marca con su urgencia (con tiempo, 48 h, 24 h o
+ * último minuto) según la hora del evento, avisa a la cadena de mando y lo deja en la bitácora.
  */
 export function UltimoMinuto({ eventId }: { eventId: string }) {
   const fileRef = useRef<HTMLInputElement>(null);
@@ -32,7 +33,7 @@ export function UltimoMinuto({ eventId }: { eventId: string }) {
 
   async function save() {
     if (!chosen) return;
-    if (!note.trim()) return setStatus({ kind: "error", text: "Cuenta en una línea qué llegó de último minuto." });
+    if (!note.trim()) return setStatus({ kind: "error", text: "Cuenta en una línea qué cambió." });
     try {
       let filePath: string | null = null;
       let sha: string | null = null;
@@ -68,8 +69,8 @@ export function UltimoMinuto({ eventId }: { eventId: string }) {
           </svg>
         </span>
         <span className="min-w-0 text-left">
-          <span className="block font-display text-2xl font-bold leading-none">Último minuto</span>
-          <span className="mt-1 block text-sm font-medium opacity-80">Lo que llegó a última hora. Queda en la bitácora.</span>
+          <span className="block font-display text-2xl font-bold leading-none">Registrar un cambio</span>
+          <span className="mt-1 block text-sm font-medium opacity-80">Personal, proveedor, horario, locación o permiso. MANDO marca la urgencia y avisa.</span>
         </span>
       </button>
 
@@ -87,8 +88,8 @@ export function UltimoMinuto({ eventId }: { eventId: string }) {
       {open && (
         <div className="aviso-fondo" role="dialog" aria-modal="true" aria-labelledby="um-titulo">
           <div className="aviso max-h-[88dvh] overflow-y-auto">
-            <p className="aviso-eyebrow">Último minuto</p>
-            <p id="um-titulo" className="aviso-titulo">{chosen ? chosen.nombre : "¿Qué quieres ingresar?"}</p>
+            <p className="aviso-eyebrow">Registrar un cambio</p>
+            <p id="um-titulo" className="aviso-titulo">{chosen ? chosen.nombre : "¿Qué cambia?"}</p>
             {!chosen ? (
               <ul className="mt-3 grid gap-2">
                 {LAST_MINUTE_KINDS.map((k) => (
@@ -103,7 +104,7 @@ export function UltimoMinuto({ eventId }: { eventId: string }) {
             ) : (
               <div className="mt-3">
                 <label className="block text-sm">
-                  <span className="mb-1 block font-medium">Qué llegó</span>
+                  <span className="mb-1 block font-medium">Qué cambió</span>
                   <textarea autoFocus rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder={chosen.ejemplo} className={`${inputClass} py-2`} />
                 </label>
                 <input
@@ -124,7 +125,7 @@ export function UltimoMinuto({ eventId }: { eventId: string }) {
                   </p>
                 )}
                 <button type="button" onClick={save} disabled={working} className={`${buttonPrimary} mt-3 w-full`}>
-                  {working ? status.text : "Anotar en la bitácora"}
+                  {working ? status.text : "Registrar el cambio"}
                 </button>
               </div>
             )}

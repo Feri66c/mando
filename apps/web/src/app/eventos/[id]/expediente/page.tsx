@@ -97,6 +97,7 @@ export default async function RequirementsPage({ params }: { params: Promise<{ i
                         {r.status === "pending" && r.dueAt ? ` · plazo ${formatDate(r.dueAt, event.timezone)}` : ""}
                       </p>
                       <p className="mt-1.5 text-sm text-ink-muted">
+                        {r.urgent && r.status === "pending" && <span className="mr-2 font-semibold text-naranja">Urgente · 48 h desde que se creó</span>}
                         {r.mandatory && <span className="mr-2 font-semibold text-naranja">No negociable</span>}
                         {r.ownerName ? (
                           <>

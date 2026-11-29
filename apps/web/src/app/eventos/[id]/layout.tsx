@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ClockRules, LiveClock, RealtimeRefresh } from "@/components/operacion/live";
 import { EventBack, Mesa, TapSounds, type MesaPiece } from "@/components/operacion/mesa";
@@ -21,6 +22,25 @@ export default async function EventLayout({ children, params }: { children: Reac
   const ctx = await getEventContext(id);
   if (!ctx) notFound(); // no es miembro: para la base de datos, el evento no existe
   const { user, event, isTeam } = ctx;
+  // Decisión 100: en la papelera o bloqueado, solo el productor general entra.
+  if (event.archivedAt && event.role !== "backend") notFound();
+  if (event.blockedAt && event.role !== "backend") {
+    return (
+      <div className="tema-operacion grid min-h-dvh place-items-center px-6 text-center">
+        <div className="max-w-md">
+          <p className="font-mono text-sm uppercase tracking-[0.16em] text-critical">
+            Evento bloqueado {event.blockedReason === "crisis" ? "por crisis" : "por actualización"}
+          </p>
+          <h1 className="mt-3 font-display text-3xl font-bold">{event.name}</h1>
+          {event.blockedNote && <p className="mt-3 text-lg">{event.blockedNote}</p>}
+          <p className="mt-3 text-ink-muted">El productor general lo bloqueó. Podrás entrar cuando lo desbloquee.</p>
+          <Link href="/eventos" className="mt-6 inline-flex min-h-12 items-center rounded-full bg-gold-500 px-5 text-sm text-navy-950">
+            Volver a mis eventos
+          </Link>
+        </div>
+      </div>
+    );
+  }
   if (!event.welcomedAt) redirect(`/bienvenida/${id}`); // primero la bienvenida: ahí toma el mando
   const [alerts, brands, planning, look, items] = await Promise.all([
     getAlerts(id),

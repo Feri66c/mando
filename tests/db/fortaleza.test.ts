@@ -78,31 +78,31 @@ describe("Expediente como fortaleza", () => {
     await scenario(async ({ admin, asUser }) => {
       const id = (
         await asUser(USERS.backend)(
-          "select public.create_event_from_template($1, 'Sampling', null, null, 'America/Lima', '2026-12-06T15:00:00Z', $2::jsonb, '{}'::jsonb) as id",
+          "select public.create_event_from_template($1, 'Sampling', null, null, 'America/Lima', '2027-02-06T15:00:00Z', $2::jsonb, '{}'::jsonb) as id",
           [ORG, SAMPLING],
         )
       ).rows[0].id;
       const rows = await reqs(admin, id);
-      const cap = new Date("2026-12-04T15:00:00Z").getTime();
-      for (const r of rows.filter((x) => new Date(x.due_at).getTime() <= new Date("2026-12-06T15:00:00Z").getTime())) {
+      const cap = new Date("2027-02-04T15:00:00Z").getTime();
+      for (const r of rows.filter((x) => new Date(x.due_at).getTime() <= new Date("2027-02-06T15:00:00Z").getTime())) {
         expect(new Date(r.due_at).getTime()).toBeLessThanOrEqual(cap);
       }
-      expect(new Date(rows.find((r) => r.key === "transporte").due_at).toISOString()).toBe("2026-12-04T15:00:00.000Z");
-      expect(new Date(rows.find((r) => r.key === "facturas").due_at).toISOString()).toBe("2026-12-08T15:00:00.000Z");
+      expect(new Date(rows.find((r) => r.key === "transporte").due_at).toISOString()).toBe("2027-02-04T15:00:00.000Z");
+      expect(new Date(rows.find((r) => r.key === "facturas").due_at).toISOString()).toBe("2027-02-08T15:00:00.000Z");
 
       const backend = asUser(USERS.backend);
       const sctr = rows.find((r) => r.key === "sctr");
       // Un plazo dentro de las últimas 48 horas se rechaza; el mismo día del tope vale la hora del tope.
-      expect(await errorOf(backend, "select public.plan_requirement($1, null, $2)", [sctr.id, "2026-12-05T23:00:00Z"])).toMatch(/48 horas antes del evento/);
-      await backend("select public.plan_requirement($1, null, $2)", [sctr.id, "2026-12-04T23:00:00Z"]);
-      expect(new Date((await admin("select due_at from event_requirements where id = $1", [sctr.id])).rows[0].due_at).toISOString()).toBe("2026-12-04T15:00:00.000Z");
-      expect(await errorOf(backend, "select public.add_requirement($1, 'Permiso extra', 'permisos', $2, true)", [id, "2026-12-05T23:00:00Z"])).toMatch(/48 horas antes del evento/);
+      expect(await errorOf(backend, "select public.plan_requirement($1, null, $2)", [sctr.id, "2027-02-05T23:00:00Z"])).toMatch(/48 horas antes del evento/);
+      await backend("select public.plan_requirement($1, null, $2)", [sctr.id, "2027-02-04T23:00:00Z"]);
+      expect(new Date((await admin("select due_at from event_requirements where id = $1", [sctr.id])).rows[0].due_at).toISOString()).toBe("2027-02-04T15:00:00.000Z");
+      expect(await errorOf(backend, "select public.add_requirement($1, 'Permiso extra', 'permisos', $2, true)", [id, "2027-02-05T23:00:00Z"])).toMatch(/48 horas antes del evento/);
       // Sin fecha, el documento nuevo nace con el tope.
       const extra = (await backend("select public.add_requirement($1, 'Permiso extra', 'permisos', null, true) as id", [id])).rows[0].id;
-      expect(new Date((await admin("select due_at from event_requirements where id = $1", [extra])).rows[0].due_at).toISOString()).toBe("2026-12-04T15:00:00.000Z");
+      expect(new Date((await admin("select due_at from event_requirements where id = $1", [extra])).rows[0].due_at).toISOString()).toBe("2027-02-04T15:00:00.000Z");
       // Un documento de después del evento sí puede moverse más allá.
       const facturas = rows.find((r) => r.key === "facturas");
-      await backend("select public.plan_requirement($1, null, $2)", [facturas.id, "2026-12-10T23:00:00Z"]);
+      await backend("select public.plan_requirement($1, null, $2)", [facturas.id, "2027-02-10T23:00:00Z"]);
     });
   });
 

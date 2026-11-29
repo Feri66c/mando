@@ -7,6 +7,8 @@ import { ModoSync } from "@/components/perfil/modo-sync";
 import { AcceptRole } from "@/components/accept-role";
 import { ROLE_DESCRIPTION, ROLE_LABEL } from "@mando/core/labels";
 import { formatEventRange, zoneLabel } from "@mando/core/time";
+import type { MyEvent } from "@mando/core/data";
+import { EventOptions, RestoreEvent } from "@/components/eventos/opciones";
 
 export const metadata: Metadata = { title: "Mis eventos" };
 
@@ -20,6 +22,10 @@ export default async function MyEventsPage() {
     getMyLook(user.id),
   ]);
   const canCreate = orgs.length > 0;
+  // Decisión 100: la papelera no aparece en la lista; lo oculto va aparte, plegado. El orden es mi prioridad.
+  const visible = events.filter((e) => !e.archivedAt && !e.hiddenAt);
+  const hidden = events.filter((e) => !e.archivedAt && e.hiddenAt);
+  const trash = events.filter((e) => e.archivedAt && e.role === "backend");
 
   return (
     <>
@@ -46,70 +52,162 @@ export default async function MyEventsPage() {
           </div>
         ) : (
           <ul className="mt-6 space-y-3">
-            {events.map((event) => {
-              // Marca del cliente (Entel, Movistar…): abajo a la derecha de la tarjeta (decisión 95).
-              // Sin marca cargada, va el nombre del cliente del evento.
-              const client = cardBrands[event.id] ?? (event.clientName ? { name: event.clientName, logoUrl: null } : null);
-              const clientMark = client ? <ClientMark name={client.name} logoUrl={client.logoUrl} /> : null;
-              // «vie, 20 nov. 2026 · 10:00 – 20:00»: la fecha va en blanco con luz y las horas en naranja neón.
-              const when = formatEventRange(event.startsAt, event.endsAt, event.timezone).split(" · ");
-              const body = (
-                <>
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <EventStatusText status={event.status} />
-                    <RolePill role={event.role} />
-                  </div>
-                  {event.role !== "viewer" && (
-                    <p className="mt-3 font-mono text-xs uppercase tracking-[0.14em] text-ink-muted">
-                      {event.acceptedAt ? "Tu cargo" : "Te convocaron como"}
-                    </p>
-                  )}
-                  {event.role !== "viewer" && <p className="font-display text-xl font-bold uppercase tracking-wide text-gold-500">{event.title ?? ROLE_LABEL[event.role]}</p>}
-                  <h2 className="mt-2 font-display text-lg font-semibold leading-snug">{event.name}</h2>
-                  <p className="mt-2 font-mono text-base font-medium">
-                    {when.length > 1 ? (
-                      <>
-                        <span className="luz-blanca">{when[0]}</span> <span className="luz-naranja">· {when.slice(1).join(" · ")}</span>
-                      </>
-                    ) : (
-                      <span className="luz-blanca">{when[0]}</span>
-                    )}
-                    <span className="block text-sm font-normal text-ink-muted">hora de {zoneLabel(event.timezone)}</span>
-                  </p>
-                  <p className="mt-1 text-sm text-ink-muted">
-                    {[event.venueName, event.clientName].filter(Boolean).join(" · ")}
-                  </p>
-                </>
-              );
-              // Quien todavía no acepta su cargo no entra: primero «Acepto» (decisión 40). El cliente no tiene cargo que aceptar.
-              if (event.role !== "viewer" && !event.acceptedAt) {
-                return (
-                  <li key={event.id} className="rounded-card bg-surface-100 p-4">
-                    {body}
-                    <AcceptRole eventId={event.id} />
-                    {clientMark && <div className="mt-3 flex justify-end">{clientMark}</div>}
-                  </li>
-                );
-              }
-              return (
-                <li key={event.id}>
-                  <Link
-                    href={event.welcomedAt ? `/eventos/${event.id}` : `/bienvenida/${event.id}`}
-                    className="block rounded-card bg-surface-100 p-4"
-                  >
-                    {body}
-                    <div className="mt-3 flex items-end justify-between gap-3 border-t border-line pt-3">
-                      <p className="min-w-0 text-xs text-ink-muted">{ROLE_DESCRIPTION[event.role]}</p>
-                      {clientMark}
-                    </div>
-                  </Link>
-                </li>
-              );
-            })}
+            {visible.map((event) => (
+              <EventCard key={event.id} event={event} client={cardBrands[event.id] ?? null} />
+            ))}
           </ul>
+        )}
+        {events.length > 0 && visible.length === 0 && (
+          <p className="mt-6 text-sm text-ink-muted">Ocultaste todos tus eventos. Los tienes abajo, en «Ocultos».</p>
+        )}
+
+        {hidden.length > 0 && (
+          <details className="mt-8">
+            <summary className="min-h-11 cursor-pointer font-mono text-sm uppercase tracking-[0.14em] text-ink-muted">
+              Ocultos ({hidden.length})
+            </summary>
+            <ul className="mt-3 space-y-3 opacity-80">
+              {hidden.map((event) => (
+                <EventCard key={event.id} event={event} client={cardBrands[event.id] ?? null} />
+              ))}
+            </ul>
+          </details>
+        )}
+
+        {trash.length > 0 && (
+          <details className="mt-8">
+            <summary className="min-h-11 cursor-pointer font-mono text-sm uppercase tracking-[0.14em] text-ink-muted">
+              Papelera ({trash.length})
+            </summary>
+            <ul className="mt-3 space-y-2">
+              {trash.map((event) => (
+                <li key={event.id} className="flex flex-wrap items-center justify-between gap-3 border border-line p-3">
+                  <span>
+                    <span className="font-medium">{event.name}</span>
+                    <span className="block text-sm text-ink-muted">Motivo: {ARCHIVE_REASON[event.archivedReason ?? ""] ?? event.archivedReason}</span>
+                  </span>
+                  <RestoreEvent eventId={event.id} />
+                </li>
+              ))}
+            </ul>
+          </details>
         )}
       </main>
     </>
+  );
+}
+
+
+const BLOCK_REASON: Record<string, string> = { crisis: "por crisis", actualizacion: "por actualización" };
+const ARCHIVE_REASON: Record<string, string> = {
+  crisis: "Crisis",
+  actualizacion: "Actualización",
+  cancelado: "Cancelado",
+  duplicado: "Duplicado",
+  prueba: "Era de prueba",
+};
+const PRIORITY_LABEL: Record<number, string> = { 1: "Prioridad alta", 3: "Prioridad baja" };
+
+function EventCard({ event, client: brand }: { event: MyEvent; client: { name: string; logoUrl: string | null } | null }) {
+  // Marca del cliente (Entel, Movistar…): abajo a la derecha de la tarjeta (decisión 95).
+  // Sin marca cargada, va el nombre del cliente del evento.
+  const client = brand ?? (event.clientName ? { name: event.clientName, logoUrl: null } : null);
+  const clientMark = client ? <ClientMark name={client.name} logoUrl={client.logoUrl} /> : null;
+  // «vie, 20 nov. 2026 · 10:00 – 20:00»: la fecha va en blanco con luz y las horas en naranja neón.
+  const when = formatEventRange(event.startsAt, event.endsAt, event.timezone).split(" · ");
+  const isBackend = event.role === "backend";
+  const blocked = Boolean(event.blockedAt);
+  const options = (
+    <EventOptions
+      eventId={event.id}
+      eventName={event.name}
+      priority={event.priority}
+      hidden={Boolean(event.hiddenAt)}
+      isBackend={isBackend}
+      blockedReason={event.blockedReason}
+    />
+  );
+  const body = (
+    <>
+      {blocked && (
+        <div className="-mx-4 -mt-4 mb-3 bg-critical px-4 py-2 text-white">
+          <p className="font-display text-sm font-bold uppercase tracking-wide">
+            Bloqueado {BLOCK_REASON[event.blockedReason ?? ""] ?? ""}
+          </p>
+          {event.blockedNote && <p className="text-sm">{event.blockedNote}</p>}
+        </div>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <EventStatusText phase={event.phase} />
+        <span className="flex items-center gap-2">
+          {PRIORITY_LABEL[event.priority] && (
+            <span className={`senal font-mono text-xs uppercase tracking-[0.12em] ${event.priority === 1 ? "text-gold-500" : "text-ink-muted"}`}>
+              {PRIORITY_LABEL[event.priority]}
+            </span>
+          )}
+          <RolePill role={event.role} />
+        </span>
+      </div>
+      {event.role !== "viewer" && (
+        <p className="mt-3 font-mono text-xs uppercase tracking-[0.14em] text-ink-muted">{event.acceptedAt ? "Tu cargo" : "Te convocaron como"}</p>
+      )}
+      {event.role !== "viewer" && (
+        <p className="font-display text-xl font-bold uppercase tracking-wide text-gold-500">{event.title ?? ROLE_LABEL[event.role]}</p>
+      )}
+      <h2 className="mt-2 font-display text-lg font-semibold leading-snug">{event.name}</h2>
+      {event.phase === "planificacion" && event.phaseMissing && event.role !== "viewer" && (
+        <p className="mt-1 line-clamp-2 text-xs text-ink-muted">Falta · {event.phaseMissing}</p>
+      )}
+      <p className="mt-2 font-mono text-base font-medium">
+        {when.length > 1 ? (
+          <>
+            <span className="luz-blanca">{when[0]}</span> <span className="luz-naranja">· {when.slice(1).join(" · ")}</span>
+          </>
+        ) : (
+          <span className="luz-blanca">{when[0]}</span>
+        )}
+        <span className="block text-sm font-normal text-ink-muted">hora de {zoneLabel(event.timezone)}</span>
+      </p>
+      <p className="mt-1 text-sm text-ink-muted">{[event.venueName, event.clientName].filter(Boolean).join(" · ")}</p>
+    </>
+  );
+  // Quien todavía no acepta su cargo no entra: primero «Acepto» (decisión 40). El cliente no tiene cargo que aceptar.
+  if (event.role !== "viewer" && !event.acceptedAt) {
+    return (
+      <li className="rounded-card bg-surface-100 p-4">
+        {body}
+        {!blocked && <AcceptRole eventId={event.id} />}
+        {clientMark && <div className="mt-3 flex justify-end">{clientMark}</div>}
+        {options}
+      </li>
+    );
+  }
+  // Bloqueado: solo el productor general entra (decisión 100).
+  if (blocked && !isBackend) {
+    return (
+      <li>
+        <div className="block rounded-card bg-surface-100 p-4 opacity-90">
+          {body}
+          <div className="mt-3 flex items-end justify-between gap-3 border-t border-line pt-3">
+            <p className="min-w-0 text-xs text-ink-muted">El productor general lo bloqueó. Podrás entrar cuando lo desbloquee.</p>
+            {clientMark}
+          </div>
+        </div>
+        {options}
+      </li>
+    );
+  }
+  return (
+    <li>
+      <Link href={event.welcomedAt ? `/eventos/${event.id}` : `/bienvenida/${event.id}`} className="block rounded-card bg-surface-100 p-4">
+        {body}
+        <div className="mt-3 flex items-end justify-between gap-3 border-t border-line pt-3">
+          <p className="min-w-0 text-xs text-ink-muted">{ROLE_DESCRIPTION[event.role]}</p>
+          {clientMark}
+        </div>
+      </Link>
+      {options}
+    </li>
   );
 }
 

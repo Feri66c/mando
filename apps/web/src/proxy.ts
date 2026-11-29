@@ -2,7 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 
-const PUBLIC_PATHS = ["/ingresar"];
+// /api/avisos lo llama la base de datos, sin sesión: se protege con su propia clave compartida.
+const PUBLIC_PATHS = ["/ingresar", "/api/avisos"];
 
 /** Refresca la sesión de Supabase en cada pedido y manda a /ingresar a quien no inició sesión. */
 export async function proxy(request: NextRequest) {
