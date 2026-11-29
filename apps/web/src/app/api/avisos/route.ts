@@ -1,11 +1,13 @@
 import { timingSafeEqual } from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { mandoMailbox, sendMail } from "@/lib/mail";
+import { getSupabaseConfig } from "@/lib/supabase/config";
 
 /**
  * Correo de red flags (decisión 108). La base de datos llama aquí cuando se levanta una alerta de nivel 4
- * o más, con la clave compartida en «x-mando-clave» (AVISOS_SECRET en Vercel, avisos_secret en la base).
- * Sin clave configurada no manda nada. Solo manda a los correos del equipo que la base eligió.
+ * o más, con su clave en «x-mando-clave». La clave vive solo en la base (decisión 109): la app le pregunta a la
+ * base si es la correcta. Si AVISOS_SECRET está en Vercel, se usa esa. Sin clave válida no manda nada. Solo manda a los correos del equipo que la base eligió.
  */
 export const dynamic = "force-dynamic";
 
@@ -17,9 +19,19 @@ function sameSecret(given: string, expected: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-export async function POST(request: NextRequest) {
+async function keyIsValid(given: string): Promise<boolean> {
+  if (given.length < 16 || given.length > 200) return false;
   const secret = process.env.AVISOS_SECRET ?? "";
-  if (secret.length < 16 || !sameSecret(request.headers.get("x-mando-clave") ?? "", secret)) {
+  if (secret.length >= 16) return sameSecret(given, secret);
+  const config = getSupabaseConfig();
+  if (!config) return false;
+  const supabase = createClient(config.url, config.key, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data, error } = await supabase.rpc("avisos_key_ok", { p_key: given });
+  return !error && data === true;
+}
+
+export async function POST(request: NextRequest) {
+  if (!(await keyIsValid(request.headers.get("x-mando-clave") ?? ""))) {
     return NextResponse.json({ ok: false }, { status: 401 });
   }
   let body: { event?: unknown; title?: unknown; body?: unknown; level?: unknown; to?: unknown };
