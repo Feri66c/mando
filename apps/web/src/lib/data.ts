@@ -423,3 +423,101 @@ export async function getLatestBreakdown(eventId: string): Promise<{
     fileUrl,
   };
 }
+
+// ---- Delegar (decisión 119) ----
+
+export type DelegationItem = {
+  id: string;
+  kind: "requirement" | "alert";
+  entityId: string;
+  title: string;
+  dueAt: string | null;
+  status: "pending" | "submitted" | "approved" | "rejected";
+  fileName: string | null;
+  fileUrl: string | null;
+  helperNote: string | null;
+  submittedAt: string | null;
+  reviewNote: string | null;
+};
+
+export type Delegation = {
+  id: string;
+  helper: string;
+  expiresAt: string;
+  createdAt: string;
+  createdByName: string | null;
+  revoked: boolean;
+  /** El enlace todavía abre y recibe archivos. */
+  live: boolean;
+  items: DelegationItem[];
+};
+
+/** Las delegaciones del evento, las vivas primero; los archivos «Por aprobar» con enlace firmado por una hora. */
+export async function getDelegations(eventId: string): Promise<Delegation[]> {
+  const client = await requireClient();
+  const { data, error } = await client
+    .from("delegations")
+    .select(
+      "id, helper_name, expires_at, created_at, revoked_at, creator:profiles!delegations_created_by_fkey (full_name), delegation_items (id, kind, requirement_id, alert_id, title, due_at, status, file_path, file_name, helper_note, submitted_at, review_note, sort_order)",
+    )
+    .eq("event_id", eventId)
+    .order("created_at", { ascending: false })
+    .limit(30);
+  if (error) return []; // sin la pieza 34 instalada, la pantalla sigue funcionando
+  const rows = data ?? [];
+  const paths = rows
+    .flatMap((d) => (d.delegation_items as { file_path: string | null; status: string }[]) ?? [])
+    .filter((i) => i.file_path && i.status === "submitted")
+    .map((i) => i.file_path as string);
+  const urls = new Map<string, string>();
+  if (paths.length > 0) {
+    const { data: signed } = await client.storage.from("evidences").createSignedUrls(paths, 60 * 60);
+    for (const s of signed ?? []) if (s.path && s.signedUrl) urls.set(s.path, s.signedUrl);
+  }
+  const now = Date.now();
+  const list = rows.map((d) => {
+    const revoked = Boolean(d.revoked_at);
+    const items = ((d.delegation_items ?? []) as Record<string, unknown>[])
+      .sort((a, b) => Number(a.sort_order) - Number(b.sort_order))
+      .map((i) => ({
+        id: i.id as string,
+        kind: i.kind as DelegationItem["kind"],
+        entityId: (i.requirement_id ?? i.alert_id) as string,
+        title: i.title as string,
+        dueAt: (i.due_at as string | null) ?? null,
+        status: i.status as DelegationItem["status"],
+        fileName: (i.file_name as string | null) ?? null,
+        fileUrl: i.file_path && i.status === "submitted" ? (urls.get(i.file_path as string) ?? null) : null,
+        helperNote: (i.helper_note as string | null) ?? null,
+        submittedAt: (i.submitted_at as string | null) ?? null,
+        reviewNote: (i.review_note as string | null) ?? null,
+      }));
+    const creator = Array.isArray(d.creator) ? d.creator[0] : d.creator;
+    return {
+      id: d.id as string,
+      helper: d.helper_name as string,
+      expiresAt: d.expires_at as string,
+      createdAt: d.created_at as string,
+      createdByName: (creator as { full_name: string | null } | null)?.full_name ?? null,
+      revoked,
+      live: !revoked && new Date(d.expires_at as string).getTime() > now,
+      items,
+    };
+  });
+  return list.sort((a, b) => Number(b.live) - Number(a.live));
+}
+
+export type DelegationMark = { helper: string; expiresAt: string; status: DelegationItem["status"] };
+
+/** «Delegado a Rosa, vence 18:00»: por documento o alerta, la delegación viva o con algo por aprobar. */
+export function delegationMarks(delegations: Delegation[]): Map<string, DelegationMark> {
+  const marks = new Map<string, DelegationMark>();
+  for (const d of delegations) {
+    for (const i of d.items) {
+      if (i.status === "approved" || marks.has(i.entityId)) continue;
+      if (!d.live && i.status !== "submitted") continue;
+      marks.set(i.entityId, { helper: d.helper, expiresAt: d.expiresAt, status: i.status });
+    }
+  }
+  return marks;
+}

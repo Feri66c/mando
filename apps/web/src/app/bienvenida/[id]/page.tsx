@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { getBrief, getCurrentUser, getEventTemplate, getMyEvent } from "@/lib/data";
+import { getBrief, getCurrentUser, getEventTemplate, getMyEvent, getMyLook } from "@/lib/data";
 import { TIERS, welcomeMandatories, type TierKey } from "@mando/core/event-types";
 import { ROLE_LABEL } from "@mando/core/labels";
 import { formatDate, formatTime, zoneLabel } from "@mando/core/time";
@@ -21,13 +21,16 @@ export default async function WelcomePage({ params }: { params: Promise<{ id: st
   const { template, createdByName } = await getEventTemplate(id);
   const isViewer = event.role === "viewer";
   if (!isViewer && !event.acceptedAt) redirect("/eventos"); // primero acepta su cargo
-  const brief = isViewer ? null : await getBrief(id, user.id);
+  const [brief, look] = await Promise.all([isViewer ? null : getBrief(id, user.id), getMyLook(user.id)]);
 
   return (
     <Welcome
       eventId={id}
       brief={brief}
       firstName={user.fullName.split(" ")[0]}
+      fullName={user.fullName}
+      profileId={user.id}
+      faceUrl={look.faceUrl ?? null}
       inviter={createdByName}
       eventName={event.name}
       typeLabel={[event.eventType, event.tier ? TIERS[event.tier as TierKey]?.nombre : null].filter(Boolean).join(" · ")}

@@ -6,6 +6,8 @@ import { ackBrief, raiseBriefDoubt } from "@/app/actions/brief";
 import { takeControl } from "@/app/actions/panel";
 import type { EventBrief } from "@mando/core/data";
 import { Logo } from "@/components/brand";
+import { Cara } from "@/components/perfil/cara";
+import { PhotoUpload } from "@/components/perfil/editar";
 import { buttonPrimary, buttonSecondary, inputClass } from "@/components/operacion/ui";
 
 type Props = {
@@ -13,6 +15,10 @@ type Props = {
   /** El brief que cargó el backend, con lo que ya respondió esta persona. null si no hay o si es el cliente. */
   brief: EventBrief | null;
   firstName: string;
+  fullName: string;
+  profileId: string;
+  /** Su avatar o su foto, si ya tiene. */
+  faceUrl: string | null;
   inviter: string | null;
   eventName: string;
   typeLabel: string;
@@ -43,7 +49,7 @@ function remaining(targetMs: number, nowMs: number): string | null {
   return d > 0 ? `${d} d ${clock}` : clock;
 }
 
-type Stage = "gracias" | "brief" | "reglas" | "reto" | "cuenta" | "accion";
+type Stage = "gracias" | "foto" | "brief" | "reglas" | "reto" | "cuenta" | "accion";
 
 export function Welcome(props: Props) {
   const router = useRouter();
@@ -57,6 +63,8 @@ export function Welcome(props: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const target = props.keyTimeIso ? new Date(props.keyTimeIso).getTime() : null;
   const rules = props.isViewer ? VIEWER_PROMISES : props.mandatories;
+  // El paso de la foto solo aparece a quien no tiene cara todavía; si la sube aquí, se queda hasta que siga.
+  const [askPhoto] = useState(() => !props.faceUrl);
 
   // Al cambiar de paso, el título recibe el foco: los lectores de pantalla anuncian el paso nuevo.
   useEffect(() => {
@@ -180,9 +188,40 @@ export function Welcome(props: Props) {
               </p>
             </div>
 
-            <button type="button" onClick={() => setStage(brief ? "brief" : afterBrief)} className={`${buttonPrimary} mt-auto w-full`}>
+            <button type="button" onClick={() => setStage(askPhoto ? "foto" : brief ? "brief" : afterBrief)} className={`${buttonPrimary} mt-auto w-full`}>
               Continuar
             </button>
+          </section>
+        )}
+
+        {stage === "foto" && (
+          <section className="flex flex-1 flex-col motion-safe:animate-[entrada_.5s_ease-out]">
+            <p className={eyebrow}>Opcional</p>
+            <h1 ref={headingRef} tabIndex={-1} className={title}>
+              Pon tu cara en MANDO, {props.firstName}.
+            </h1>
+            <p className="mt-4 text-lg text-ink-muted">
+              Tu equipo te reconoce en la cadena de mando y en cada tarea. Si ahora no puedes, sigues con tus iniciales y la subes después desde Mi perfil.
+            </p>
+            <div className="mt-8 grid place-items-center">
+              <Cara url={props.faceUrl} name={props.fullName} size={168} className="cara-grande" />
+            </div>
+            <div className="mt-auto space-y-3 pt-8">
+              {props.faceUrl ? (
+                <button type="button" onClick={() => setStage(brief ? "brief" : afterBrief)} className={`${buttonPrimary} w-full`}>
+                  Listo, continuar
+                </button>
+              ) : (
+                <PhotoUpload profileId={props.profileId} label="Tómate una foto" />
+              )}
+              {props.faceUrl ? (
+                <PhotoUpload profileId={props.profileId} label="Cambiar la foto" compact />
+              ) : (
+                <button type="button" onClick={() => setStage(brief ? "brief" : afterBrief)} className={`${buttonSecondary} w-full`}>
+                  Después
+                </button>
+              )}
+            </div>
           </section>
         )}
 
@@ -328,9 +367,21 @@ export function Welcome(props: Props) {
         {stage === "reto" && (
           <section className="flex flex-1 flex-col motion-safe:animate-[entrada_.5s_ease-out]">
             <p className={eyebrow}>{props.isViewer ? "Tu lugar en primera fila" : "Tu reto"}</p>
-            <h1 ref={headingRef} tabIndex={-1} className={title}>
-              {props.isViewer ? "Todo lo que pase, lo verás aquí." : "Producción impecable. Buen People Experience."}
-            </h1>
+            {props.isViewer ? (
+              <h1 ref={headingRef} tabIndex={-1} className={title}>
+                Todo lo que pase, lo verás aquí.
+              </h1>
+            ) : (
+              // El reto ocupa casi toda la pantalla: es la frase que el productor se lleva al evento.
+              <h1
+                ref={headingRef}
+                tabIndex={-1}
+                className="flex flex-1 flex-col justify-center gap-6 py-6 font-display text-[clamp(3.25rem,15vw,5.5rem)] font-bold uppercase leading-[0.92] outline-none"
+              >
+                <span>Producción impecable.</span>
+                <span className="text-gold-300">Buen People Experience.</span>
+              </h1>
+            )}
             <p className="mt-4 text-lg text-ink-muted">
               {props.isViewer
                 ? "Cuando entres, el reloj del evento ya estará corriendo para ti."

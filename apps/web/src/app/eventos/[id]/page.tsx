@@ -7,13 +7,15 @@ import { Pieza } from "@/components/operacion/pieza";
 import { Semaforo } from "@/components/operacion/semaforo";
 import { EventCountdown } from "@/components/operacion/plazo";
 import { UltimoMinuto } from "@/components/operacion/ultimo-minuto";
+import { StagesCarousel } from "@/components/operacion/etapas";
 import { MomentButtons } from "@/components/operacion/momento";
 import { Empty, SectionTitle, StatusChip, buttonPrimary } from "@/components/operacion/ui";
 import { PLANNING_ELEMENTS, planningProgress } from "@mando/core/planning";
 import { nowAndNext } from "@mando/core/route";
 import { formatDate, formatDay, formatTime, zonedDate } from "@mando/core/time";
 import { Express } from "./express";
-import { getAlerts, getBrief, getClientNotices, getEventContext, getPlanning, getEvidences, getLog, getRouteItems, type RouteItem } from "@/lib/data";
+import { DelegadoMarca } from "@/components/operacion/delegado-marca";
+import { delegationMarks, getDelegations, getAlerts, getBrief, getClientNotices, getEventContext, getPlanning, getEvidences, getLog, getRouteItems, type RouteItem } from "@/lib/data";
 
 export const metadata: Metadata = { title: "Hoy" };
 
@@ -63,14 +65,17 @@ export default async function TodayPage({ params }: { params: Promise<{ id: stri
       />
     );
   }
-  const [items, alerts, log, evidences, planning, brief] = await Promise.all([
+  const [items, alerts, log, evidences, planning, brief, delegations] = await Promise.all([
     getRouteItems(id),
     getAlerts(id),
     getLog(id, isTeam ? 6 : 12),
     isTeam ? Promise.resolve([]) : getEvidences(id),
     getPlanning(id),
     getBrief(id, ctx.user.id),
+    getDelegations(id),
   ]);
+  const marks = delegationMarks(delegations);
+  const markOf = (a: (typeof alerts)[number]) => marks.get(a.id) ?? (a.entityType === "requirement" && a.entityId ? marks.get(a.entityId) : undefined);
   // Eventos con candado: los 5 elementos. Eventos anteriores: solo las aprobaciones del cliente.
   const pendingElements = PLANNING_ELEMENTS.filter((e) => (planning.gate || e.clave === "aprobaciones") && !planning.elements.find((s) => s.key === e.clave)?.ready);
   const progress = planningProgress(planning.elements);
@@ -78,8 +83,7 @@ export default async function TodayPage({ params }: { params: Promise<{ id: stri
   const base = `/eventos/${id}`;
   // Modo diseño: las alertas automáticas quedan en pausa y no bloquean la vista del evento.
   const active = alerts.filter((a) => a.status !== "resolved" && !(planning.designMode && a.ruleKey));
-  const stages = items.filter((i) => i.status !== "cancelled").slice(0, 14);
-  const doneCount = stages.filter((i) => i.status === "done").length;
+  const stages = items.filter((i) => i.status !== "cancelled").slice(0, 40);
   const quick = [
     { label: "Evidencia", href: `${base}/evidencias#evidencia`, icon: <><path d="M3 7 H7.5 L9.5 4.5 H14.5 L16.5 7 H21 V19 H3 Z" /><path d="M12 9.5 L15 13 L12 16.5 L9 13 Z" /></> },
     { label: "Mover hora", href: current ? `${base}/actividad/${current.id}#cambio` : `${base}/hoja-de-ruta`, icon: <><path d="M4 8 H19" /><path d="M15.5 4 L19.5 8 L15.5 12" /><path d="M20 16 H5" /><path d="M8.5 12 L4.5 16 L8.5 20" /></> },
@@ -91,24 +95,16 @@ export default async function TodayPage({ params }: { params: Promise<{ id: stri
   const planningFirst = planning.gate && pendingElements.length > 0 && event.status !== "closed";
   const timelineBlock = (
     <>
-      <section aria-label="Avance del evento">
-        <p className="font-display text-xl font-bold uppercase tracking-[0.06em] text-ice-300">
-          {stages.length > 0 ? (
-            <>
-              Etapa <span className="luz-blanca font-mono text-2xl">{Math.min(doneCount + 1, stages.length)}</span> de {stages.length}
-            </>
-          ) : (
-            "Sin hoja de ruta"
-          )}
-        </p>
-        {stages.length > 0 && (
-          <div aria-hidden className="mt-2.5 flex gap-[3px]">
-            {stages.map((i) => (
-              <span key={i.id} className="tramo" data-estado={i.status === "done" ? "hecho" : current?.id === i.id ? "ahora" : "falta"} />
-            ))}
-          </div>
-        )}
-      </section>
+      <StagesCarousel
+        base={base}
+        currentId={current?.id ?? null}
+        stages={stages.map((i) => ({
+          id: i.id,
+          title: i.title,
+          status: i.status,
+          when: `${zonedDate(i.currentStart, event.timezone) !== zonedDate(new Date().toISOString(), event.timezone) ? `${formatDay(i.currentStart, event.timezone)} · ` : ""}${formatTime(i.currentStart, event.timezone)} – ${formatTime(i.currentEnd, event.timezone)}`,
+        }))}
+      />
 
       <div className="mt-4 flex flex-col">
         <div className="encastre-marco">
@@ -192,6 +188,7 @@ export default async function TodayPage({ params }: { params: Promise<{ id: stri
                     <span className="block font-display text-xl font-bold leading-snug">{flagParts(a.title).name}</span>
                     {flagParts(a.title).reason && <span className="red-flag-pie">{flagParts(a.title).reason}</span>}
                     {a.detail && <span className="mt-1 block text-sm opacity-80">{a.detail}</span>}
+                    <DelegadoMarca mark={markOf(a)} timeZone={event.timezone} />
                   </span>
                 </Link>
               </li>
@@ -279,18 +276,24 @@ export default async function TodayPage({ params }: { params: Promise<{ id: stri
           <ul className="mt-2 grid gap-1.5">
             {amber.slice(0, 3).map((a) => (
               <li key={a.id}>
-                <Link href={`${base}/alertas`} className="ambar-item">
+                <Link href={a.entityType === "delegation_item" ? `${base}/delegar#tarea-${a.entityId}` : `${base}/alertas`} className="ambar-item">
                   <span className="font-semibold">{a.title}</span>
                   {a.detail && <span className="block text-sm text-ink-muted">{a.detail}</span>}
+                  <DelegadoMarca mark={markOf(a)} timeZone={event.timezone} />
                 </Link>
               </li>
             ))}
           </ul>
-          {amber.length > 3 && (
-            <Link href={`${base}/alertas`} className="mt-2 block text-sm font-semibold text-gold-300 underline underline-offset-4">
-              Ver las {amber.length}
+          <div className="mt-2 flex flex-wrap gap-x-5">
+            {amber.length > 3 && (
+              <Link href={`${base}/alertas`} className="inline-flex min-h-11 items-center text-sm font-semibold text-gold-300 underline underline-offset-4">
+                Ver las {amber.length}
+              </Link>
+            )}
+            <Link href={`${base}/delegar`} className="inline-flex min-h-11 items-center text-sm font-semibold text-ice-300 underline underline-offset-4">
+              Delegar a un tramitador
             </Link>
-          )}
+          </div>
         </section>
       )}
 

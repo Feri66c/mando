@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AlertCard } from "@/components/operacion/blocks";
 import { AlertActions } from "@/components/operacion/forms";
 import { VoiceAlertForm } from "@/components/operacion/alerta-voz";
-import { Card, Empty, PageTitle, SectionTitle } from "@/components/operacion/ui";
+import { Card, Empty, PageTitle, SectionTitle, buttonPrimary, buttonSecondary } from "@/components/operacion/ui";
+import { DelegadoMarca } from "@/components/operacion/delegado-marca";
 import { levelOf } from "@mando/core/criticality";
-import { getAlerts, getCurrentUser, getEventContext, getPlanning, getRouteItems } from "@/lib/data";
+import { delegationMarks, getAlerts, getCurrentUser, getDelegations, getEventContext, getPlanning, getRouteItems } from "@/lib/data";
 import { DesignModeBanner } from "@/components/operacion/modo-diseno";
 
 export const metadata: Metadata = { title: "Alertas" };
@@ -20,7 +22,14 @@ export default async function AlertsPage({ params }: { params: Promise<{ id: str
   const ctx = await getEventContext(id);
   if (!ctx) notFound();
   const { event, criticality, isTeam } = ctx;
-  const [alerts, items, planning, me] = await Promise.all([getAlerts(id), isTeam ? getRouteItems(id) : Promise.resolve([]), getPlanning(id), getCurrentUser()]);
+  const [alerts, items, planning, me, delegations] = await Promise.all([
+    getAlerts(id),
+    isTeam ? getRouteItems(id) : Promise.resolve([]),
+    getPlanning(id),
+    getCurrentUser(),
+    isTeam ? getDelegations(id) : Promise.resolve([]),
+  ]);
+  const marks = delegationMarks(delegations);
   const firstName = me.fullName.trim().split(/\s+/)[0] || "equipo";
   const open = alerts.filter((a) => a.status !== "resolved");
   // Modo diseño: las automáticas quedan en pausa (no bloquean) hasta «Listo, activa».
@@ -35,6 +44,18 @@ export default async function AlertsPage({ params }: { params: Promise<{ id: str
   const docOf = (a: (typeof alerts)[number]) =>
     a.entityType === "requirement" && a.entityId ? { eventId: id, requirementId: a.entityId, title: docName(a.title) } : null;
   const levels = [1, 2, 3, 4].map((n) => levelOf(criticality, n));
+  // Lo que subió un tramitador se aprueba en Delegar; lo delegado lleva su marca (decisión 119).
+  const teamActions = (a: (typeof alerts)[number]) =>
+    a.entityType === "delegation_item" && a.entityId ? (
+      <Link href={`/eventos/${id}/delegar#tarea-${a.entityId}`} className={`${buttonPrimary} mt-3 w-full`}>
+        Revisar y aprobar
+      </Link>
+    ) : (
+      <>
+        <DelegadoMarca mark={marks.get(a.id) ?? (a.entityType === "requirement" && a.entityId ? marks.get(a.entityId) : undefined)} timeZone={event.timezone} />
+        <AlertActions alertId={a.id} eventId={id} level={a.level} status={a.status} document={docOf(a)} />
+      </>
+    );
 
   const group = (key: string, heading: string, list: typeof alerts, tone: "rojo" | "ambar") => (
     <section aria-labelledby={key} className="mt-6">
@@ -46,7 +67,7 @@ export default async function AlertsPage({ params }: { params: Promise<{ id: str
       <ul className="grid gap-2">
         {list.map((a) => (
           <AlertCard key={a.id} alert={a} config={criticality} timeZone={event.timezone} title={docName(a.title)}>
-            {isTeam && <AlertActions alertId={a.id} eventId={id} level={a.level} status={a.status} document={docOf(a)} />}
+            {isTeam && teamActions(a)}
             {isTeam && a.visibleToViewer && <p className="mt-2 text-xs opacity-70">El cliente ve esta alerta.</p>}
           </AlertCard>
         ))}
@@ -63,6 +84,11 @@ export default async function AlertsPage({ params }: { params: Promise<{ id: str
           : "Te avisamos aquí cuando algo compromete el evento."}
       </p>
       {planning.designMode && <DesignModeBanner />}
+      {isTeam && active.length > 0 && (
+        <Link href={`/eventos/${id}/delegar`} className={`${buttonSecondary} mt-4 w-full`}>
+          Delegar pendientes a un tramitador
+        </Link>
+      )}
 
       {flags.length > 0 && group("activas-red-flag", "Activas · Red flag", flags, "rojo")}
       {expired.length > 0 && group("activas-vencidas", "Activas · Vencidas", expired, "ambar")}
@@ -74,7 +100,7 @@ export default async function AlertsPage({ params }: { params: Promise<{ id: str
         <ul className="grid gap-2">
           {others.map((a) => (
             <AlertCard key={a.id} alert={a} config={criticality} timeZone={event.timezone} title={a.entityType === "requirement" ? docName(a.title) : undefined}>
-              {isTeam && <AlertActions alertId={a.id} eventId={id} level={a.level} status={a.status} document={docOf(a)} />}
+              {isTeam && teamActions(a)}
               {isTeam && a.visibleToViewer && <p className="mt-2 text-xs text-ink-muted">El cliente ve esta alerta.</p>}
             </AlertCard>
           ))}

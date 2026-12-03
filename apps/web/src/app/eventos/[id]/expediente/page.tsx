@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AddRequirementForm, RequirementPlanForm, RequirementStatusButton, RequirementUpload } from "@/components/operacion/expediente";
 import { DeadlineClock, DeadlineReminder } from "@/components/operacion/plazo";
-import { Card, PageTitle, SectionTitle } from "@/components/operacion/ui";
+import { Card, PageTitle, SectionTitle, buttonSecondary } from "@/components/operacion/ui";
 import { whatsappLink } from "@mando/core/guests";
 import { REQUIREMENT_CATEGORIES, dueLabel, dueState, requirementCap, requirementReminder, type DueState } from "@mando/core/requirements";
 import { formatDate, formatTime, zonedDate } from "@mando/core/time";
-import { getEventContext, getRequirements, getTeam } from "@/lib/data";
+import { delegationMarks, getDelegations, getEventContext, getRequirements, getTeam } from "@/lib/data";
+import { DelegadoMarca } from "@/components/operacion/delegado-marca";
 
 export const metadata: Metadata = { title: "Expediente" };
 
@@ -26,7 +28,8 @@ export default async function RequirementsPage({ params }: { params: Promise<{ i
   const ctx = await getEventContext(id);
   if (!ctx || !ctx.isTeam) notFound();
   const { event, user } = ctx;
-  const [requirements, team] = await Promise.all([getRequirements(id), getTeam(id)]);
+  const [requirements, team, delegations] = await Promise.all([getRequirements(id), getTeam(id), getDelegations(id)]);
+  const marks = delegationMarks(delegations);
   const canDecide = event.level !== null && event.level <= 2;
   const members = team.filter((m) => m.role !== "viewer").map((m) => ({ id: m.profileId, name: m.fullName }));
   const now = new Date();
@@ -74,6 +77,11 @@ export default async function RequirementsPage({ params }: { params: Promise<{ i
           <strong>Declaración jurada.</strong> Quien sube un documento responde por él: declara que es verdadero, que tiene validez legal y que lo verificó. Es la responsabilidad de un gran productor.
         </p>
       </div>
+      {pendingCount > 0 && (
+        <Link href={`/eventos/${id}/delegar`} className={`${buttonSecondary} mt-3 w-full`}>
+          Delegar documentos a un tramitador
+        </Link>
+      )}
       {cap && <DeadlineReminder eventId={id} capIso={cap} capLabel={capLabel} pending={pendingCount} mandatoryPending={mandatoryPending} extended={extended} />}
 
       {groups.map((g) => (
@@ -115,6 +123,7 @@ export default async function RequirementsPage({ params }: { params: Promise<{ i
                           "Responsable: quien lo suba"
                         )}
                       </p>
+                      {r.status === "pending" && <DelegadoMarca mark={marks.get(r.id)} timeZone={event.timezone} />}
                       {r.status === "done" && r.swornAt && (
                         <p className="mt-1 font-mono text-xs font-semibold uppercase tracking-wider text-ok">
                           ◆ Visado por {r.doneByName ?? "el equipo"} · {formatDate(r.swornAt, event.timezone)} · bajo declaración jurada
