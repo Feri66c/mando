@@ -28,6 +28,11 @@ export async function sha256Hex(data: ArrayBuffer): Promise<string> {
 
 export const MAX_EVIDENCE_BYTES = 50 * 1024 * 1024;
 
+/** Ruta de lo que sube un tramitador con su enlace (decisión 119): <evento>/expediente/delegado/<delegación>/<id>.<extensión>. */
+export function delegatedPath(eventId: string, delegationId: string, fileId: string, fileName: string): string {
+  return `${eventId}/expediente/delegado/${delegationId}/${fileId}.${safeExtension(fileName)}`;
+}
+
 /** Ruta de un archivo del expediente dentro del cubo privado: <evento>/expediente/<id>.<extensión>. */
 export function requirementPath(eventId: string, fileId: string, fileName: string): string {
   return `${eventId}/expediente/${fileId}.${safeExtension(fileName)}`;

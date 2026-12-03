@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { contrast, levelChipColors, levelOf } from "@mando/core/criticality";
-import { evidencePath, kindFromMime, safeExtension, sha256Hex } from "@mando/core/evidence";
+import { delegatedPath, evidencePath, kindFromMime, safeExtension, sha256Hex } from "@mando/core/evidence";
 import { formatLateness, formatShift, minutesLate, nowAndNext } from "@mando/core/route";
 
 const item = (id: string, start: string, end: string, extra: Partial<{ actualStart: string; actualEnd: string; status: string }> = {}) => ({
@@ -83,6 +83,9 @@ describe("evidencias", () => {
     expect(evidencePath("e1", "abc", "Rider Técnico.PDF")).toBe("e1/abc.pdf");
     expect(safeExtension("../../etc/passwd")).toBe("bin");
     expect(safeExtension("sin-extension")).toBe("bin");
+  });
+  it("lo del tramitador va a la carpeta de su enlace, dentro del expediente", () => {
+    expect(delegatedPath("e1", "d9", "abc", "Póliza ../x.JPG")).toBe("e1/expediente/delegado/d9/abc.jpg");
   });
   it("calcula la huella SHA-256", async () => {
     const hash = await sha256Hex(new TextEncoder().encode("MANDO").buffer as ArrayBuffer);

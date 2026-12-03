@@ -3,7 +3,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 
 // /api/avisos lo llama la base de datos, sin sesión: se protege con su propia clave compartida.
-const PUBLIC_PATHS = ["/ingresar", "/api/avisos"];
+// /delegado/<clave> lo abre el tramitador sin cuenta: la base solo le muestra lo de esa clave (decisión 119).
+const PUBLIC_PATHS = ["/ingresar", "/api/avisos", "/delegado"];
 
 /** Refresca la sesión de Supabase en cada pedido y manda a /ingresar a quien no inició sesión. */
 export async function proxy(request: NextRequest) {

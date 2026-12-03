@@ -14,15 +14,29 @@ export const metadata: Metadata = { title: "Modo En Vivo" };
  * Modo En Vivo: una sola pantalla, para una mano y con guantes.
  * Reloj del evento, la actividad de ahora, la que sigue y un botón grande de un toque.
  */
-export default async function LivePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function LivePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ etapa?: string }>;
+}) {
   const { id } = await params;
+  const { etapa } = await searchParams;
   const ctx = await getEventContext(id);
   if (!ctx) notFound();
   const { event, isTeam, criticality } = ctx;
   const tz = event.timezone;
   const [items, alerts] = await Promise.all([getRouteItems(id), getAlerts(id)]);
   const now = new Date();
-  const { current, next } = nowAndNext(items, now);
+  const live = nowAndNext(items, now);
+  // Desde el carrusel de etapas se abre una etapa concreta (?etapa=…); sin eso, la de ahora.
+  const stages = items.filter((i) => i.status !== "cancelled");
+  const pickedAt = etapa ? stages.findIndex((i) => i.id === etapa) : -1;
+  const picked = pickedAt >= 0 && stages[pickedAt].id !== live.current?.id ? stages[pickedAt] : null;
+  const current = picked ?? live.current;
+  const next = picked ? (stages[pickedAt + 1] ?? null) : live.next;
+  const canMark = Boolean(current && current.status !== "done");
   const lateness = current?.actualStart ? formatLateness(minutesLate(current.currentStart, current.actualStart, now)) : null;
   const worst = alerts.filter((a) => a.status === "open").sort((a, b) => b.level - a.level)[0] ?? null;
   const base = `/eventos/${id}`;
@@ -44,7 +58,16 @@ export default async function LivePage({ params }: { params: Promise<{ id: strin
       )}
 
       <Card className="mt-4 border-2 border-ink/80 p-5">
-        <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-muted">Ahora</p>
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-muted">
+            {picked ? `Etapa ${pickedAt + 1} de ${stages.length}` : "Ahora"}
+          </p>
+          {picked && (
+            <Link href={`${base}/en-vivo`} className="min-h-11 content-center text-sm font-medium text-ice-300 underline underline-offset-4">
+              Ir a lo de ahora
+            </Link>
+          )}
+        </div>
         {current ? (
           <>
             <p className="mt-1 font-display text-3xl font-semibold leading-tight">{current.title}</p>
@@ -64,7 +87,7 @@ export default async function LivePage({ params }: { params: Promise<{ id: strin
                 Debía empezar a las <span className="font-mono">{formatTime(current.currentStart, tz)}</span>
               </p>
             )}
-            {isTeam && (
+            {isTeam && canMark && (
               <div className="mt-5">
                 <MarkButtons itemId={current.id} started={Boolean(current.actualStart)} big allowRisk={false} />
                 <div className="mt-3 grid grid-cols-2 gap-2">
@@ -91,7 +114,7 @@ export default async function LivePage({ params }: { params: Promise<{ id: strin
             <p className="mt-1 font-mono">
               {formatTime(next.currentStart, tz)} – {formatTime(next.currentEnd, tz)}
             </p>
-            {isTeam && !current && (
+            {isTeam && !current && !picked && (
               <div className="mt-4">
                 <MarkButtons itemId={next.id} started={false} big allowRisk={false} />
               </div>
