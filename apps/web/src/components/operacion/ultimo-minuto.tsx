@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { lastMinuteAction } from "@/app/actions/operacion";
+import { lastMinuteAction, movableItemsAction, scheduleChangeAction, type MovableItem } from "@/app/actions/operacion";
+import { formatDay, formatTime, zonedDate } from "@mando/core/time";
 import { LAST_MINUTE_KINDS, MAX_EVIDENCE_BYTES, evidencePath, sha256Hex } from "@mando/core/evidence";
 import { getBrowserClient } from "@/lib/supabase/browser";
 import { buttonGhost, buttonPrimary, inputClass } from "./ui";
@@ -13,14 +14,22 @@ type Status = { kind: "idle" } | { kind: "working"; text: string } | { kind: "ok
  * Registrar un cambio (decisiones 80 y 108): la única entrada para todo lo que cambia. Se elige qué cambia, se cuenta
  * en una línea y, si hay, se adjunta el comprobante. El servidor lo marca con su urgencia (con tiempo, 48 h, 24 h o
  * último minuto) según la hora del evento, avisa a la cadena de mando y lo deja en la bitácora.
+ * «Cambio de horario» se hace en un solo paso (decisión 114): se elige la actividad y los minutos, y la hoja de ruta
+ * se mueve sola, arrastrando lo que viene después.
  */
-export function UltimoMinuto({ eventId }: { eventId: string }) {
+const MINUTES = [5, 10, 15, 30, 45, 60];
+
+export function UltimoMinuto({ eventId, timeZone }: { eventId: string; timeZone?: string | null }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
+  const [items, setItems] = useState<MovableItem[] | null>(null);
+  const [itemId, setItemId] = useState("");
+  const [later, setLater] = useState(true);
+  const [minutes, setMinutes] = useState<number | null>(null);
   const chosen = LAST_MINUTE_KINDS.find((k) => k.clave === kind) ?? null;
 
   const reset = () => {
@@ -28,12 +37,31 @@ export function UltimoMinuto({ eventId }: { eventId: string }) {
     setKind(null);
     setNote("");
     setFile(null);
+    setItemId("");
+    setLater(true);
+    setMinutes(null);
     if (fileRef.current) fileRef.current.value = "";
   };
 
+  const isSchedule = chosen?.clave === "horario";
+
+  function choose(clave: string) {
+    setKind(clave);
+    setStatus({ kind: "idle" });
+    if (clave === "horario" && items === null) {
+      movableItemsAction(eventId).then((list) => {
+        setItems(list);
+        if (list.length > 0) setItemId((cur) => cur || list[0].id);
+      });
+    }
+  }
+
   async function save() {
     if (!chosen) return;
-    if (!note.trim()) return setStatus({ kind: "error", text: "Cuenta en una línea qué cambió." });
+    if (isSchedule) {
+      if (!itemId) return setStatus({ kind: "error", text: "Elige qué actividad se mueve." });
+      if (!minutes) return setStatus({ kind: "error", text: "Elige cuántos minutos." });
+    } else if (!note.trim()) return setStatus({ kind: "error", text: "Cuenta en una línea qué cambió." });
     try {
       let filePath: string | null = null;
       let sha: string | null = null;
@@ -48,9 +76,13 @@ export function UltimoMinuto({ eventId }: { eventId: string }) {
         if (error) throw new Error(/row-level|policy|permission/i.test(error.message) ? "No tienes permiso para subir archivos aquí." : `No se pudo subir: ${error.message}`);
       }
       setStatus({ kind: "working", text: "Anotando en la bitácora…" });
-      const result = await lastMinuteAction({ eventId, kind: chosen.clave, note, filePath, sha256: sha, capturedAt: new Date().toISOString() });
+      const capturedAt = new Date().toISOString();
+      const result = isSchedule
+        ? await scheduleChangeAction({ eventId, itemId, minutes: (later ? 1 : -1) * (minutes ?? 0), note, filePath, sha256: sha, capturedAt })
+        : await lastMinuteAction({ eventId, kind: chosen.clave, note, filePath, sha256: sha, capturedAt });
       if (!result.ok) throw new Error(result.error ?? "No se pudo guardar.");
-      setStatus({ kind: "ok", text: result.message ?? "Anotado.", goTo: chosen.ir_a, goName: chosen.nombre });
+      setStatus({ kind: "ok", text: result.message ?? "Anotado.", goTo: isSchedule ? null : chosen.ir_a, goName: chosen.nombre });
+      setItems(null);
       reset();
     } catch (e) {
       const message = e instanceof Error ? e.message : "Algo falló.";
@@ -94,7 +126,7 @@ export function UltimoMinuto({ eventId }: { eventId: string }) {
               <ul className="mt-3 grid gap-2">
                 {LAST_MINUTE_KINDS.map((k) => (
                   <li key={k.clave}>
-                    <button type="button" onClick={() => setKind(k.clave)} className="um-opcion">
+                    <button type="button" onClick={() => choose(k.clave)} className="um-opcion">
                       <span className="font-display text-lg font-semibold leading-tight">{k.nombre}</span>
                       <span className="mt-0.5 block text-sm text-ink-muted">{k.ejemplo}</span>
                     </button>
@@ -103,9 +135,46 @@ export function UltimoMinuto({ eventId }: { eventId: string }) {
               </ul>
             ) : (
               <div className="mt-3">
-                <label className="block text-sm">
-                  <span className="mb-1 block font-medium">Qué cambió</span>
-                  <textarea autoFocus rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder={chosen.ejemplo} className={`${inputClass} py-2`} />
+                {isSchedule && (
+                  <div className="grid gap-3">
+                    <label className="block text-sm">
+                      <span className="mb-1 block font-medium">Qué actividad se mueve</span>
+                      {items === null ? (
+                        <span className="block text-ink-muted">Cargando las actividades…</span>
+                      ) : items.length === 0 ? (
+                        <span className="block text-ink-muted">No hay actividades por mover en la hoja de ruta.</span>
+                      ) : (
+                        <select value={itemId} onChange={(e) => setItemId(e.target.value)} className={inputClass}>
+                          {items.map((it) => (
+                            <option key={it.id} value={it.id}>
+                              {zonedDate(it.start, timeZone) !== zonedDate(new Date().toISOString(), timeZone) ? `${formatDay(it.start, timeZone)} · ` : ""}
+                              {formatTime(it.start, timeZone)} · {it.title}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </label>
+                    <div role="group" aria-label="Hacia dónde" className="grid grid-cols-2 gap-2">
+                      <button type="button" aria-pressed={later} onClick={() => setLater(true)} className={later ? buttonPrimary : buttonGhost}>
+                        Se atrasa
+                      </button>
+                      <button type="button" aria-pressed={!later} onClick={() => setLater(false)} className={!later ? buttonPrimary : buttonGhost}>
+                        Se adelanta
+                      </button>
+                    </div>
+                    <div role="group" aria-label="Cuántos minutos" className="grid grid-cols-3 gap-2">
+                      {MINUTES.map((m) => (
+                        <button key={m} type="button" aria-pressed={minutes === m} onClick={() => setMinutes(m)} className={`${minutes === m ? buttonPrimary : buttonGhost} font-mono`}>
+                          {m} min
+                        </button>
+                      ))}
+                    </div>
+                    <p className="text-sm text-ink-muted">Lo que viene después se mueve igual, solo.</p>
+                  </div>
+                )}
+                <label className={`block text-sm ${isSchedule ? "mt-3" : ""}`}>
+                  <span className="mb-1 block font-medium">{isSchedule ? "Por qué (opcional)" : "Qué cambió"}</span>
+                  <textarea autoFocus={!isSchedule} rows={isSchedule ? 2 : 3} maxLength={400} value={note} onChange={(e) => setNote(e.target.value)} placeholder={isSchedule ? "El artista llegó tarde" : chosen.ejemplo} className={`${inputClass} py-2`} />
                 </label>
                 <input
                   ref={fileRef}
@@ -125,11 +194,11 @@ export function UltimoMinuto({ eventId }: { eventId: string }) {
                   </p>
                 )}
                 <button type="button" onClick={save} disabled={working} className={`${buttonPrimary} mt-3 w-full`}>
-                  {working ? status.text : "Registrar el cambio"}
+                  {working ? status.text : isSchedule ? "Mover y registrar" : "Registrar el cambio"}
                 </button>
               </div>
             )}
-            <button type="button" onClick={chosen ? () => setKind(null) : reset} disabled={working} className={`${buttonGhost} mt-2 w-full`}>
+            <button type="button" onClick={chosen ? () => { setKind(null); setStatus({ kind: "idle" }); } : reset} disabled={working} className={`${buttonGhost} mt-2 w-full`}>
               {chosen ? "Volver" : "Cancelar"}
             </button>
           </div>

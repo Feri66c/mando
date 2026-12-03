@@ -194,7 +194,7 @@ export function CommandView({
           <p className="mb-3 text-sm text-ink-muted">
             Todo cambio entra por aquí o por el mismo botón en Hoy. MANDO lo marca como con tiempo, 48 horas, 24 horas o último minuto, y avisa a la cadena.
           </p>
-          <UltimoMinuto eventId={id} />
+          <UltimoMinuto eventId={id} timeZone={event.timezone} />
         </div>
       )}
       {emergencies.length === 0 ? (

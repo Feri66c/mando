@@ -266,7 +266,7 @@ export default async function TodayPage({ params }: { params: Promise<{ id: stri
 
       {isTeam && event.status !== "closed" && (
         <div className="mt-5">
-          <UltimoMinuto eventId={id} />
+          <UltimoMinuto eventId={id} timeZone={event.timezone} />
         </div>
       )}
 
