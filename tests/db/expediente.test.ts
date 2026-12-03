@@ -70,6 +70,8 @@ const reqs = async (q: Q, event = EVENT) =>
 const byKey = async (q: Q, key: string) => (await reqs(q)).find((r) => r.key === key)!;
 const COMPLETE = "select public.complete_requirement($1, $2, $3, $4, $5, true)";
 const STATUS = "select public.set_requirement_status($1, $2, $3)";
+const docsAlert = async (q: Q) =>
+  (await q("select level, status, title, detail, visible_to_viewer from alerts where rule_key = 'documentos_por_subir' and entity_id = $1 order by raised_at", [EVENT])).rows;
 const alertsOf = async (q: Q, id: string) =>
   (await q("select level, status, title, detail, visible_to_viewer from alerts where rule_key = 'documento_pendiente' and entity_id = $1", [id])).rows;
 
@@ -171,15 +173,18 @@ describe("Recordatorios del expediente", () => {
 
       await admin("update event_requirements set due_at = now() + interval '36 hours', owner_id = $2 where id = $1", [r.id, USERS.producer]);
       await producer(RUN, [EVENT]);
-      let alerts = await alertsOf(admin, r.id);
-      expect(alerts).toHaveLength(1);
-      expect(alerts[0]).toMatchObject({ level: 2, status: "open", title: "Falta subir: Contratos con proveedores", visible_to_viewer: false });
-      expect(alerts[0].detail).toMatch(/^Quedan 2 días para su plazo\. Responsable: /);
+      expect(await alertsOf(admin, r.id)).toHaveLength(0); // por vencer va en el aviso único del evento
+      let soon = await docsAlert(admin);
+      expect(soon).toHaveLength(1);
+      expect(soon[0]).toMatchObject({ level: 2, status: "open", title: "Falta subir: Contratos con proveedores", visible_to_viewer: false });
+      expect(soon[0].detail).toMatch(/^Quedan 2 días para su plazo\. Responsable: /);
 
       await admin("update event_requirements set due_at = now() - interval '1 hour' where id = $1", [r.id]);
       await producer(RUN, [EVENT]);
       await producer(RUN, [EVENT]); // repetir no duplica
-      alerts = await alertsOf(admin, r.id);
+      soon = await docsAlert(admin);
+      expect(soon[0].status).toBe("resolved"); // ya no está «por vencer»: venció
+      let alerts = await alertsOf(admin, r.id);
       expect(alerts).toHaveLength(1);
       expect(alerts[0]).toMatchObject({ level: 3, title: "Documento vencido: Contratos con proveedores" });
 
@@ -187,6 +192,32 @@ describe("Recordatorios del expediente", () => {
       expect((await alertsOf(admin, r.id))[0].status).toBe("resolved");
       await producer(RUN, [EVENT]);
       expect(await alertsOf(admin, r.id)).toHaveLength(1);
+    });
+  });
+
+  it("varios documentos por vencer son un solo aviso, que se pone al día al subir cada uno", async () => {
+    await scenario(async ({ admin, asUser }) => {
+      const producer = asUser(USERS.producer);
+      await admin("update event_requirements set due_at = now() + interval '30 days' where event_id = $1", [EVENT]);
+      const keys = ["contratos", "sctr", "carta-locacion"];
+      const rs = await Promise.all(keys.map((k) => byKey(admin, k)));
+      for (const r of rs) await admin("update event_requirements set due_at = now() + interval '20 hours' where id = $1", [r.id]);
+      const before = (await admin("select count(*)::int as n from log_entries where event_id = $1 and kind = 'alert_raised'", [EVENT])).rows[0].n;
+      await producer(RUN, [EVENT]);
+      const after = (await admin("select count(*)::int as n from log_entries where event_id = $1 and kind = 'alert_raised'", [EVENT])).rows[0].n;
+      expect(after - before).toBe(1);
+      let soon = await docsAlert(admin);
+      expect(soon).toHaveLength(1);
+      expect(soon[0]).toMatchObject({ level: 2, status: "open", title: "3 documentos por subir" });
+      expect(soon[0].detail).toMatch(/El primero vence en menos de 1 día\.$/);
+
+      await producer(COMPLETE, [rs[0].id, null, null, null, "Listo"]);
+      soon = await docsAlert(admin);
+      expect(soon[0]).toMatchObject({ status: "open", title: "2 documentos por subir" });
+      await producer(COMPLETE, [rs[1].id, null, null, null, "Listo"]);
+      expect((await docsAlert(admin))[0].title).toMatch(/^Falta subir: /);
+      await producer(COMPLETE, [rs[2].id, null, null, null, "Listo"]);
+      expect((await docsAlert(admin))[0].status).toBe("resolved");
     });
   });
 

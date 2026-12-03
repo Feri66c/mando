@@ -69,10 +69,10 @@ const phaseOf = async (q: Q, event = EVENT) =>
 const CHANGE = "select public.register_change($1, $2, $3, $4, $5) as r";
 
 describe("Registro de piezas", () => {
-  it("la base dice qué piezas tiene instaladas: aquí, las 32", async () => {
+  it("la base dice qué piezas tiene instaladas: aquí, las 33", async () => {
     await scenario(async ({ asUser }) => {
       const rows = (await asUser(USERS.producer)("select * from public.mando_check()")).rows;
-      expect(rows).toHaveLength(32);
+      expect(rows).toHaveLength(33);
       expect(rows.filter((r) => !r.installed)).toEqual([]);
     });
   });

@@ -272,6 +272,80 @@ export async function lastMinuteAction(input: {
   }
 }
 
+/** Actividades que todavía se pueden mover, para «Cambio de horario» (decisión 114). */
+export type MovableItem = { id: string; title: string; start: string };
+
+export async function movableItemsAction(eventId: string): Promise<MovableItem[]> {
+  try {
+    const supabase = await db();
+    const { data, error } = await supabase
+      .from("route_items")
+      .select("id, title, current_start, status")
+      .eq("event_id", eventId)
+      .in("status", ["pending", "moved", "at_risk", "in_progress"])
+      .order("current_start");
+    if (error) throw error;
+    return (data ?? []).map((r) => ({ id: r.id as string, title: r.title as string, start: r.current_start as string }));
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * «Cambio de horario» en un solo paso (decisión 114): mueve la actividad (y arrastra las siguientes, como «Mover hora»)
+ * y deja el cambio registrado con su urgencia y aviso a la cadena de mando. Si mover falla, no se registra nada.
+ */
+export async function scheduleChangeAction(input: {
+  eventId: string;
+  itemId: string;
+  minutes: number;
+  note?: string | null;
+  filePath?: string | null;
+  sha256?: string | null;
+  capturedAt?: string | null;
+}): Promise<ChangeState> {
+  const kind = LAST_MINUTE_KINDS.find((k) => k.clave === "horario");
+  const minutes = Math.round(Number(input.minutes));
+  if (!kind) return { ok: false, error: "Elige qué cambia." };
+  if (!input.itemId) return { ok: false, error: "Elige qué actividad se mueve." };
+  if (!Number.isFinite(minutes) || minutes === 0 || Math.abs(minutes) > 24 * 60) return { ok: false, error: "Elige cuántos minutos." };
+  const extra = (input.note ?? "").trim();
+  try {
+    const req = (await rpc("request_change", {
+      p_item: input.itemId,
+      p_kind: "move",
+      p_delta_minutes: minutes,
+      p_new_start: null,
+      p_reason: extra || null,
+      p_raw_input: null,
+      p_channel: "tap",
+    })) as { request_id: string; affected: AffectedItem[] };
+    await rpc("confirm_change", { p_request: req.request_id });
+    const target = req.affected.find((a) => a.is_target);
+    const dragged = req.affected.length - 1;
+    const what = `«${target?.title ?? "La actividad"}» se ${minutes > 0 ? "corre" : "adelanta"} ${Math.abs(minutes)} min`;
+    const note = [what + (dragged > 0 ? ` y arrastra ${dragged} ${dragged === 1 ? "actividad" : "actividades"}` : ""), extra].filter(Boolean).join(". ");
+    const supabase = await db();
+    const { data, error } = await supabase.rpc("register_change", {
+      p_event: input.eventId,
+      p_type: kind.clave,
+      p_label: kind.nombre,
+      p_change_kind: kind.cambia,
+      p_note: note.slice(0, 500),
+      p_file_path: input.filePath ?? null,
+      p_sha256: input.sha256 ?? null,
+      p_captured_at: input.capturedAt ?? null,
+    });
+    if (error) throw error;
+    const window = (data as { window?: string } | null)?.window ?? null;
+    refresh();
+    const moved = `Listo: ${what}${dragged > 0 ? ` y ${dragged === 1 ? "se movió 1 actividad más" : `se movieron ${dragged} actividades más`}` : ""}. `;
+    return { ok: true, error: null, message: moved + (WINDOW_TEXT[window ?? "con_tiempo"] ?? WINDOW_TEXT.con_tiempo), window };
+  } catch (e) {
+    return { ok: false, error: friendly(e) };
+  }
+}
+
 // ---------------------------------------------------------------- Alertas
 
 export async function raiseAlertAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
