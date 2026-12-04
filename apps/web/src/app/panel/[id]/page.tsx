@@ -5,7 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { revokeInvitation } from "@/app/actions/panel";
 import { Eyebrow, LevelBadge, PanelShell, PieceChain, TierMeter } from "@/components/panel/kit";
 import { Card, Empty, buttonGhost, buttonSecondary } from "@/components/operacion/ui";
-import { getAreas, getBrief, getBriefDocuments, getBriefDoubts, getCampaignTags, getCurrentUser, getEventSheet, getEventZone, getMyLook, getMyOrgBrand, getEventTemplate, getFaces, getMyEvent, getPendingInvitations, getPrintSettings, getTeam } from "@/lib/data";
+import { getAreas, getBrief, getBriefDocuments, getBriefDoubts, getCampaignTags, getCurrentUser, getEventSheet, getEventZone, getExportLogos, getMyLook, getMyOrgBrand, getEventTemplate, getFaces, getMyEvent, getPendingInvitations, getPrintSettings, getTeam } from "@/lib/data";
 import { Cara } from "@/components/perfil/cara";
 import { PhotoUpload } from "@/components/perfil/editar";
 import { SUGGESTED_AREAS } from "@mando/core/command";
@@ -159,7 +159,7 @@ export default async function EventTeamPage({
         </p>
         <div className="grid gap-6 lg:grid-cols-2">
           <Card>
-            <BriefForm eventId={id} brief={brief} documents={briefDocuments} />
+            <BriefForm eventId={id} brief={brief} documents={briefDocuments} logos={await getExportLogos(id, user.id)} />
           </Card>
           <div>
             <h3 className="mb-2 font-mono text-xs uppercase tracking-[0.14em] text-ink-muted">

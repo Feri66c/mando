@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Logo } from "@/components/brand";
-import { getBrief, getBriefDocuments, getCurrentUser, getEventSheet, getEventTemplate, getMyEvent, getMyOrgBrand } from "@/lib/data";
+import { getBrief, getBriefDocuments, getCurrentUser, getEventSheet, getEventTemplate, getExportLogos, getMyEvent } from "@/lib/data";
+import { parseLogoKeys } from "@mando/core/brief-export";
 import {
   clientTimeSentence,
   createdStamp,
@@ -14,7 +15,7 @@ import {
   staticMapTiles,
 } from "@mando/core/event-sheet";
 import { formatDate, formatTime, zoneLabel } from "@mando/core/time";
-import { PrintBar } from "./print-bar";
+import { CustomLogo, PrintBar } from "./print-bar";
 import { BriefText } from "@/components/operacion/brief-text";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -29,22 +30,37 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return { title: event ? `Brief ${event.name}${sheet?.serviceCode ? ` ${sheet.serviceCode}` : ""}` : "Brief" };
 }
 
-/** Brief en PDF con logo de MANDO (decisión 126): todo en una hoja para mandar o imprimir. */
-export default async function BriefPrintPage({ params }: { params: Promise<{ id: string }> }) {
+/**
+ * Brief en PDF con logo de MANDO (decisión 126): todo en una hoja para mandar o imprimir.
+ * Desde «Exportar» (decisión 135) llegan los logos elegidos (?logos=org,marca:…), si hay uno adjuntado (?propio=1)
+ * y si la hoja se guarda sola como PDF o JPG (?auto=pdf|jpg).
+ */
+export default async function BriefPrintPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ logos?: string; propio?: string; auto?: string }>;
+}) {
   const { id } = await params;
+  const query = await searchParams;
   if (!UUID.test(id)) notFound();
   const user = await getCurrentUser();
   const event = await getMyEvent(id, user.id);
   if (!event) notFound();
   if (event.role !== "backend") redirect(`/eventos/${id}`);
 
-  const [sheet, brief, documents, { template }, brand] = await Promise.all([
+  const [sheet, brief, documents, { template }, available] = await Promise.all([
     getEventSheet(id),
     getBrief(id, user.id),
     getBriefDocuments(id).catch(() => []),
     getEventTemplate(id),
-    getMyOrgBrand(user.id),
+    getExportLogos(id, user.id),
   ]);
+  // Sin elección (enlace antiguo), va el logo de la productora como antes.
+  const keys = query.logos === undefined ? ["org"] : parseLogoKeys(query.logos);
+  const logos = keys.map((k) => available.find((l) => l.key === k)).filter((l) => l !== undefined);
+  const auto = query.auto === "pdf" || query.auto === "jpg" ? query.auto : null;
   const links = mapLinks({ address: sheet.address, point: sheet.point });
   const map = sheet.point ? staticMapTiles(sheet.point) : null;
   const refs = documents
@@ -88,17 +104,20 @@ export default async function BriefPrintPage({ params }: { params: Promise<{ id:
 
   return (
     <div className="hoja-fondo">
-      <PrintBar backHref={`/panel/${id}`} />
+      <PrintBar backHref={`/panel/${id}`} auto={auto} />
       <article className="hoja">
         <header className="hoja-cabecera">
           <div className="flex min-w-0 items-center gap-4">
             <Logo variant="claro" className="h-12 w-auto" />
-            {brand?.logoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={brand.logoUrl} alt={brand.brandName ?? "Marca"} className="h-10 w-auto max-w-[140px] object-contain" />
-            ) : brand?.brandName ? (
-              <span className="font-display text-lg font-bold uppercase tracking-wide">{brand.brandName}</span>
-            ) : null}
+            {(logos.length > 0 || query.propio === "1") && (
+              <div className="hoja-logos">
+                {logos.map((l) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img key={l.key} src={l.url} alt={l.label} />
+                ))}
+                {query.propio === "1" && <CustomLogo eventId={id} />}
+              </div>
+            )}
           </div>
           <div className="hoja-codigo">
             <span>Brief del evento</span>

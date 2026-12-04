@@ -6,12 +6,14 @@
 
 import { refresh } from "next/cache";
 import { AiUnavailable, aiReady, askJson, researchNotes, type Attachment } from "@/lib/ai";
-import { getCurrentUser, getMyEvent } from "@/lib/data";
+import { getCurrentUser, getMyEvent, getMyOrgBrand } from "@/lib/data";
 import { usdRates } from "@/lib/fx";
 import { addReviewSheet, buildBreakdownXlsx, buildBriefDocx, readBreakdownXlsx, type ReviewFinding } from "@/lib/office";
 import { createClient } from "@/lib/supabase/server";
 import { BREAKDOWN_GROUPS, BREAKDOWN_RULES, RUBROS, assignCodes, compareBreakdown, countryForZone, itemsPerGroup, rubroName, type BreakdownItem } from "@mando/core/breakdown";
 import { BRIEF_MAX_CHARS, SYNOPSIS_MAX_CHARS } from "@mando/core/experience";
+import { MAX_CUSTOM_LOGO_BYTES, fitLogo, imageInfo, parseLogoKeys } from "@mando/core/brief-export";
+import type { DocLogo } from "@/lib/office";
 import { formatDate } from "@mando/core/time";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -312,17 +314,72 @@ export async function continueWithBrief(input: {
 }
 
 // ---------------------------------------------------------------------------
-// Exportar el brief en Word
+// Exportar el brief en Word (con los logos elegidos, decisión 135)
 // ---------------------------------------------------------------------------
 
 export type FileResult = { ok: true; name: string; base64: string; mime: string } | { ok: false; error: string };
 
-export async function exportBriefDocx(input: { eventId: string; brief: string; synopsis: string; recommendations?: Recommendation[]; documents?: string[] }): Promise<FileResult> {
+/** Pasa un logo a lo que necesita el Word. PNG o JPG; otro formato se deja fuera. */
+function docLogo(bytes: Uint8Array): DocLogo | null {
+  const info = imageInfo(bytes);
+  if (!info) return null;
+  return { data: Buffer.from(bytes), type: info.type, ...fitLogo(info, 150, 52) };
+}
+
+/** Los logos elegidos, leídos del almacenamiento (no de enlaces que manda el navegador), más el adjuntado. */
+async function exportLogos(eventId: string, keys: string[], custom?: string | null): Promise<{ logos: DocLogo[]; skipped: number }> {
+  const logos: DocLogo[] = [];
+  let skipped = 0;
+  const supabase = await createClient();
+  const user = await getCurrentUser();
+  if (supabase && user) {
+    const paths: string[] = [];
+    if (keys.includes("org")) {
+      const org = await getMyOrgBrand(user.id).catch(() => null);
+      if (org?.logoPath) paths.push(org.logoPath);
+    }
+    const brandIds = keys.filter((k) => k.startsWith("marca:")).map((k) => k.slice(6));
+    if (brandIds.length) {
+      const { data } = await supabase.from("event_brands").select("id, file_path").eq("event_id", eventId).in("id", brandIds);
+      for (const id of brandIds) {
+        const path = data?.find((r) => r.id === id)?.file_path as string | null | undefined;
+        if (path) paths.push(path);
+      }
+    }
+    for (const path of paths) {
+      const { data } = await supabase.storage.from("evidences").download(path);
+      const logo = data ? docLogo(new Uint8Array(await data.arrayBuffer())) : null;
+      if (logo) logos.push(logo);
+      else skipped++;
+    }
+  }
+  if (custom) {
+    const bytes = Uint8Array.from(Buffer.from(custom.replace(/^data:[^,]*,/, ""), "base64"));
+    const logo = bytes.length <= MAX_CUSTOM_LOGO_BYTES ? docLogo(bytes) : null;
+    if (logo) logos.push(logo);
+    else skipped++;
+  }
+  return { logos, skipped };
+}
+
+export async function exportBriefDocx(input: {
+  eventId: string;
+  brief: string;
+  synopsis: string;
+  recommendations?: Recommendation[];
+  documents?: string[];
+  /** Claves de los logos elegidos («org», «marca:<id>»). */
+  logos?: string[];
+  /** Logo adjuntado solo para esta exportación, en base64 (PNG o JPG). */
+  customLogo?: string | null;
+}): Promise<FileResult & { skippedLogos?: number }> {
   const ev = await backendEvent(input.eventId);
   if (typeof ev === "string") return { ok: false, error: ev };
   const brief = String(input.brief ?? "").trim().slice(0, BRIEF_MAX_CHARS);
   if (!brief) return { ok: false, error: "No hay brief para exportar." };
+  const { logos, skipped } = await exportLogos(ev.id, parseLogoKeys(input.logos), input.customLogo ? String(input.customLogo) : null);
   const buffer = await buildBriefDocx({
+    logos,
     eventName: ev.name,
     subtitle: [ev.type, ev.client, ev.venue, ev.date].filter(Boolean).join(" · "),
     synopsis: String(input.synopsis ?? "").trim().slice(0, SYNOPSIS_MAX_CHARS),
@@ -331,7 +388,13 @@ export async function exportBriefDocx(input: { eventId: string; brief: string; s
     documents: (input.documents ?? []).slice(0, 20).map((d) => String(d).slice(0, 200)),
     date: today(),
   });
-  return { ok: true, name: `Brief - ${fileName(ev.name)}.docx`, base64: buffer.toString("base64"), mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" };
+  return {
+    ok: true,
+    name: `Brief - ${fileName(ev.name)}.docx`,
+    base64: buffer.toString("base64"),
+    mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    skippedLogos: skipped,
+  };
 }
 
 // ---------------------------------------------------------------------------

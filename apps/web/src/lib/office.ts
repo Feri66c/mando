@@ -5,7 +5,7 @@ import "server-only";
 // MANDO sabe con exactitud qué se quitó y qué cambió.
 
 import ExcelJS from "exceljs";
-import { AlignmentType, Document, HeadingLevel, Packer, Paragraph, TextRun } from "docx";
+import { AlignmentType, Document, HeadingLevel, ImageRun, Packer, Paragraph, TextRun } from "docx";
 import { COUNTRIES, RUBROS, rubroName, type BreakdownItem, type Country } from "@mando/core/breakdown";
 
 const NAVY = "FF0B1B3A";
@@ -434,7 +434,12 @@ export async function addReviewSheet(data: ArrayBuffer, findings: ReviewFinding[
   return Buffer.from(await wb.xlsx.writeBuffer());
 }
 
+/** Un logo para la cabecera del Word, ya medido. */
+export type DocLogo = { data: Buffer; type: "png" | "jpg"; width: number; height: number };
+
 export type BriefDocInput = {
+  /** Logos que van arriba del título (productora, cliente o uno adjuntado). */
+  logos?: DocLogo[];
   eventName: string;
   subtitle: string;
   synopsis: string;
@@ -454,7 +459,19 @@ export async function buildBriefDocx(d: BriefDocInput): Promise<Buffer> {
       if (/^[-•*]\s/.test(t)) return new Paragraph({ text: t.replace(/^[-•*]\s*/, ""), bullet: { level: 0 } });
       return para(t);
     });
+  const logos = d.logos ?? [];
   const children: Paragraph[] = [
+    ...(logos.length
+      ? [
+          new Paragraph({
+            spacing: { after: 200 },
+            children: logos.flatMap((l, i) => [
+              ...(i ? [new TextRun("    ")] : []),
+              new ImageRun({ type: l.type, data: l.data, transformation: { width: l.width, height: l.height } }),
+            ]),
+          }),
+        ]
+      : []),
     new Paragraph({ text: d.eventName, heading: HeadingLevel.TITLE }),
     new Paragraph({ children: [new TextRun({ text: d.subtitle, color: "555555" })], spacing: { after: 240 } }),
     new Paragraph({ text: "Sinopsis", heading: HeadingLevel.HEADING_1 }),

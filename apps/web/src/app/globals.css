@@ -1616,3 +1616,17 @@ html[data-modo="sobrio"] body.tema-operacion::before { background: #121620; }
 /* Brief completo para el equipo: las listas con su viñeta. */
 .brief-completo ul { padding-left: 1.2rem; list-style: disc; }
 .brief-completo h3:first-child { margin-top: 0; }
+
+/* ---- Exportar el brief (decisión 135): formato y logos ---- */
+.exportar { display: grid; gap: 0.6rem; padding: 0.9rem; border-radius: 1rem; box-shadow: inset 0 0 0 1px var(--surface-200); }
+.exportar-titulo { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-muted); }
+.exportar-formatos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+.exportar-formato { display: grid; gap: 0.15rem; min-height: 3.5rem; padding: 0.6rem 0.5rem; border-radius: 0.85rem; text-align: center; cursor: pointer; box-shadow: inset 0 0 0 1.5px var(--surface-200); }
+.exportar-formato strong { font-family: var(--font-display); font-size: 1.05rem; }
+.exportar-formato span { font-size: 0.72rem; opacity: 0.75; }
+.exportar-formato[data-activo] { box-shadow: inset 0 0 0 2px var(--gold-300); background: color-mix(in srgb, var(--gold-300) 12%, transparent); }
+.exportar-formato:has(input:focus-visible) { outline: 2px solid var(--gold-300); outline-offset: 2px; }
+.exportar-logo { display: flex; align-items: center; gap: 0.7rem; min-height: 2.9rem; font-size: 0.92rem; }
+.exportar-logo img { width: 3.5rem; height: 2rem; padding: 0.15rem; border-radius: 0.4rem; object-fit: contain; background: #fff; }
+.hoja-logos { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.hoja-logos img { height: 2.75rem; width: auto; max-width: 150px; object-fit: contain; }

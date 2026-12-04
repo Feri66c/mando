@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import type { EventStatus } from "@mando/core/labels";
+import type { ExportLogo } from "@mando/core/brief-export";
+import { brandKindLabel } from "@mando/core/command";
 import {
   fetchAccessList,
   fetchAdminOrgs,
@@ -338,6 +340,15 @@ export const getBrands = cache(async function getBrands(eventId: string) {
     return [];
   }
 });
+
+/** Logos que se pueden poner en el brief exportado (decisión 135): el de la productora y los de las marcas del evento. */
+export async function getExportLogos(eventId: string, userId: string): Promise<ExportLogo[]> {
+  const [org, brands] = await Promise.all([getMyOrgBrand(userId).catch(() => null), getBrands(eventId)]);
+  const out: ExportLogo[] = [];
+  if (org?.logoUrl) out.push({ key: "org", label: `${org.brandName ? `MANDO ${org.brandName}` : org.name} (tu productora)`, url: org.logoUrl });
+  for (const b of brands) if (b.logoUrl) out.push({ key: `marca:${b.id}`, label: `${b.name} (${brandKindLabel(b.kind).toLowerCase()})`, url: b.logoUrl });
+  return out;
+}
 
 export async function getEmergencyChanges(eventId: string) {
   return fetchEmergencyChanges(await requireClient(), eventId);

@@ -5,7 +5,6 @@ import { answerBriefDoubt, type BriefState } from "@/app/actions/brief";
 import {
   buildQuoteBreakdown,
   continueWithBrief,
-  exportBriefDocx,
   processBrief,
   registerBriefDocument,
   reviewQuoteExcel,
@@ -14,6 +13,8 @@ import {
   type Recommendation,
 } from "@/app/actions/brief-ia";
 import { playTap } from "@/components/operacion/pieza";
+import { BriefExport } from "@/components/operacion/brief-export";
+import type { ExportLogo } from "@mando/core/brief-export";
 import { buttonPrimary, inputClass } from "@/components/operacion/ui";
 import type { BriefDocument, BriefDoubt } from "@mando/core/data";
 import { BRIEF_MAX_CHARS, SYNOPSIS_MAX_CHARS } from "@mando/core/experience";
@@ -123,7 +124,7 @@ function VoiceField({
  * y «Procesar» devuelve la sinopsis, el brief enriquecido y las recomendaciones. «Continuar» lo guarda y deja
  * en la bitácora que el productor general leyó las recomendaciones.
  */
-export function BriefForm({ eventId, brief, documents = [] }: { eventId: string; brief: Brief; documents?: BriefDocument[] }) {
+export function BriefForm({ eventId, brief, documents = [], logos = [] }: { eventId: string; brief: Brief; documents?: BriefDocument[]; logos?: ExportLogo[] }) {
   const [text, setText] = useState(brief?.summary ?? "");
   const [extra, setExtra] = useState("");
   const [docs, setDocs] = useState<{ name: string; url: string | null; note?: string | null }[]>(documents.map((d) => ({ name: d.name, url: d.url, note: d.note })));
@@ -415,6 +416,7 @@ export function BriefForm({ eventId, brief, documents = [] }: { eventId: string;
       {currentBrief.trim().length >= 40 && (
         <BriefTools
           eventId={eventId}
+          logos={logos}
           brief={currentBrief}
           synopsis={synopsis}
           recommendations={result?.recommendations ?? []}
@@ -426,9 +428,10 @@ export function BriefForm({ eventId, brief, documents = [] }: { eventId: string;
   );
 }
 
-/** Después del brief: exportarlo en Word, armar el Excel para cotizar y revisar el Excel recortado. */
+/** Después del brief: exportarlo (PDF, Word o JPG, con logos), armar el Excel para cotizar y revisar el Excel recortado. */
 function BriefTools({
   eventId,
+  logos,
   brief,
   synopsis,
   recommendations,
@@ -436,19 +439,20 @@ function BriefTools({
   prebuilt,
 }: {
   eventId: string;
+  logos: ExportLogo[];
   brief: string;
   synopsis: string;
   recommendations: Recommendation[];
   documents: string[];
   prebuilt: BreakdownResult | "armando" | null;
 }) {
-  const [busy, setBusy] = useState<null | "word" | "excel" | "review">(null);
+  const [busy, setBusy] = useState<null | "excel" | "review">(null);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [review, setReview] = useState<Awaited<ReturnType<typeof reviewQuoteExcel>> | null>(null);
   const excelInput = useRef<HTMLInputElement>(null);
 
-  async function run<T extends { ok: boolean }>(kind: "word" | "excel" | "review", fn: () => Promise<T>, done: (r: T) => void) {
+  async function run<T extends { ok: boolean }>(kind: "excel" | "review", fn: () => Promise<T>, done: (r: T) => void) {
     playTap("up");
     setBusy(kind);
     setError(null);
@@ -467,19 +471,7 @@ function BriefTools({
   return (
     <section aria-label="Exportar y cotizar" className="revision">
       <p className="bloque-titulo">Exportar y cotizar</p>
-      <button
-        type="button"
-        className="revision-accion"
-        disabled={!!busy}
-        onClick={() =>
-          run("word", () => exportBriefDocx({ eventId, brief, synopsis, recommendations, documents }), (r) => {
-            if (r.ok) download(r);
-            setNote("Listo: el brief en Word se descargó.");
-          })
-        }
-      >
-        {busy === "word" ? "Armando el Word…" : "Exportar el brief en Word"}
-      </button>
+      <BriefExport eventId={eventId} logos={logos} word={{ brief, synopsis, recommendations, documents }} />
       {prebuilt && prebuilt !== "armando" && prebuilt.ok ? (
         <button
           type="button"

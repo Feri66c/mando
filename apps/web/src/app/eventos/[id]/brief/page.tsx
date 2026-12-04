@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BriefText } from "@/components/operacion/brief-text";
 import { Card, Empty, PageTitle, SectionTitle, buttonPrimary, buttonSecondary } from "@/components/operacion/ui";
-import { getBrief, getBriefDocuments, getEventContext } from "@/lib/data";
+import { getBrief, getBriefDocuments, getEventContext, getExportLogos } from "@/lib/data";
+import { BriefExport } from "@/components/operacion/brief-export";
 import { referenceNumber } from "@mando/core/event-sheet";
 import { BriefActions } from "./acciones";
 
@@ -36,9 +37,16 @@ export default async function EventBriefPage({ params }: { params: Promise<{ id:
           <Link href={`/panel/${id}#brief`} className={`${buttonPrimary} boton-vivo`}>
             Editar el brief
           </Link>
-          <Link href={`/panel/${id}/brief`} className={buttonSecondary}>
-            Brief en PDF
-          </Link>
+        </div>
+      )}
+      {isBackend && brief && (
+        <div className="mb-4">
+          <BriefExport
+            eventId={id}
+            logos={await getExportLogos(id, user.id)}
+            word={{ brief: brief.summary, synopsis: brief.synopsis ?? "", documents: documents.map((d) => d.name) }}
+            buttonClassName={buttonSecondary}
+          />
         </div>
       )}
       {isBackend && (
