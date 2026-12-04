@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AppHeader } from "@/components/brand";
 import { EventStatusText, RolePill } from "@/components/pills";
-import { getAdminOrgs, getCardBrands, getCurrentUser, getMyEvents, getMyLook, getMyOrgBrand } from "@/lib/data";
+import { getAdminOrgs, getCampaignTags, getCardBrands, getCurrentUser, getMyEvents, getMyLook, getMyOrgBrand, type CampaignTag } from "@/lib/data";
 import { ModoSync } from "@/components/perfil/modo-sync";
 import { AcceptRole } from "@/components/accept-role";
 import { ROLE_DESCRIPTION, ROLE_LABEL } from "@mando/core/labels";
@@ -16,17 +16,24 @@ export const metadata: Metadata = { title: "Mis eventos" };
 export default async function MyEventsPage() {
   const user = await getCurrentUser();
   const events = await getMyEvents(user.id);
-  const [orgs, brand, cardBrands, look] = await Promise.all([
+  const [orgs, brand, cardBrands, look, campaignOf] = await Promise.all([
     getAdminOrgs(user.id),
     getMyOrgBrand(user.id),
     getCardBrands(events.map((e) => e.id)),
     getMyLook(user.id),
+    getCampaignTags(events.map((e) => e.id)),
   ]);
   const canCreate = orgs.length > 0;
   // Decisión 100: la papelera no aparece en la lista; lo oculto va aparte, plegado. El orden es mi prioridad.
   const visible = events.filter((e) => !e.archivedAt && !e.hiddenAt);
   const hidden = events.filter((e) => !e.archivedAt && e.hiddenAt);
   const trash = events.filter((e) => e.archivedAt && e.role === "backend");
+  // Decisión 131: las campañas con varias fechas, arriba, para abrir su calendario.
+  const campaigns = new Map<string, { tag: CampaignTag; count: number }>();
+  for (const e of events.filter((x) => !x.archivedAt)) {
+    const tag = campaignOf[e.id];
+    if (tag) campaigns.set(tag.id, { tag, count: (campaigns.get(tag.id)?.count ?? 0) + 1 });
+  }
 
   return (
     <>
@@ -44,6 +51,24 @@ export default async function MyEventsPage() {
           </Link>
         )}
 
+        {campaigns.size > 0 && (
+          <section aria-label="Campañas" className="mt-6">
+            <p className="bloque-titulo">Campañas</p>
+            <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+              {Array.from(campaigns.values()).map(({ tag, count }) => (
+                <li key={tag.id}>
+                  <Link href={`/campanas/${tag.id}`} className="campana-tarjeta">
+                    <span className="block font-display text-lg font-semibold leading-snug">{tag.name}</span>
+                    <span className="block text-sm text-ink-muted">
+                      {count} {count === 1 ? "fecha" : "fechas"} · ver el calendario
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         {events.length === 0 ? (
           <div className="mt-6 rounded-card border border-line bg-surface-100 p-5">
             <p className="font-medium">Todavía no tienes eventos.</p>
@@ -54,7 +79,7 @@ export default async function MyEventsPage() {
         ) : (
           <ul className="mt-6 space-y-3">
             {visible.map((event) => (
-              <EventCard key={event.id} event={event} client={cardBrands[event.id] ?? null} />
+              <EventCard key={event.id} event={event} client={cardBrands[event.id] ?? null} campaign={campaignOf[event.id] ?? null} />
             ))}
           </ul>
         )}
@@ -69,7 +94,7 @@ export default async function MyEventsPage() {
             </summary>
             <ul className="mt-3 space-y-3 opacity-80">
               {hidden.map((event) => (
-                <EventCard key={event.id} event={event} client={cardBrands[event.id] ?? null} />
+                <EventCard key={event.id} event={event} client={cardBrands[event.id] ?? null} campaign={campaignOf[event.id] ?? null} />
               ))}
             </ul>
           </details>
@@ -105,7 +130,15 @@ const ARCHIVE_REASON: Record<string, string> = {
 };
 const PRIORITY_LABEL: Record<number, string> = { 1: "Prioridad alta", 3: "Prioridad baja" };
 
-function EventCard({ event, client: brand }: { event: MyEvent; client: { name: string; logoUrl: string | null } | null }) {
+function EventCard({
+  event,
+  client: brand,
+  campaign,
+}: {
+  event: MyEvent;
+  client: { name: string; logoUrl: string | null } | null;
+  campaign: CampaignTag | null;
+}) {
   // Marca del cliente (Entel, Movistar…): abajo a la derecha de la tarjeta (decisión 95).
   // Sin marca cargada, va el nombre del cliente del evento.
   const client = brand ?? (event.clientName ? { name: event.clientName, logoUrl: null } : null);
@@ -151,6 +184,7 @@ function EventCard({ event, client: brand }: { event: MyEvent; client: { name: s
       {event.role !== "viewer" && (
         <p className="font-display text-xl font-bold uppercase tracking-wide text-gold-500">{event.title ?? ROLE_LABEL[event.role]}</p>
       )}
+      {campaign && <p className="mt-2 font-mono text-xs uppercase tracking-[0.14em] text-gold-500">Campaña · {campaign.name}</p>}
       <h2 className="mt-2 font-display text-lg font-semibold leading-snug">{event.name}</h2>
       {event.phase === "planificacion" && event.phaseMissing && event.role !== "viewer" && (
         <p className="mt-1 line-clamp-2 text-xs text-ink-muted">Falta · {event.phaseMissing}</p>

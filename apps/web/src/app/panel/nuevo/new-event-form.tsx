@@ -19,6 +19,8 @@ import { ClientTimeField, MapPicker, ServiceCodeBox, SocialFields } from "@/comp
 import { ReferencePicker, uploadReferences, type PendingRef } from "@/components/panel/referencias";
 import { CustomBuilder, CustomSummary } from "./custom-builder";
 import { briefReadyToLaunch } from "@mando/core/brief-approval";
+import { nextDate, type CampaignDateInput } from "@mando/core/campaign";
+import { CampaignDates } from "./campaign-dates";
 import type { SavedCustomType } from "@/lib/data";
 
 const initial: PanelState = { ok: false, error: null };
@@ -57,6 +59,10 @@ export function NewEventForm({
   const [typeName, setTypeName] = useState("");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("10:00");
+  // Decisión 131: un evento único o una campaña con varias fechas bajo la misma marca.
+  const [mode, setMode] = useState<"unico" | "campana">("unico");
+  const [dates, setDates] = useState<CampaignDateInput[]>(() => [nextDate(undefined)]);
+  const campaign = mode === "campana";
   const [address, setAddress] = useState("");
   const [point, setPoint] = useState<GeoPoint | null>(null);
   const [clientZone, setClientZone] = useState("");
@@ -129,7 +135,7 @@ export function NewEventForm({
       const q = new URLSearchParams({ creado: "1" });
       if (r.errors.length) q.set("refs", "incompletas");
       if (state.sheetError) q.set("ficha", "pendiente");
-      router.push(`/panel/${createdId}?${q.toString()}`);
+      router.push(state.campaignId ? `/campanas/${state.campaignId}?${q.toString()}` : `/panel/${createdId}?${q.toString()}`);
     })();
     return () => {
       cancelled = true;
@@ -281,9 +287,35 @@ export function NewEventForm({
           </p>
         </section>
 
+        <fieldset className="space-y-2">
+          <legend className={label}>¿Una fecha o varias?</legend>
+          <input type="hidden" name="modo" value={mode} />
+          <div className="modo-evento" role="radiogroup">
+            {(
+              [
+                ["unico", "Evento único", "Un día y una hora clave. Varias acciones el mismo día van en su minuto a minuto."],
+                ["campana", "Campaña con varias fechas", "Feria de varios días, semanas o un mes de acciones bajo una misma marca."],
+              ] as const
+            ).map(([key, title, hint]) => (
+              <button
+                key={key}
+                type="button"
+                role="radio"
+                aria-checked={mode === key}
+                data-on={mode === key ? "" : undefined}
+                disabled={busy}
+                onClick={() => setMode(key)}
+                className="modo-opcion"
+              >
+                <span className="block font-display text-base font-semibold">{title}</span>
+                <span className="mt-0.5 block text-sm text-ink-muted">{hint}</span>
+              </button>
+            ))}
+          </div>
+        </fieldset>
         <div className="space-y-1.5">
           <label htmlFor="nombre" className={label}>
-            Nombre del evento
+            {campaign ? "Nombre de la campaña" : "Nombre del evento"}
           </label>
           <input
             id="nombre"
@@ -295,7 +327,11 @@ export function NewEventForm({
             placeholder="Récord Guinness de marinera · Evento de la sonrisa"
             className={`${inputClass} text-lg`}
           />
-          <p className="text-xs text-ink-muted">Un solo nombre: así lo verá todo el equipo{custom ? " y así quedará en «Tus eventos guardados»" : ""}.</p>
+          <p className="text-xs text-ink-muted">
+            {campaign
+              ? "Cada fecha se llamará «Campaña · nombre de la fecha». Todas comparten tipo, brief y cliente."
+              : `Un solo nombre: así lo verá todo el equipo${custom ? " y así quedará en «Tus eventos guardados»" : ""}.`}
+          </p>
         </div>
         <ServiceCodeBox />
         <div className="grid gap-4 sm:grid-cols-2">
@@ -326,8 +362,13 @@ export function NewEventForm({
         <MapPicker address={address} onAddress={setAddress} point={point} onPoint={setPoint} named disabled={busy} />
         <fieldset>
           <legend className={label}>
-            Hora clave: {template.hora_clave.toLowerCase()}
+            {campaign ? `Fechas de la campaña · hora clave: ${template.hora_clave.toLowerCase()}` : `Hora clave: ${template.hora_clave.toLowerCase()}`}
           </legend>
+          {campaign ? (
+            <div className="mt-1.5">
+              <CampaignDates dates={dates} onChange={setDates} disabled={busy} />
+            </div>
+          ) : (
           <div className="mt-1.5 grid grid-cols-2 gap-4">
             <div>
               <label htmlFor="fecha" className="sr-only">
@@ -358,6 +399,7 @@ export function NewEventForm({
               />
             </div>
           </div>
+          )}
           <div className="mt-4 space-y-1.5">
             <label htmlFor="zona" className={label}>
               Hora del evento

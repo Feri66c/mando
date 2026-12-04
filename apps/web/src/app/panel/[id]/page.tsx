@@ -5,7 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { revokeInvitation } from "@/app/actions/panel";
 import { Eyebrow, LevelBadge, PanelShell, PieceChain, TierMeter } from "@/components/panel/kit";
 import { Card, Empty, buttonGhost, buttonSecondary } from "@/components/operacion/ui";
-import { getAreas, getBrief, getBriefDocuments, getBriefDoubts, getCurrentUser, getEventSheet, getMyLook, getMyOrgBrand, getEventTemplate, getFaces, getMyEvent, getPendingInvitations, getPrintSettings, getTeam } from "@/lib/data";
+import { getAreas, getBrief, getBriefDocuments, getBriefDoubts, getCampaignTags, getCurrentUser, getEventSheet, getMyLook, getMyOrgBrand, getEventTemplate, getFaces, getMyEvent, getPendingInvitations, getPrintSettings, getTeam } from "@/lib/data";
 import { Cara } from "@/components/perfil/cara";
 import { PhotoUpload } from "@/components/perfil/editar";
 import { SUGGESTED_AREAS } from "@mando/core/command";
@@ -40,7 +40,7 @@ export default async function EventTeamPage({
   if (!event) notFound();
   if (event.role !== "backend") redirect(`/eventos/${id}`); // solo el productor general arma el equipo
 
-  const [areas, { template }, team, invitations, brief, doubts, briefDocuments, headerList, sheet, print] = await Promise.all([
+  const [areas, { template }, team, invitations, brief, doubts, briefDocuments, headerList, sheet, print, campaignOf] = await Promise.all([
     getAreas(id).catch(() => []),
     getEventTemplate(id),
     getTeam(id),
@@ -51,7 +51,9 @@ export default async function EventTeamPage({
     headers(),
     getEventSheet(id),
     getPrintSettings(id).catch(() => ({ modules: [] as string[], printable: [] as string[] })),
+    getCampaignTags([id]),
   ]);
+  const campaign = campaignOf[id] ?? null;
   const forClient = event.startsAt && sheet.clientTimezone ? clientTime(event.startsAt, event.timezone, sheet.clientTimezone) : null;
   const faces = await getFaces(team.map((m) => m.profileId));
   const cargos = template?.cargos ?? [...DEFAULT_CARGOS];
@@ -88,6 +90,11 @@ export default async function EventTeamPage({
             {event.eventType ?? "Evento"}
             {event.clientName ? ` · ${event.clientName}` : ""}
           </Eyebrow>
+          {campaign && (
+            <Link href={`/campanas/${campaign.id}`} className="mt-2 inline-block font-mono text-xs uppercase tracking-[0.14em] text-gold-500 underline-offset-4 hover:underline">
+              Campaña · {campaign.name} · ver todas las fechas
+            </Link>
+          )}
           <h1 className="mt-2 font-display text-3xl font-semibold leading-tight">{event.name}</h1>
           {event.startsAt && (
             <p className="mt-2 font-mono text-sm text-ink-muted">
