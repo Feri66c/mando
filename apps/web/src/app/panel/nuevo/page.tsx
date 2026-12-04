@@ -7,6 +7,8 @@ import { EVENT_TEMPLATES, TIERS } from "@mando/core/event-types";
 import { NewEventForm } from "./new-event-form";
 
 export const metadata: Metadata = { title: "Crear evento" };
+// «Analizar accesos» y la IA del brief pueden tardar más de un minuto.
+export const maxDuration = 300;
 
 export default async function NewEventPage() {
   const user = await getCurrentUser();

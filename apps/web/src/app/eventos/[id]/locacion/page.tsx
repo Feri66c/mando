@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LocationForm } from "@/components/operacion/expediente";
 import { Card, Empty, PageTitle, SectionTitle } from "@/components/operacion/ui";
-import { getEventContext, getLocation } from "@/lib/data";
+import { getEventContext, getEventZone, getLocation } from "@/lib/data";
+import { PrintButton } from "@/components/operacion/cierre";
+import { ZoneSheetView } from "@/components/panel/zona";
+import { normalizeZoneSheet } from "@mando/core/zone-sheet";
 
 export const metadata: Metadata = { title: "Locación" };
 
@@ -12,7 +15,8 @@ export default async function LocationPage({ params }: { params: Promise<{ id: s
   const ctx = await getEventContext(id);
   if (!ctx || !ctx.isTeam) notFound();
   const { event } = ctx;
-  const loc = await getLocation(id);
+  const [loc, zoneRow] = await Promise.all([getLocation(id), getEventZone(id).catch(() => null)]);
+  const zone = normalizeZoneSheet(zoneRow?.sheet);
   const canEdit = event.status !== "closed" && event.level !== null && event.level <= 2;
   const empty = !loc.updatedAt;
 
@@ -29,7 +33,7 @@ export default async function LocationPage({ params }: { params: Promise<{ id: s
         {event.venueName ? `${event.venueName}. ` : ""}Dónde nos encontramos, cómo llegamos y qué ya pasó antes en este lugar.
       </p>
 
-      {empty ? (
+      {empty && !zone ? (
         <Empty>Todavía no hay datos de la locación.</Empty>
       ) : (
         <>
@@ -83,6 +87,16 @@ export default async function LocationPage({ params }: { params: Promise<{ id: s
             </>
           )}
         </>
+      )}
+
+      {zone && (
+        <section id="zona" className="mt-6 scroll-mt-20">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <SectionTitle>Ficha de zona</SectionTitle>
+            <PrintButton />
+          </div>
+          <ZoneSheetView sheet={zone} timezone={event.timezone} />
+        </section>
       )}
 
       {canEdit && (
