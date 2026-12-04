@@ -4,6 +4,7 @@ import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import type { EventStatus } from "@mando/core/labels";
 import type { ExportLogo } from "@mando/core/brief-export";
+import type { CostStat } from "@mando/core/cost-library";
 import { brandKindLabel } from "@mando/core/command";
 import {
   fetchAccessList,
@@ -671,4 +672,69 @@ export async function getCampaign(campaignId: string): Promise<CampaignDetail | 
       lead: (r.point_lead as string | null | undefined) ?? null,
     })),
   };
+}
+
+// ---- Biblioteca de costos (decisión 136): solo el productor general. La base lo exige. ----
+
+export type CostSource = {
+  id: string;
+  title: string;
+  fileName: string | null;
+  origin: "propio" | "referencia";
+  eventType: string | null;
+  country: string | null;
+  currency: string;
+  budgetYear: number | null;
+  adjustPct: number;
+  itemCount: number;
+  createdAt: string;
+};
+
+export async function getCostSources(orgId: string): Promise<CostSource[]> {
+  const { data, error } = await (await requireClient())
+    .from("cost_sources")
+    .select("id, title, file_name, origin, event_type, country, currency, budget_year, adjust_pct, item_count, created_at")
+    .eq("organization_id", orgId)
+    .order("created_at", { ascending: false });
+  if (error) throw new Error(`No se pudo leer la biblioteca de costos: ${error.message}`);
+  return (data ?? []).map((r) => ({
+    id: r.id as string,
+    title: r.title as string,
+    fileName: (r.file_name as string | null) ?? null,
+    origin: r.origin as "propio" | "referencia",
+    eventType: (r.event_type as string | null) ?? null,
+    country: (r.country as string | null) ?? null,
+    currency: r.currency as string,
+    budgetYear: (r.budget_year as number | null) ?? null,
+    adjustPct: Number(r.adjust_pct),
+    itemCount: Number(r.item_count),
+    createdAt: r.created_at as string,
+  }));
+}
+
+/** Mínimo, promedio y máximo por partida (dólares ajustados). Vacío si no es productor general o falta la pieza 41. */
+export async function getCostStats(orgId: string, eventType?: string | null): Promise<CostStat[]> {
+  const { data, error } = await (await requireClient()).rpc("cost_library_stats", { p_org: orgId, p_event_type: eventType ?? null });
+  if (error) return [];
+  return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
+    conceptKey: r.concept_key as string,
+    concept: r.concept as string,
+    rubro: r.rubro as string,
+    unit: r.unit as string,
+    samples: Number(r.samples),
+    sources: Number(r.sources),
+    minUsd: Number(r.min_usd),
+    avgUsd: Number(r.avg_usd),
+    maxUsd: Number(r.max_usd),
+    lastYear: r.last_year == null ? null : Number(r.last_year),
+  }));
+}
+
+/** Para un evento: las partidas de su tipo si hay al menos 5; si no, toda la biblioteca. */
+export async function getCostStatsForEvent(orgId: string, eventType: string | null): Promise<{ stats: CostStat[]; byType: boolean }> {
+  if (eventType) {
+    const typed = await getCostStats(orgId, eventType);
+    if (typed.length >= 5) return { stats: typed, byType: true };
+  }
+  return { stats: await getCostStats(orgId, null), byType: false };
 }

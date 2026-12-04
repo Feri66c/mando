@@ -7,7 +7,10 @@ import { COST_REFERENCES, budgetLinesTotal, budgetWarnings, formatMoney } from "
 import { BUDGET_EXTRA_LABEL } from "@mando/core/data";
 import { formatDate, formatTime } from "@mando/core/time";
 import { ApplyBreakdownButton } from "@/components/operacion/desglose";
-import { getBudget, getEventContext, getLatestBreakdown, getPrintSettings } from "@/lib/data";
+import { getAdminOrgs, getBudget, getCostStatsForEvent, getCurrentUser, getEventContext, getEventOrganization, getLatestBreakdown, getPrintSettings } from "@/lib/data";
+import { usdRates } from "@/lib/fx";
+import { marketChecks, statInCurrency } from "@mando/core/cost-library";
+import { InvestmentEstimate } from "@/components/panel/costos";
 import { budgetPartsWithPrint, canPrintBudget } from "@mando/core/custom-event";
 import { PrintButton } from "@/components/panel/imprimir";
 
@@ -37,6 +40,16 @@ export default async function BudgetPage({ params }: { params: Promise<{ id: str
     getPrintSettings(id).catch(() => ({ template: null, modules: [] as string[], printable: [] as string[] })),
     isBackend ? getLatestBreakdown(id) : Promise.resolve(null),
   ]);
+  // Decisión 136: la biblioteca de costos es privada del productor general (administrador de la organización).
+  const libraryOrg = isBackend ? await libraryOrgFor(id) : null;
+  const [library, fx] = libraryOrg ? await Promise.all([getCostStatsForEvent(libraryOrg, event.eventType), usdRates()]) : [null, null];
+  const libraryRate = budget && fx ? (budget.currency === "USD" ? 1 : (fx.rates[budget.currency] ?? 0)) : 0;
+  const market = library && libraryRate > 0 ? marketChecks(budget?.lines ?? [], library.stats, libraryRate) : [];
+  const marketBy = new Map(market.map((m) => [m.title, m]));
+  const libraryConcepts =
+    library && libraryRate > 0
+      ? library.stats.map((s) => ({ clave: s.conceptKey, nombre: `${s.concept} · mercado ${formatMoney(statInCurrency(s, libraryRate).avg, budget?.currency)}`, unidad: s.unit }))
+      : [];
   // Decisión 128: fuera del backend, el presupuesto se imprime solo si «Presupuesto desglosado» está en «Imprime».
   const mayPrint = canPrintBudget(print.template, event.role);
   const customParts = isClient ? [] : budgetPartsWithPrint(print.template, event.role);
@@ -99,6 +112,19 @@ export default async function BudgetPage({ params }: { params: Promise<{ id: str
       {budget && !isClient && (isBackend || budget.breakdownVisible) && (
         <>
           <SectionTitle>Desglose</SectionTitle>
+          {isBackend && market.some((m) => m.below) && (
+            <ul aria-label="Avisos de tu biblioteca" className="mb-2 grid gap-2 print:hidden">
+              {market
+                .filter((m) => m.below)
+                .map((m) => (
+                  <li key={m.title} className="rounded-card border border-[#ff6f86]/50 bg-surface-100 px-4 py-3 text-sm">
+                    <span className="font-semibold text-[#ff6f86]">Por debajo del mercado. </span>
+                    «{m.title}» a {formatMoney(m.unitCost, budget.currency)}: en tu biblioteca va de {formatMoney(m.min, budget.currency)} a{" "}
+                    {formatMoney(m.max, budget.currency)} (promedio {formatMoney(m.avg, budget.currency)}, {m.stat.samples} dato(s)).
+                  </li>
+                ))}
+            </ul>
+          )}
           {warnings.length > 0 && (
             <ul aria-label="Avisos del presupuesto" className="mb-2 grid gap-2">
               {warnings.map((w) => (
@@ -121,6 +147,11 @@ export default async function BudgetPage({ params }: { params: Promise<{ id: str
                       <p className="font-mono text-xs text-ink-muted">
                         {l.quantity} × {formatMoney(l.unitCost, budget.currency)}
                       </p>
+                      {isBackend && marketBy.has(l.title) && (
+                        <p className="font-mono text-xs text-ice-300 print:hidden">
+                          Mercado: {formatMoney(marketBy.get(l.title)!.min, budget.currency)} – {formatMoney(marketBy.get(l.title)!.max, budget.currency)}
+                        </p>
+                      )}
                     </div>
                     <p className="shrink-0 font-mono text-sm">{formatMoney(l.quantity * l.unitCost, budget.currency)}</p>
                     {isBackend && !closed && <RemoveBudgetLine lineId={l.id} title={l.title} />}
@@ -197,11 +228,28 @@ export default async function BudgetPage({ params }: { params: Promise<{ id: str
               </Card>
             </>
           )}
+          {libraryOrg && (
+            <div className="print:hidden">
+              <SectionTitle>Rango de inversión</SectionTitle>
+              <Card>
+                <p className="mb-3 text-sm text-ink-muted">
+                  La IA lee el brief, arma las partidas y MANDO les pone precio con tu biblioteca de costos. Te da el piso y el techo para responderle al
+                  cliente cuánto va a invertir. Privado: solo tú lo ves.
+                </p>
+                <InvestmentEstimate eventId={id} />
+                {library && library.stats.length === 0 && (
+                  <p className="mt-2 text-xs text-ink-muted">
+                    Tu biblioteca está vacía: todo lo va a estimar la IA. Carga presupuestos en Panel → Biblioteca de costos.
+                  </p>
+                )}
+              </Card>
+            </div>
+          )}
           {budget && (
             <>
               <SectionTitle>Agregar partida</SectionTitle>
               <Card>
-                <BudgetLineForm eventId={id} concepts={COST_REFERENCES} />
+                <BudgetLineForm eventId={id} concepts={[...COST_REFERENCES, ...libraryConcepts.filter((c) => !COST_REFERENCES.some((r) => r.clave === c.clave))]} />
               </Card>
             </>
           )}
@@ -210,4 +258,11 @@ export default async function BudgetPage({ params }: { params: Promise<{ id: str
       </div>
     </>
   );
+}
+
+/** La organización del evento, si quien mira es su productor general (administrador). */
+async function libraryOrgFor(eventId: string): Promise<string | null> {
+  const [user, orgId] = await Promise.all([getCurrentUser(), getEventOrganization(eventId)]);
+  if (!orgId) return null;
+  return (await getAdminOrgs(user.id)).some((o) => o.id === orgId) ? orgId : null;
 }

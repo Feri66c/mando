@@ -40,6 +40,9 @@ export default async function PanelPage() {
           <Link href="/panel/nuevo" className={buttonPrimary}>
             Crear evento
           </Link>
+          <Link href="/panel/costos" className={buttonGhost}>
+            Biblioteca de costos
+          </Link>
           <a href="#backends" className={buttonGhost}>
             Crear nuevo backend
           </a>
