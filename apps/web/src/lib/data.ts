@@ -558,12 +558,29 @@ export type CampaignDate = {
   serviceCode: string | null;
   archived: boolean;
   openAlerts: number;
+  /** Decisión 132: la acción a la que pertenece este punto y sus datos. */
+  actionId: string | null;
+  pointPosition: number | null;
+  city: string | null;
+  lead: string | null;
+};
+
+export type CampaignAction = {
+  id: string;
+  position: number;
+  name: string;
+  startsOn: string;
+  endsOn: string;
+  centralAt: string;
 };
 
 export type CampaignDetail = {
   id: string;
   organizationId: string;
   name: string;
+  /** Código madre (CP-…), si la pieza 39 está instalada. */
+  code: string | null;
+  actions: CampaignAction[];
   clientName: string | null;
   brief: string | null;
   createdAt: string;
@@ -575,15 +592,30 @@ export async function getCampaign(campaignId: string): Promise<CampaignDetail | 
   const supabase = await requireClient();
   const { data: c, error } = await supabase
     .from("campaigns")
-    .select("id, organization_id, name, client_name, brief, created_at")
+    .select("*")
     .eq("id", campaignId)
     .maybeSingle();
   if (error || !c) return null;
-  const { data: rows } = await supabase
+  // Sin la pieza 39 no hay acciones ni columnas de punto: la campaña se ve igual, como lista de fechas.
+  const withPoints = await supabase
     .from("events")
-    .select("id, name, status, starts_at, ends_at, timezone, venue_name, service_code, archived_at")
+    .select("id, name, status, starts_at, ends_at, timezone, venue_name, service_code, archived_at, campaign_action_id, point_position, point_city, point_lead")
     .eq("campaign_id", campaignId)
     .order("starts_at", { ascending: true });
+  const rows = withPoints.error
+    ? (
+        await supabase
+          .from("events")
+          .select("id, name, status, starts_at, ends_at, timezone, venue_name, service_code, archived_at")
+          .eq("campaign_id", campaignId)
+          .order("starts_at", { ascending: true })
+      ).data
+    : withPoints.data;
+  const { data: acts } = await supabase
+    .from("campaign_actions")
+    .select("id, position, name, starts_on, ends_on, central_at")
+    .eq("campaign_id", campaignId)
+    .order("position", { ascending: true });
   const ids = (rows ?? []).map((r) => r.id as string);
   const alerts: Record<string, number> = {};
   if (ids.length) {
@@ -597,7 +629,16 @@ export async function getCampaign(campaignId: string): Promise<CampaignDetail | 
     clientName: (c.client_name as string | null) ?? null,
     brief: (c.brief as string | null) ?? null,
     createdAt: c.created_at as string,
-    dates: (rows ?? []).map((r) => ({
+    code: (c.code as string | null | undefined) ?? null,
+    actions: (acts ?? []).map((a) => ({
+      id: a.id as string,
+      position: a.position as number,
+      name: a.name as string,
+      startsOn: a.starts_on as string,
+      endsOn: a.ends_on as string,
+      centralAt: a.central_at as string,
+    })),
+    dates: ((rows ?? []) as Record<string, unknown>[]).map((r) => ({
       id: r.id as string,
       name: r.name as string,
       status: r.status as EventStatus,
@@ -608,6 +649,10 @@ export async function getCampaign(campaignId: string): Promise<CampaignDetail | 
       serviceCode: (r.service_code as string | null) ?? null,
       archived: Boolean(r.archived_at),
       openAlerts: alerts[r.id as string] ?? 0,
+      actionId: (r.campaign_action_id as string | null | undefined) ?? null,
+      pointPosition: (r.point_position as number | null | undefined) ?? null,
+      city: (r.point_city as string | null | undefined) ?? null,
+      lead: (r.point_lead as string | null | undefined) ?? null,
     })),
   };
 }

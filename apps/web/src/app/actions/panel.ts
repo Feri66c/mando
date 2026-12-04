@@ -17,7 +17,7 @@ import { canSendMail, mandoMailbox, sendMail } from "@/lib/mail";
 import { DEFAULT_CRITICALITY } from "@mando/core/default-config";
 import { checkEventSheet, saveEventSheet, type SheetInput } from "./ficha";
 import { SOCIAL_NETWORKS } from "@mando/core/event-sheet";
-import { checkCampaignDates, type CampaignDateInput } from "@mando/core/campaign";
+import { checkCampaignActions, type CampaignActionInput } from "@mando/core/campaign";
 
 /** La ficha que viene en el formulario de crear evento: dirección, mapa, hora del cliente y cuentas. */
 function sheetFrom(fd: FormData): SheetInput | null {
@@ -141,8 +141,9 @@ export async function createEvent(_prev: PanelState, formData: FormData): Promis
 }
 
 /**
- * Decisión 131: una campaña con varias fechas. Cada fecha nace como un evento completo con el mismo tipo,
- * brief y cliente; la base crea todas o ninguna. Las referencias se suben a la primera fecha.
+ * Decisión 132: una campaña con acciones (nombre, desde / hasta y día central) y puntos de activación (ciudad, locación
+ * y responsable). Cada punto nace como un evento completo con el mismo tipo, brief y cliente; la base crea todo o nada.
+ * Las referencias se suben al primer punto.
  */
 async function createCampaignFrom(
   formData: FormData,
@@ -156,32 +157,39 @@ async function createCampaignFrom(
     saveAs: { name: string; modules: string[] } | null;
   },
 ): Promise<PanelState> {
-  let rows: CampaignDateInput[];
+  let rows: CampaignActionInput[];
+  const str = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max);
   try {
-    const raw = JSON.parse(text(formData, "fechas") || "[]") as unknown;
-    rows = (Array.isArray(raw) ? raw : []).map((r) => ({
-      fecha: String((r as CampaignDateInput)?.fecha ?? ""),
-      hora: String((r as CampaignDateInput)?.hora ?? ""),
-      nombre: String((r as CampaignDateInput)?.nombre ?? "").trim().slice(0, 60),
-      lugar: String((r as CampaignDateInput)?.lugar ?? "").trim().slice(0, 120),
+    const raw = JSON.parse(text(formData, "acciones") || "[]") as unknown;
+    rows = (Array.isArray(raw) ? raw : []).map((r: Record<string, unknown>) => ({
+      nombre: str(r?.nombre, 120),
+      desde: str(r?.desde, 10),
+      hasta: str(r?.hasta, 10),
+      central: str(r?.central, 10),
+      hora: str(r?.hora, 5),
+      puntos: (Array.isArray(r?.puntos) ? (r.puntos as Record<string, unknown>[]) : []).map((p) => ({
+        ciudad: str(p?.ciudad, 80),
+        lugar: str(p?.lugar, 120),
+        responsable: str(p?.responsable, 80),
+      })),
     }));
   } catch {
-    return { ok: false, error: "No pude leer las fechas de la campaña. Vuelve a armarlas." };
+    return { ok: false, error: "No pude leer las acciones de la campaña. Vuelve a armarlas." };
   }
-  const problem = checkCampaignDates(rows);
+  const problem = checkCampaignActions(rows);
   if (problem) return { ok: false, error: problem };
-  const dates = [];
+  const actions = [];
   for (const [i, r] of rows.entries()) {
-    const key = zonedDateTimeToIso(r.fecha, r.hora, c.zone);
-    if (!key) return { ok: false, error: `A la fecha ${i + 1} le falta el día o la hora.` };
-    dates.push({ key_time: key, nombre: r.nombre, lugar: r.lugar });
+    const central = zonedDateTimeToIso(r.central, r.hora, c.zone);
+    if (!central) return { ok: false, error: `A la acción ${i + 1} le falta el día central o su hora.` };
+    actions.push({ nombre: r.nombre, desde: r.desde, hasta: r.hasta, central, puntos: r.puntos });
   }
 
   let campaignId: string;
   let eventIds: string[];
   try {
     const supabase = await db();
-    const { data, error } = await supabase.rpc("create_campaign", {
+    const { data, error } = await supabase.rpc("create_campaign_actions", {
       p_org: c.org,
       p_name: c.name,
       p_client: text(formData, "cliente"),
@@ -190,11 +198,11 @@ async function createCampaignFrom(
       p_template: c.template,
       p_criticality: DEFAULT_CRITICALITY,
       p_brief: c.briefText,
-      p_dates: dates,
+      p_actions: actions,
     });
     if (error) {
-      if (/create_campaign/.test(error.message) && /function|schema cache/i.test(error.message)) {
-        throw new Error("Falta instalar la pieza 38 de la base (Campañas con varias fechas). Avísale a tu equipo técnico.");
+      if (/create_campaign_actions/.test(error.message) && /function|schema cache/i.test(error.message)) {
+        throw new Error("Falta instalar la pieza 39 de la base (Acciones y puntos de campaña). Avísale a tu equipo técnico.");
       }
       throw error;
     }
@@ -205,11 +213,14 @@ async function createCampaignFrom(
   } catch (e) {
     return { ok: false, error: friendly(e) };
   }
-  // La ficha (dirección, mapa, redes) va a cada fecha; si falla, la campaña ya existe igual.
+  // La ficha va a cada punto; la dirección y el mapa solo a los puntos sin locación propia (los demás están en
+  // otra ciudad o lugar y se ubican en su panel). Si falla, la campaña ya existe igual.
+  const ownPlace = rows.flatMap((r) => (r.puntos.length ? r.puntos : [{ lugar: "" }]).map((p) => Boolean(p.lugar)));
   let sheetError: string | null = null;
   if (c.sheet) {
-    for (const id of eventIds) {
-      const saved = await saveEventSheet(id, c.sheet);
+    for (const [i, id] of eventIds.entries()) {
+      const sheet = ownPlace[i] ? { ...c.sheet, address: "", point: null } : c.sheet;
+      const saved = await saveEventSheet(id, sheet);
       if (!saved.ok) sheetError = saved.error;
     }
   }

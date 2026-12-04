@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { addDays, checkCampaignDates, nextDate, repeatDates, summarizeCampaign } from "../src/campaign";
+import {
+  actionDays,
+  addDays,
+  checkCampaignActions,
+  checkCampaignDates,
+  fixRange,
+  nextAction,
+  nextDate,
+  pointCode,
+  repeatDates,
+  resizePoints,
+  summarizeCampaign,
+} from "../src/campaign";
 
 describe("campañas con varias fechas", () => {
   it("suma días cruzando meses y años", () => {
@@ -43,5 +55,40 @@ describe("campañas con varias fechas", () => {
     );
     expect(s).toMatchObject({ total: 3, closed: 1, planned: 2, live: 0, openAlerts: 3, nextId: "b", progress: 33 });
     expect(s.first).toBe("2026-12-01T15:00:00Z");
+  });
+});
+
+describe("acciones y puntos (decisión 132)", () => {
+  const patrias = {
+    nombre: "Activación Fiestas Patrias",
+    desde: "2027-07-21",
+    hasta: "2027-07-30",
+    central: "2027-07-28",
+    hora: "10:00",
+    puntos: [
+      { ciudad: "Lima", lugar: "Jockey Plaza", responsable: "Ana" },
+      { ciudad: "Arequipa", lugar: "Real Plaza", responsable: "" },
+    ],
+  };
+
+  it("valida nombre, rango y día central dentro del rango", () => {
+    expect(checkCampaignActions([patrias])).toBeNull();
+    expect(checkCampaignActions([])).toMatch(/al menos una acción/);
+    expect(checkCampaignActions([{ ...patrias, nombre: " " }])).toMatch(/nombre de la acción 1/);
+    expect(checkCampaignActions([patrias, { ...patrias, hasta: "2027-07-01" }])).toMatch(/acción 2.*hasta/);
+    expect(checkCampaignActions([{ ...patrias, central: "2027-08-02" }])).toMatch(/dentro de su rango/);
+    expect(checkCampaignActions([{ ...patrias, hora: "" }])).toMatch(/día central/);
+  });
+
+  it("arma la siguiente acción, ajusta puntos y rangos", () => {
+    const next = nextAction(patrias);
+    expect(next).toMatchObject({ desde: "2027-07-31", hasta: "2027-07-31", central: "2027-07-31", hora: "10:00" });
+    expect(next.puntos.map((p) => p.ciudad)).toEqual(["Lima", "Arequipa"]);
+    expect(resizePoints(patrias.puntos, 3)).toHaveLength(3);
+    expect(resizePoints(patrias.puntos, 1)[0].lugar).toBe("Jockey Plaza");
+    expect(resizePoints(patrias.puntos, 0)).toHaveLength(1);
+    expect(fixRange({ ...patrias, desde: "2027-08-01" })).toMatchObject({ hasta: "2027-08-01", central: "2027-08-01" });
+    expect(actionDays("2027-07-21", "2027-07-30")).toBe(10);
+    expect(pointCode("CP-20271204-0001", 1, 2)).toBe("CP-20271204-0001-A1-P2");
   });
 });

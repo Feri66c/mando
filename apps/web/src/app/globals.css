@@ -1570,3 +1570,12 @@ html[data-modo="sobrio"] body.tema-operacion::before { background: #121620; }
 .papelera-borrar-uno { min-height: 2.75rem; padding: 0.5rem 0.75rem; font-size: 0.875rem; color: #ff6f86; text-decoration: underline; text-underline-offset: 4px; }
 .papelera-borrar-uno:disabled { opacity: 0.45; }
 .papelera-confirmar { padding: 1rem; background: color-mix(in srgb, #ff6f86 7%, var(--surface-100)); box-shadow: inset 0 0 0 2px #ff6f86; }
+
+/* Decisión 132: acciones y puntos de campaña. */
+.campana-campo { display: grid; gap: 0.25rem; }
+.campana-campo > span { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-muted); }
+.campana-puntos { padding: 0.75rem; background: var(--surface-50, rgba(255, 255, 255, 0.02)); box-shadow: inset 0 0 0 1px var(--surface-200); }
+.campana-punto { padding: 0.6rem; background: var(--surface-100); }
+.campana-punto-n { font-family: var(--font-mono, monospace); font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-muted); }
+.campana-accion { padding: 1rem; background: var(--surface-100); box-shadow: inset 3px 0 0 var(--gold-300); }
+.campana-accion .campana-dia { background: var(--surface-200); }
