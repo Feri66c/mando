@@ -683,6 +683,8 @@ export type CostSource = {
   origin: "propio" | "referencia";
   eventType: string | null;
   country: string | null;
+  city: string | null;
+  folder: string | null;
   currency: string;
   budgetYear: number | null;
   adjustPct: number;
@@ -693,9 +695,10 @@ export type CostSource = {
 export async function getCostSources(orgId: string): Promise<CostSource[]> {
   const { data, error } = await (await requireClient())
     .from("cost_sources")
-    .select("id, title, file_name, origin, event_type, country, currency, budget_year, adjust_pct, item_count, created_at")
+    .select("id, title, file_name, origin, event_type, country, city, folder, currency, budget_year, adjust_pct, item_count, created_at")
     .eq("organization_id", orgId)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .limit(500);
   if (error) throw new Error(`No se pudo leer la biblioteca de costos: ${error.message}`);
   return (data ?? []).map((r) => ({
     id: r.id as string,
@@ -704,6 +707,8 @@ export async function getCostSources(orgId: string): Promise<CostSource[]> {
     origin: r.origin as "propio" | "referencia",
     eventType: (r.event_type as string | null) ?? null,
     country: (r.country as string | null) ?? null,
+    city: (r.city as string | null) ?? null,
+    folder: (r.folder as string | null) ?? null,
     currency: r.currency as string,
     budgetYear: (r.budget_year as number | null) ?? null,
     adjustPct: Number(r.adjust_pct),
@@ -737,4 +742,127 @@ export async function getCostStatsForEvent(orgId: string, eventType: string | nu
     if (typed.length >= 5) return { stats: typed, byType: true };
   }
   return { stats: await getCostStats(orgId, null), byType: false };
+}
+
+// ---- Carga masiva de costos (decisión 137). Nunca se lee la URL firmada del archivo. ----
+
+export type CostMarketRow = CostStat & { outliers: number };
+
+/** Tablero de cruces: partida con filtros de tipo de evento, ciudad y año (sin precios raros). */
+export async function getCostMarket(orgId: string, f: { eventType?: string | null; city?: string | null; year?: number | null }): Promise<CostMarketRow[]> {
+  const { data, error } = await (await requireClient()).rpc("cost_market", {
+    p_org: orgId,
+    p_event_type: f.eventType ?? null,
+    p_city: f.city ?? null,
+    p_year: f.year ?? null,
+  });
+  if (error) return [];
+  return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
+    conceptKey: r.concept_key as string,
+    concept: r.concept as string,
+    rubro: r.rubro as string,
+    unit: r.unit as string,
+    samples: Number(r.samples),
+    sources: Number(r.sources),
+    minUsd: Number(r.min_usd),
+    avgUsd: Number(r.avg_usd),
+    maxUsd: Number(r.max_usd),
+    lastYear: r.last_year == null ? null : Number(r.last_year),
+    outliers: Number(r.outliers ?? 0),
+  }));
+}
+
+export type CostBreakdownRow = { eventType: string; city: string; year: number | null; samples: number; minUsd: number; avgUsd: number; maxUsd: number };
+
+/** Una partida abierta por tipo de evento × ciudad × año. */
+export async function getCostBreakdown(orgId: string, conceptKey: string): Promise<CostBreakdownRow[]> {
+  const { data, error } = await (await requireClient()).rpc("cost_concept_breakdown", { p_org: orgId, p_key: conceptKey });
+  if (error) return [];
+  return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
+    eventType: r.event_type as string,
+    city: r.city as string,
+    year: r.budget_year == null ? null : Number(r.budget_year),
+    samples: Number(r.samples),
+    minUsd: Number(r.min_usd),
+    avgUsd: Number(r.avg_usd),
+    maxUsd: Number(r.max_usd),
+  }));
+}
+
+export type CostReviewFile = { id: string; name: string; folder: string | null; doubts: string[]; draft: unknown; createdAt: string };
+
+/** Bandeja de dudas: lo que la IA leyó pero necesita tu ojo. */
+export async function getCostReviewFiles(orgId: string): Promise<CostReviewFile[]> {
+  const { data, error } = await (await requireClient())
+    .from("cost_import_files")
+    .select("id, name, folder, doubts, draft, created_at")
+    .eq("organization_id", orgId)
+    .eq("status", "review")
+    .order("created_at", { ascending: true })
+    .limit(30);
+  if (error) return [];
+  return (data ?? []).map((r) => ({
+    id: r.id as string,
+    name: r.name as string,
+    folder: (r.folder as string | null) ?? null,
+    doubts: Array.isArray(r.doubts) ? (r.doubts as unknown[]).map(String) : [],
+    draft: r.draft ?? null,
+    createdAt: r.created_at as string,
+  }));
+}
+
+export async function countCostReviewFiles(orgId: string): Promise<number> {
+  const { count, error } = await (await requireClient())
+    .from("cost_import_files")
+    .select("id", { count: "exact", head: true })
+    .eq("organization_id", orgId)
+    .eq("status", "review");
+  return error ? 0 : (count ?? 0);
+}
+
+export type CostSuggestion = { id: string; fromKeys: string[]; toKey: string; toName: string; reason: string | null };
+
+export async function getCostSuggestions(orgId: string): Promise<CostSuggestion[]> {
+  const { data, error } = await (await requireClient())
+    .from("cost_suggestions")
+    .select("id, from_keys, to_key, to_name, reason")
+    .eq("organization_id", orgId)
+    .eq("status", "pending")
+    .order("created_at", { ascending: true })
+    .limit(50);
+  if (error) return [];
+  return (data ?? []).map((r) => ({
+    id: r.id as string,
+    fromKeys: (r.from_keys as string[]) ?? [],
+    toKey: r.to_key as string,
+    toName: r.to_name as string,
+    reason: (r.reason as string | null) ?? null,
+  }));
+}
+
+export type CostOutlier = { id: string; concept: string; conceptKey: string; unit: string; unitCostUsd: number; counts: boolean; sourceTitle: string };
+
+/** Precios raros: no entran al promedio salvo que digas «Sí cuenta». */
+export async function getCostOutliers(orgId: string): Promise<CostOutlier[]> {
+  const { data, error } = await (await requireClient())
+    .from("cost_items")
+    .select("id, concept, concept_key, unit, unit_cost_usd, outlier_override, cost_sources(title)")
+    .eq("organization_id", orgId)
+    .eq("outlier", true)
+    .order("concept_key")
+    .limit(100);
+  if (error) return [];
+  return (data ?? []).map((r) => {
+    const src = r.cost_sources as unknown as { title: string } | { title: string }[] | null;
+    const title = Array.isArray(src) ? src[0]?.title : src?.title;
+    return {
+      id: r.id as string,
+      concept: r.concept as string,
+      conceptKey: r.concept_key as string,
+      unit: r.unit as string,
+      unitCostUsd: Number(r.unit_cost_usd),
+      counts: Boolean(r.outlier_override),
+      sourceTitle: title ?? "",
+    };
+  });
 }

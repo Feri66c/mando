@@ -3,8 +3,30 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Eyebrow, PanelShell } from "@/components/panel/kit";
 import { Card, Empty, buttonGhost } from "@/components/operacion/ui";
-import { CostUploader, DeleteCostSource } from "@/components/panel/costos";
-import { getAdminOrgs, getCostSources, getCostStats, getCurrentUser, getMyLook, getMyOrgBrand } from "@/lib/data";
+import {
+  BulkUploader,
+  DeleteCostSource,
+  OutlierToggle,
+  QueueProgress,
+  ReviewItem,
+  SuggestMergesButton,
+  SuggestionActions,
+  type DraftItemDb,
+  type DraftSource,
+} from "@/components/panel/costos";
+import { costQueueProgress } from "@/app/actions/costos";
+import {
+  getAdminOrgs,
+  getCostBreakdown,
+  getCostMarket,
+  getCostOutliers,
+  getCostReviewFiles,
+  getCostSources,
+  getCostSuggestions,
+  getCurrentUser,
+  getMyLook,
+  getMyOrgBrand,
+} from "@/lib/data";
 import { usdRates } from "@/lib/fx";
 import { ORIGINS, statInCurrency } from "@mando/core/cost-library";
 import { BUDGET_CURRENCY, formatMoney } from "@mando/core/planning";
@@ -12,18 +34,36 @@ import { rubroName } from "@mando/core/breakdown";
 import { formatDate } from "@mando/core/time";
 
 export const metadata: Metadata = { title: "Biblioteca de costos" };
+// Con la página abierta, el navegador ayuda a leer la cola: cada lectura con IA puede tardar.
+export const maxDuration = 300;
+
+type Search = { tipo?: string; ciudad?: string; anio?: string; partida?: string };
+
+function href(base: Search, change: Partial<Search>): string {
+  const q = new URLSearchParams();
+  const next = { ...base, ...change };
+  for (const [k, v] of Object.entries(next)) if (v) q.set(k, v);
+  const s = q.toString();
+  return s ? `/panel/costos?${s}` : "/panel/costos";
+}
 
 /**
- * Biblioteca de costos (decisión 136): el know-how de costos de la productora. Solo el productor general
- * la ve; la base lo exige (cost_sources, cost_items y cost_library_stats revisan is_org_admin).
+ * Biblioteca de costos (decisiones 136 y 137): el know-how de costos de la productora. Solo el productor general
+ * la ve; la base lo exige (todas las tablas y funciones revisan is_org_admin).
  */
-export default async function CostLibraryPage({ searchParams }: { searchParams: Promise<{ tipo?: string }> }) {
+export default async function CostLibraryPage({ searchParams }: { searchParams: Promise<Search> }) {
   const user = await getCurrentUser();
   const orgs = await getAdminOrgs(user.id);
   if (orgs.length === 0) redirect("/eventos");
   const org = orgs[0];
-  const { tipo } = await searchParams;
-  const type = tipo?.trim() || null;
+  const sp = await searchParams;
+  const filters: Search = {
+    tipo: sp.tipo?.trim() || undefined,
+    ciudad: sp.ciudad?.trim() || undefined,
+    anio: /^\d{4}$/.test(sp.anio ?? "") ? sp.anio : undefined,
+    partida: /^[a-z0-9][a-z0-9-]{0,79}$/.test(sp.partida ?? "") ? sp.partida : undefined,
+  };
+
   let sources: Awaited<ReturnType<typeof getCostSources>> = [];
   let missing = false;
   try {
@@ -31,9 +71,25 @@ export default async function CostLibraryPage({ searchParams }: { searchParams: 
   } catch {
     missing = true;
   }
-  const [stats, fx, brand, look] = await Promise.all([getCostStats(org.id, type), usdRates(), getMyOrgBrand(user.id), getMyLook(user.id)]);
+  const [market, review, suggestions, outliers, progress, breakdown, fx, brand, look] = await Promise.all([
+    getCostMarket(org.id, { eventType: filters.tipo, city: filters.ciudad, year: filters.anio ? Number(filters.anio) : null }),
+    getCostReviewFiles(org.id),
+    getCostSuggestions(org.id),
+    getCostOutliers(org.id),
+    costQueueProgress(),
+    filters.partida ? getCostBreakdown(org.id, filters.partida) : Promise.resolve([]),
+    usdRates(),
+    getMyOrgBrand(user.id),
+    getMyLook(user.id),
+  ]);
   const rate = fx.rates[BUDGET_CURRENCY] ?? 1;
-  const types = [...new Set(sources.map((s) => s.eventType).filter((t): t is string => Boolean(t)))].sort();
+  const money = (usd: number) => formatMoney(Math.round(usd * rate));
+  const uniq = (xs: (string | number | null)[]) => [...new Set(xs.filter((x): x is string | number => x != null && x !== ""))];
+  const types = uniq(sources.map((s) => s.eventType)).map(String).sort();
+  const cities = uniq(sources.map((s) => s.city)).map(String).sort();
+  const years = uniq(sources.map((s) => s.budgetYear)).map(Number).sort((a, b) => b - a);
+  const concept = filters.partida ? market.find((m) => m.conceptKey === filters.partida) : null;
+  const nameOf = new Map(market.map((m) => [m.conceptKey, m.concept]));
 
   return (
     <PanelShell userName={user.fullName} brand={brand} face={look.faceUrl}>
@@ -43,9 +99,8 @@ export default async function CostLibraryPage({ searchParams }: { searchParams: 
       <Eyebrow className="mt-4">{org.name} · Privado</Eyebrow>
       <h1 className="mt-2 font-display text-3xl font-semibold leading-tight">Biblioteca de costos</h1>
       <p className="mt-2 max-w-2xl text-ink-muted">
-        Tu know-how de costos. Carga presupuestos pasados o de referencia: la IA los separa en partidas y MANDO calcula el mínimo, el promedio y el máximo de
-        mercado. Con eso, cada presupuesto nuevo te sugiere rangos y te avisa si estás por debajo. Solo tú lo ves: ni productores, ni el cliente, ni las
-        exportaciones.
+        Tu know-how de costos. Sube cientos de presupuestos a la vez (archivos, una carpeta o un ZIP): la IA los lee en segundo plano, une las partidas que
+        son la misma, aparta los precios raros y te pregunta solo lo que no tiene claro. Solo tú lo ves: ni productores, ni el cliente, ni las exportaciones.
       </p>
 
       {missing && (
@@ -56,28 +111,63 @@ export default async function CostLibraryPage({ searchParams }: { searchParams: 
 
       <h2 className="mb-3 mt-8 font-display text-lg font-semibold">Cargar presupuestos</h2>
       <Card>
-        <CostUploader />
+        <BulkUploader />
       </Card>
+      <div className="mt-3">
+        <QueueProgress initial={progress} />
+      </div>
 
-      <h2 className="mb-3 mt-10 font-display text-lg font-semibold">Costos de mercado</h2>
-      {types.length > 0 && (
-        <nav aria-label="Tipo de evento" className="mb-3 flex flex-wrap gap-2">
-          <Link href="/panel/costos" className={`${buttonGhost} ${type ? "" : "bg-surface-200"}`}>
-            Todos
-          </Link>
-          {types.map((t) => (
-            <Link key={t} href={`/panel/costos?tipo=${encodeURIComponent(t)}`} className={`${buttonGhost} ${type === t ? "bg-surface-200" : ""}`}>
-              {t}
-            </Link>
-          ))}
-        </nav>
+      {review.length > 0 && (
+        <>
+          <h2 className="mb-1 mt-10 font-display text-lg font-semibold">Dudas · {review.length}</h2>
+          <p className="mb-3 text-sm text-ink-muted">La IA leyó estos archivos pero quiere tu ojo antes de sumarlos. Revisa, corrige y guarda, o descarta.</p>
+          <div className="grid gap-3">
+            {review.map((f) => (
+              <ReviewItem
+                key={f.id}
+                fileId={f.id}
+                name={f.name}
+                folder={f.folder}
+                doubts={f.doubts}
+                draft={f.draft as { source: DraftSource | null; items: DraftItemDb[] } | null}
+              />
+            ))}
+          </div>
+        </>
       )}
-      {stats.length === 0 ? (
-        <Empty>Todavía no hay partidas. Carga tu primer presupuesto arriba.</Empty>
+
+      <h2 className="mb-3 mt-10 font-display text-lg font-semibold">Tablero de cruces</h2>
+      <div className="mb-3 grid gap-2">
+        {[
+          { label: "Tipo", key: "tipo" as const, values: types.map((t) => ({ v: t, l: t })) },
+          { label: "Ciudad", key: "ciudad" as const, values: cities.map((c) => ({ v: c, l: c })) },
+          { label: "Año", key: "anio" as const, values: years.map((y) => ({ v: String(y), l: String(y) })) },
+        ]
+          .filter((g) => g.values.length > 0)
+          .map((g) => (
+            <nav key={g.key} aria-label={g.label} className="flex flex-wrap items-center gap-2">
+              <span className="w-14 font-mono text-xs uppercase tracking-wider text-ink-muted">{g.label}</span>
+              <Link href={href(filters, { [g.key]: undefined, partida: undefined })} className={`${buttonGhost} ${filters[g.key] ? "" : "bg-surface-200"}`}>
+                Todos
+              </Link>
+              {g.values.map((x) => (
+                <Link
+                  key={x.v}
+                  href={href(filters, { [g.key]: x.v, partida: undefined })}
+                  className={`${buttonGhost} ${filters[g.key] === x.v ? "bg-surface-200" : ""}`}
+                >
+                  {x.l}
+                </Link>
+              ))}
+            </nav>
+          ))}
+      </div>
+      {market.length === 0 ? (
+        <Empty>{filters.tipo || filters.ciudad || filters.anio ? "No hay partidas con esos filtros." : "Todavía no hay partidas. Carga tus presupuestos arriba."}</Empty>
       ) : (
         <Card>
           <div className="overflow-x-auto">
-            <table aria-label="Costos de mercado" className="w-full min-w-[640px] text-sm">
+            <table aria-label="Costos de mercado" className="w-full min-w-[680px] text-sm">
               <thead>
                 <tr className="text-left font-mono text-xs uppercase tracking-wider text-ink-muted">
                   <th className="py-2 pr-2">Partida</th>
@@ -89,19 +179,22 @@ export default async function CostLibraryPage({ searchParams }: { searchParams: 
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {stats.map((s) => {
+                {market.map((s) => {
                   const m = statInCurrency(s, rate);
                   return (
-                    <tr key={s.conceptKey}>
+                    <tr key={s.conceptKey} className={filters.partida === s.conceptKey ? "bg-surface-200" : ""}>
                       <td className="py-1.5 pr-2">
-                        {s.concept} <span className="text-xs text-ink-muted">por {s.unit}</span>
+                        <Link href={href(filters, { partida: filters.partida === s.conceptKey ? undefined : s.conceptKey })} className="underline decoration-dotted">
+                          {s.concept}
+                        </Link>{" "}
+                        <span className="text-xs text-ink-muted">por {s.unit}</span>
                       </td>
                       <td className="py-1.5 pr-2 text-ink-muted">{rubroName(s.rubro)}</td>
                       <td className="py-1.5 pr-2 text-right font-mono">{formatMoney(m.min)}</td>
                       <td className="py-1.5 pr-2 text-right font-mono font-semibold">{formatMoney(m.avg)}</td>
                       <td className="py-1.5 pr-2 text-right font-mono">{formatMoney(m.max)}</td>
                       <td className="py-1.5 text-right font-mono text-ink-muted">
-                        {s.samples} · {s.sources} ppto.
+                        {s.samples} · {s.sources} ppto.{s.outliers > 0 ? ` · ${s.outliers} raro${s.outliers === 1 ? "" : "s"}` : ""}
                       </td>
                     </tr>
                   );
@@ -110,12 +203,104 @@ export default async function CostLibraryPage({ searchParams }: { searchParams: 
             </table>
           </div>
           <p className="mt-2 text-xs text-ink-muted">
-            Precio de una unidad por día, sin impuestos, ya ajustado a tu mercado. En soles con el tipo de cambio de {fx.source}.
+            Precio de una unidad por día, sin impuestos, ya ajustado a tu mercado y sin precios raros. En soles con el tipo de cambio de {fx.source}. Toca una
+            partida para verla por tipo de evento, ciudad y año.
           </p>
         </Card>
       )}
 
-      <h2 className="mb-3 mt-10 font-display text-lg font-semibold">Presupuestos cargados</h2>
+      {filters.partida && (
+        <div className="mt-4">
+          <Card>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="font-semibold">{concept?.concept ?? filters.partida} · por tipo, ciudad y año</h3>
+              <Link href={href(filters, { partida: undefined })} className="text-sm text-ink-muted underline">
+                Cerrar
+              </Link>
+            </div>
+            {breakdown.length === 0 ? (
+              <p className="mt-2 text-sm text-ink-muted">Sin datos para esta partida.</p>
+            ) : (
+              <div className="mt-2 overflow-x-auto">
+                <table aria-label="Cruces de la partida" className="w-full min-w-[560px] text-sm">
+                  <thead>
+                    <tr className="text-left font-mono text-xs uppercase tracking-wider text-ink-muted">
+                      <th className="py-2 pr-2">Tipo de evento</th>
+                      <th className="py-2 pr-2">Ciudad</th>
+                      <th className="py-2 pr-2">Año</th>
+                      <th className="py-2 pr-2 text-right">Mínimo</th>
+                      <th className="py-2 pr-2 text-right">Promedio</th>
+                      <th className="py-2 pr-2 text-right">Máximo</th>
+                      <th className="py-2 text-right">Datos</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {breakdown.map((b, i) => (
+                      <tr key={i}>
+                        <td className="py-1.5 pr-2">{b.eventType}</td>
+                        <td className="py-1.5 pr-2">{b.city}</td>
+                        <td className="py-1.5 pr-2 font-mono">{b.year ?? "—"}</td>
+                        <td className="py-1.5 pr-2 text-right font-mono">{money(b.minUsd)}</td>
+                        <td className="py-1.5 pr-2 text-right font-mono font-semibold">{money(b.avgUsd)}</td>
+                        <td className="py-1.5 pr-2 text-right font-mono">{money(b.maxUsd)}</td>
+                        <td className="py-1.5 text-right font-mono text-ink-muted">{b.samples}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
+        </div>
+      )}
+
+      <h2 className="mb-1 mt-10 font-display text-lg font-semibold">Unificar partidas</h2>
+      <p className="mb-3 text-sm text-ink-muted">
+        Cada presupuesto llama distinto a lo mismo («sonido», «audio», «equipo de sonido»). La IA propone unirlas; tú decides.
+      </p>
+      <Card>
+        <SuggestMergesButton />
+        {suggestions.length > 0 && (
+          <ul className="mt-4 grid gap-3">
+            {suggestions.map((sg) => (
+              <li key={sg.id} className="border-t border-line pt-3">
+                <p className="text-sm">
+                  {sg.fromKeys.map((k) => nameOf.get(k) ?? k).join(" + ")} → <span className="font-semibold">{sg.toName}</span>
+                </p>
+                {sg.reason && <p className="text-xs text-ink-muted">{sg.reason}</p>}
+                <div className="mt-2">
+                  <SuggestionActions id={sg.id} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      {outliers.length > 0 && (
+        <>
+          <h2 className="mb-1 mt-10 font-display text-lg font-semibold">Precios raros · {outliers.length}</h2>
+          <p className="mb-3 text-sm text-ink-muted">
+            Más del triple o menos de un tercio de lo normal para esa partida. No entran al promedio, salvo que digas que sí cuentan.
+          </p>
+          <Card>
+            <ul className="divide-y divide-line">
+              {outliers.map((o) => (
+                <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <div className="text-sm">
+                    <span className="font-semibold">{o.concept}</span> <span className="text-ink-muted">por {o.unit}</span>
+                    <span className="ml-2 font-mono">{money(o.unitCostUsd)}</span>
+                    {o.sourceTitle && <p className="text-xs text-ink-muted">{o.sourceTitle}</p>}
+                  </div>
+                  <OutlierToggle itemId={o.id} counts={o.counts} />
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </>
+      )}
+
+      <h2 className="mb-3 mt-10 font-display text-lg font-semibold">Presupuestos cargados · {sources.length}</h2>
       {sources.length === 0 ? (
         <Empty>Ninguno todavía.</Empty>
       ) : (
@@ -127,12 +312,13 @@ export default async function CostLibraryPage({ searchParams }: { searchParams: 
                   <div>
                     <p className="font-semibold">{s.title}</p>
                     <p className="text-sm text-ink-muted">
-                      {[s.eventType, s.country, s.budgetYear, s.currency, `${s.itemCount} partidas`, s.adjustPct !== 100 ? `ajuste ${s.adjustPct} %` : null]
+                      {[s.eventType, s.city, s.country, s.budgetYear, s.currency, `${s.itemCount} partidas`, s.adjustPct !== 100 ? `ajuste ${s.adjustPct} %` : null]
                         .filter(Boolean)
                         .join(" · ")}
                     </p>
                     <p className="text-xs text-ink-muted">
                       {ORIGINS[s.origin]} · cargado el {formatDate(s.createdAt, "America/Lima")}
+                      {s.folder ? ` · ${s.folder}` : ""}
                       {s.fileName ? ` · ${s.fileName}` : ""}
                     </p>
                   </div>
