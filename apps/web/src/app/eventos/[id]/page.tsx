@@ -303,7 +303,7 @@ export default async function TodayPage({ params }: { params: Promise<{ id: stri
 
       {brief && (brief.synopsis || brief.summary) && (
         <section aria-label="Brief" className="mt-6">
-          <SectionTitle href={`/bienvenida/${id}`} linkLabel="Ver el brief">
+          <SectionTitle href={`${base}/brief`} linkLabel="Ver el brief">
             Puntos del brief
           </SectionTitle>
           <div className="brief-puntos">

@@ -152,7 +152,7 @@ export default async function EventTeamPage({
         </section>
       )}
 
-      <section className="mt-10">
+      <section id="brief" className="mt-10 scroll-mt-20">
         <h2 className="mb-1 font-display text-lg font-semibold">Brief del evento</h2>
         <p className="mb-3 text-sm text-ink-muted">
           Es lo primero que lee cada persona del equipo después de aceptar su cargo. Sin confirmar que está enterada, no toma el mando.

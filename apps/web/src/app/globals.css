@@ -1612,3 +1612,7 @@ html[data-modo="sobrio"] body.tema-operacion::before { background: #121620; }
   .zona-bloque { background: #fff; }
   .zona-ficha * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Brief completo para el equipo: las listas con su viñeta. */
+.brief-completo ul { padding-left: 1.2rem; list-style: disc; }
+.brief-completo h3:first-child { margin-top: 0; }

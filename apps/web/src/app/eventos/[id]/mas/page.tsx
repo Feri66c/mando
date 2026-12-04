@@ -35,6 +35,7 @@ export default async function MorePage({ params }: { params: Promise<{ id: strin
       : []),
     ...(isTeam
       ? [
+          { href: `${base}/brief`, label: "Brief", hint: "El brief completo, sus referencias y tus dudas. El backend lo edita desde aquí." },
           { href: `${base}/tiempos`, label: "Tiempos", hint: "Estima cuánto toma cada actividad. MANDO avisa lo que no cuadra y recomienda márgenes." },
           { href: `${base}/expediente`, label: "Expediente", hint: "Documentos por subir: seguros, permisos, contratos, facturas. Con plazo y aviso." },
           { href: `${base}/locacion`, label: "Locación", hint: "Punto de encuentro, mapa, transporte y antecedentes del lugar." },
@@ -50,6 +51,7 @@ export default async function MorePage({ params }: { params: Promise<{ id: strin
   const full = isTeam && seesAll(event.role, event.visibility);
   const submando = [
     { href: `${base}/mando`, label: "Mi mando", hint: "A quién reportas, tu gente y los cambios registrados." },
+    { href: `${base}/brief`, label: "Brief", hint: "El brief completo del evento y sus referencias." },
     { href: `${base}/locacion`, label: "Locación", hint: "Punto de encuentro, mapa, transporte y antecedentes del lugar." },
     { href: `${base}/tecnico`, label: "Lista técnica", hint: "Los equipos y documentos técnicos del evento." },
     { href: `${base}/expediente`, label: "Mis documentos", hint: "Los documentos que te toca subir." },
