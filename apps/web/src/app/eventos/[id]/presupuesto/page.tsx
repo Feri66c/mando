@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BudgetDecision, BudgetForm, BudgetLineForm, RemoveBudgetLine } from "@/components/operacion/planificacion";
 import { BudgetExtraDecision, BudgetExtrasRequest, BudgetExtrasToggle } from "@/components/operacion/ajustes";
-import { Card, Empty, PageTitle, SectionTitle } from "@/components/operacion/ui";
+import { Card, Empty, PageTitle, SectionTitle, buttonSecondary } from "@/components/operacion/ui";
 import { COST_REFERENCES, budgetLinesTotal, budgetWarnings, formatMoney } from "@mando/core/planning";
 import { BUDGET_EXTRA_LABEL } from "@mando/core/data";
 import { formatDate, formatTime } from "@mando/core/time";
 import { ApplyBreakdownButton } from "@/components/operacion/desglose";
-import { getBudget, getCustomBudgetParts, getEventContext, getLatestBreakdown } from "@/lib/data";
+import { getBudget, getEventContext, getLatestBreakdown, getPrintSettings } from "@/lib/data";
+import { budgetPartsWithPrint, canPrintBudget } from "@mando/core/custom-event";
+import { PrintButton } from "@/components/panel/imprimir";
 
 export const metadata: Metadata = { title: "Presupuesto" };
 
@@ -30,11 +32,14 @@ export default async function BudgetPage({ params }: { params: Promise<{ id: str
   const isBackend = event.role === "backend";
   if (!isClient && !(event.level !== null && event.level <= 2)) notFound();
   const closed = event.status === "closed";
-  const [budget, customParts, breakdown] = await Promise.all([
+  const [budget, print, breakdown] = await Promise.all([
     getBudget(id),
-    isClient ? Promise.resolve([]) : getCustomBudgetParts(id),
+    getPrintSettings(id).catch(() => ({ template: null, modules: [] as string[], printable: [] as string[] })),
     isBackend ? getLatestBreakdown(id) : Promise.resolve(null),
   ]);
+  // Decisión 128: fuera del backend, el presupuesto se imprime solo si «Presupuesto desglosado» está en «Imprime».
+  const mayPrint = canPrintBudget(print.template, event.role);
+  const customParts = isClient ? [] : budgetPartsWithPrint(print.template, event.role);
   const lines = budget?.lines ?? [];
   const warnings = budgetWarnings(lines);
   const linesTotal = budgetLinesTotal(lines);
@@ -42,7 +47,16 @@ export default async function BudgetPage({ params }: { params: Promise<{ id: str
 
   return (
     <>
+      {!mayPrint && (
+        <p className="hidden print:block">Este presupuesto es privado: solo el productor general lo imprime o exporta.</p>
+      )}
+      <div className={mayPrint ? undefined : "no-imprimir-otros"}>
       <PageTitle>Presupuesto</PageTitle>
+      {budget && mayPrint && (
+        <div className="mb-2 flex justify-end">
+          <PrintButton label="Imprimir el presupuesto" className={buttonSecondary} />
+        </div>
+      )}
       <p className="mb-3 mt-1 text-sm text-ink-muted">
         {isClient ? "El monto de tu evento. Apruébalo o pide un cambio." : isBackend ? "Carga el monto, decide si la productora ve el desglose y espera la aprobación del cliente." : "El monto con el que trabajas en este evento."}
       </p>
@@ -71,8 +85,11 @@ export default async function BudgetPage({ params }: { params: Promise<{ id: str
           <p className="font-mono text-sm font-bold uppercase tracking-[0.14em] text-gold-300">Partidas que pide tu armado</p>
           <ul className="mt-2 flex flex-wrap gap-2">
             {customParts.map((p) => (
-              <li key={p} className="bg-surface-100 px-3 py-1.5 text-base shadow-[inset_0_0_0_1px_var(--surface-200)]">
-                {p}
+              <li
+                key={p.part}
+                className={`bg-surface-100 px-3 py-1.5 text-base shadow-[inset_0_0_0_1px_var(--surface-200)]${p.printable ? "" : " no-imprimir-otros"}`}
+              >
+                {p.part}
               </li>
             ))}
           </ul>
@@ -190,6 +207,7 @@ export default async function BudgetPage({ params }: { params: Promise<{ id: str
           )}
         </>
       )}
+      </div>
     </>
   );
 }

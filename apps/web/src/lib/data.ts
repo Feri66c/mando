@@ -56,6 +56,7 @@ import {
   type RouteItem,
 } from "@mando/core/data";
 import { parseTemplate } from "@mando/core/event-types";
+import { printSettings } from "@mando/core/custom-event";
 import { MERIT_CONFIG, scoreEvent } from "@mando/core/merits";
 
 // Capa de acceso a datos de la web: las consultas viven en @mando/core/data (las comparte la app móvil);
@@ -174,6 +175,12 @@ export async function getEventTemplate(eventId: string) {
   return { template: parseTemplate(template), createdByName };
 }
 
+/** Decisión 128: los componentes del evento y cuáles se pueden imprimir fuera del backend. */
+export async function getPrintSettings(eventId: string) {
+  const { template } = await fetchEventTemplate(await requireClient(), eventId);
+  return { template, ...printSettings(template) };
+}
+
 export type SavedCustomType = { id: string; name: string; modules: string[] };
 
 /** Tipos personalizados guardados por la organización (decisión 84). Si la base aún no los tiene, lista vacía. */
@@ -186,13 +193,6 @@ export async function getCustomTypes(organizationId: string): Promise<SavedCusto
     .order("name");
   if (error || !data) return [];
   return data.map((r) => ({ id: String(r.id), name: String(r.name), modules: (r.modules as string[]) ?? [] }));
-}
-
-/** Partidas de presupuesto que sugiere el armado de un evento personalizado (decisión 83). */
-export async function getCustomBudgetParts(eventId: string): Promise<string[]> {
-  const { template } = await fetchEventTemplate(await requireClient(), eventId);
-  const parts = template?.partidas;
-  return Array.isArray(parts) ? parts.map(String).filter(Boolean) : [];
 }
 
 // ---- Méritos, cierre y citados ----

@@ -1466,3 +1466,29 @@ html[data-modo="sobrio"] body.tema-operacion::before { background: #121620; }
   .hoja * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .hoja-seccion h2 { break-after: avoid; }
 }
+
+/* ---- Qué se imprime (decisión 128): el botón a la derecha de cada componente ---- */
+.componente-caja { position: relative; }
+.componente-caja > .componente { padding-right: 6.5rem; }
+.imprimir-switch {
+  position: absolute; top: 0.75rem; right: 0.75rem; display: inline-flex; flex-direction: column; align-items: center; gap: 0.15rem;
+  min-width: 4.9rem; min-height: 3.4rem; padding: 0.35rem 0.5rem; color: var(--ink-muted); background: transparent;
+  box-shadow: inset 0 0 0 1px var(--surface-200); transition: color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease, translate 0.08s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.imprimir-switch:active:not(:disabled) { translate: 0 2px; }
+.imprimir-switch:focus-visible { outline: 2px solid var(--gold-300); outline-offset: 2px; }
+.imprimir-switch:disabled { opacity: 0.45; cursor: not-allowed; }
+.imprimir-switch[data-on] {
+  color: var(--ink); background: color-mix(in srgb, var(--ice-300) 14%, transparent);
+  box-shadow: inset 0 0 0 2px var(--ice-300), 0 0 14px color-mix(in srgb, var(--ice-300) 25%, transparent);
+}
+.imprimir-switch-texto { font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.imprimir-nota { font-size: 0.875rem; color: var(--ink-muted); padding: 0.75rem 0.9rem; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ice-300) 35%, transparent); }
+.imprimir-nota strong { color: var(--ink); }
+.imprimir-lista { display: grid; gap: 0.5rem; }
+.imprimir-fila { position: relative; display: flex; align-items: center; gap: 0.75rem; min-height: 4rem; padding: 0.6rem 6.5rem 0.6rem 0.9rem; background: var(--surface-100); box-shadow: inset 0 0 0 1px var(--surface-200); }
+.imprimir-fila .imprimir-switch { top: 50%; translate: 0 -50%; }
+.imprimir-fila .imprimir-switch:active:not(:disabled) { translate: 0 calc(-50% + 2px); }
+.panel-suave :is(.imprimir-switch, .imprimir-nota, .imprimir-fila) { border-radius: 0.9rem; }
+@media print { .no-imprimir-otros { display: none !important; } }

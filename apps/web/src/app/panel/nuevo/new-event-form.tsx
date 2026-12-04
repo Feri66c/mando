@@ -65,6 +65,15 @@ export function NewEventForm({
   const router = useRouter();
   const keyIso = date && time ? zonedDateTimeToIso(date, time, zone) : null;
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  /** Decisión 128: los componentes que otros pueden imprimir. Todo nace «Privado». */
+  const [printable, setPrintable] = useState<Set<string>>(() => new Set());
+  const togglePrint = (key: string) =>
+    setPrintable((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
   const custom = kind === CUSTOM_KIND;
   const modules = useMemo(() => pickModules([...selected]), [selected]);
   const customTemplate = useMemo(
@@ -242,6 +251,8 @@ export function NewEventForm({
             brief={brief}
             onBrief={setBrief}
             savedTypes={savedTypes}
+            printable={printable}
+            onPrint={togglePrint}
           />
         )}
       </fieldset>

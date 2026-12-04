@@ -73,7 +73,7 @@ export async function createEvent(_prev: PanelState, formData: FormData): Promis
     const keys = formData.getAll("componente").map(String);
     const problem = checkCustom(typeName, keys);
     if (problem) return { ok: false, error: problem };
-    full = composeCustomTemplate(typeName, keys);
+    full = composeCustomTemplate(typeName, keys, formData.getAll("imprimible").map(String));
     if (formData.get("guardar_tipo") === "1") saveAs = { name: typeName, modules: full.modulos };
   } else {
     const found = getTemplate(kind);

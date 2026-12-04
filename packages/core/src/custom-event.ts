@@ -98,7 +98,7 @@ export function areaLoad(modules: readonly CustomModule[]): { area: CustomArea; 
  * Arma la plantilla del evento personalizado, lista para crear el evento:
  * la base (piezas, cargos y documentos de todo evento) más lo que trae cada componente marcado.
  */
-export function composeCustomTemplate(name: string, keys: readonly string[]) {
+export function composeCustomTemplate(name: string, keys: readonly string[], printable: readonly string[] = []) {
   const modules = pickModules(keys);
   const tier = customTier(modules);
   const base: EventTemplate = {
@@ -120,6 +120,8 @@ export function composeCustomTemplate(name: string, keys: readonly string[]) {
   return {
     ...withBase,
     modulos: modules.map((m) => m.clave),
+    /** Decisión 128: los componentes que otros pueden imprimir o exportar. El resto, solo el backend. */
+    imprimibles: pickPrintable(modules.map((m) => m.clave), printable),
     partidas: uniqueBy(modules.flatMap((m) => m.partidas), (t) => t),
     documentos: uniqueBy([...withBase.documentos, ...modules.flatMap((m) => m.documentos)], (d) => d.clave),
     tecnica: uniqueBy([...withBase.tecnica, ...modules.flatMap((m) => m.tecnica)], (t) => t.titulo),
@@ -167,6 +169,59 @@ export function suggestModules(brief: string): { clave: string; palabra: string 
       return new RegExp(`(^|[^a-z0-9])${f.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`).test(text);
     });
     if (hit) out.push({ clave: m.clave, palabra: hit });
+  }
+  return out;
+}
+
+// ---- Qué se imprime (decisión 128) ----
+// Cada componente lleva un botón «Imprimir» que el backend decide antes de dar el mando. Apagado (así nace),
+// solo el backend imprime o exporta lo de ese componente. Encendido, quien lo vea tiene el botón de imprimir.
+
+/** El componente que guarda los montos: sin él encendido, nadie fuera del backend imprime el presupuesto. */
+export const BUDGET_MODULE = "presupuesto-desglosado";
+
+/** Solo los componentes marcados que además están en el evento, sin repetir y en el orden del catálogo. */
+export function pickPrintable(modules: readonly string[], printable: readonly string[]): string[] {
+  const inEvent = new Set(modules);
+  const wanted = new Set(printable.filter((k) => inEvent.has(k)));
+  return MODULES.filter((m) => wanted.has(m.clave)).map((m) => m.clave);
+}
+
+function stringList(value: unknown): string[] {
+  return Array.isArray(value) ? value.map(String).filter(Boolean) : [];
+}
+
+/** Lo que dice la plantilla guardada del evento: sus componentes y cuáles se pueden imprimir. */
+export function printSettings(template: unknown): { modules: string[]; printable: string[] } {
+  const t = (template && typeof template === "object" ? template : {}) as Record<string, unknown>;
+  const modules = stringList(t.modulos);
+  return { modules, printable: pickPrintable(modules, stringList(t.imprimibles)) };
+}
+
+/** ¿Esta persona puede imprimir o exportar lo de este componente? El backend siempre. */
+export function canPrintModule(template: unknown, role: string | null | undefined, key: string): boolean {
+  if (role === "backend") return true;
+  return printSettings(template).printable.includes(key);
+}
+
+/** El presupuesto (montos y partidas) solo se imprime fuera del backend si «Presupuesto desglosado» está encendido. */
+export function canPrintBudget(template: unknown, role: string | null | undefined): boolean {
+  return canPrintModule(template, role, BUDGET_MODULE);
+}
+
+/** Cada partida del armado con el componente que la pide y si esta persona la puede imprimir. */
+export function budgetPartsWithPrint(template: unknown, role: string | null | undefined): { part: string; printable: boolean }[] {
+  const { modules } = printSettings(template);
+  const seen = new Set<string>();
+  const out: { part: string; printable: boolean }[] = [];
+  for (const m of pickModules(modules)) {
+    const ok = canPrintModule(template, role, m.clave);
+    for (const part of m.partidas) {
+      const k = part.toLowerCase();
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push({ part, printable: ok });
+    }
   }
   return out;
 }

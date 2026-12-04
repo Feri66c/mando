@@ -122,3 +122,21 @@ export async function locatePlace(text: string): Promise<LocateResult> {
     return { ok: false, error: "El buscador de mapas no respondió. Pega el enlace de Google Maps del lugar o usa «Estoy aquí»." };
   }
 }
+
+/** Decisión 128: qué componentes se pueden imprimir o exportar fuera del backend. Queda en la bitácora. */
+export async function saveEventPrintables(eventId: string, keys: string[]): Promise<SheetState> {
+  const clean = Array.from(new Set((Array.isArray(keys) ? keys : []).map(String).filter((k) => /^[a-z0-9-]{1,60}$/.test(k)))).slice(0, 80);
+  try {
+    const supabase = await createClient();
+    if (!supabase) throw new Error("La app aún no está conectada a Supabase.");
+    const { error } = await supabase.rpc("set_event_printables", { p_event: eventId, p_keys: clean });
+    if (error) throw error;
+  } catch (e) {
+    const message = e instanceof Error ? e.message : String((e as { message?: string })?.message ?? e);
+    if (/set_event_printables|schema cache|function .* does not exist/i.test(message))
+      return { ok: false, error: "Falta instalar la pieza 36 en la base de datos (qué se imprime). Te la dejé lista en Supabase: solo pulsa Run." };
+    return { ok: false, error: friendly(e) };
+  }
+  refresh();
+  return { ok: true, error: null, message: "Listo. Quedó en la bitácora." };
+}
