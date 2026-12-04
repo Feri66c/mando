@@ -19,8 +19,8 @@ import { ClientTimeField, MapPicker, ServiceCodeBox, SocialFields } from "@/comp
 import { ReferencePicker, uploadReferences, type PendingRef } from "@/components/panel/referencias";
 import { CustomBuilder, CustomSummary } from "./custom-builder";
 import { briefReadyToLaunch } from "@mando/core/brief-approval";
-import { nextDate, type CampaignDateInput } from "@mando/core/campaign";
-import { CampaignDates } from "./campaign-dates";
+import { nextAction, type CampaignActionInput } from "@mando/core/campaign";
+import { CampaignActions } from "./campaign-actions";
 import type { SavedCustomType } from "@/lib/data";
 
 const initial: PanelState = { ok: false, error: null };
@@ -61,7 +61,7 @@ export function NewEventForm({
   const [time, setTime] = useState("10:00");
   // Decisión 131: un evento único o una campaña con varias fechas bajo la misma marca.
   const [mode, setMode] = useState<"unico" | "campana">("unico");
-  const [dates, setDates] = useState<CampaignDateInput[]>(() => [nextDate(undefined)]);
+  const [actions, setActions] = useState<CampaignActionInput[]>(() => [nextAction()]);
   const campaign = mode === "campana";
   const [address, setAddress] = useState("");
   const [point, setPoint] = useState<GeoPoint | null>(null);
@@ -294,7 +294,7 @@ export function NewEventForm({
             {(
               [
                 ["unico", "Evento único", "Un día y una hora clave. Varias acciones el mismo día van en su minuto a minuto."],
-                ["campana", "Campaña con varias fechas", "Feria de varios días, semanas o un mes de acciones bajo una misma marca."],
+                ["campana", "Campaña con varias acciones", "Acciones con su rango de fechas y día central, en una o varias ciudades, bajo una misma marca."],
               ] as const
             ).map(([key, title, hint]) => (
               <button
@@ -329,7 +329,7 @@ export function NewEventForm({
           />
           <p className="text-xs text-ink-muted">
             {campaign
-              ? "Cada fecha se llamará «Campaña · nombre de la fecha». Todas comparten tipo, brief y cliente."
+              ? "El nombre global (la marca o campaña del año). Cada acción y cada punto llevan su propio nombre y comparten tipo, brief y cliente."
               : `Un solo nombre: así lo verá todo el equipo${custom ? " y así quedará en «Tus eventos guardados»" : ""}.`}
           </p>
         </div>
@@ -348,7 +348,7 @@ export function NewEventForm({
           </div>
           <div className="space-y-1.5">
             <label htmlFor="lugar" className={label}>
-              Lugar
+              {campaign ? "Lugar (si un punto no lo dice)" : "Lugar"}
             </label>
             <input
               id="lugar"
@@ -362,11 +362,11 @@ export function NewEventForm({
         <MapPicker address={address} onAddress={setAddress} point={point} onPoint={setPoint} named disabled={busy} />
         <fieldset>
           <legend className={label}>
-            {campaign ? `Fechas de la campaña · hora clave: ${template.hora_clave.toLowerCase()}` : `Hora clave: ${template.hora_clave.toLowerCase()}`}
+            {campaign ? "Acciones de la campaña" : `Hora clave: ${template.hora_clave.toLowerCase()}`}
           </legend>
           {campaign ? (
             <div className="mt-1.5">
-              <CampaignDates dates={dates} onChange={setDates} disabled={busy} />
+              <CampaignActions actions={actions} onChange={setActions} disabled={busy} keyLabel={template.hora_clave.toLowerCase()} />
             </div>
           ) : (
           <div className="mt-1.5 grid grid-cols-2 gap-4">
