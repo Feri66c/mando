@@ -5,7 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { revokeInvitation } from "@/app/actions/panel";
 import { Eyebrow, LevelBadge, PanelShell, PieceChain, TierMeter } from "@/components/panel/kit";
 import { Card, Empty, buttonGhost, buttonSecondary } from "@/components/operacion/ui";
-import { getAreas, getBrief, getBriefDocuments, getBriefDoubts, getCurrentUser, getEventSheet, getMyLook, getMyOrgBrand, getEventTemplate, getFaces, getMyEvent, getPendingInvitations, getTeam } from "@/lib/data";
+import { getAreas, getBrief, getBriefDocuments, getBriefDoubts, getCurrentUser, getEventSheet, getMyLook, getMyOrgBrand, getEventTemplate, getFaces, getMyEvent, getPendingInvitations, getPrintSettings, getTeam } from "@/lib/data";
 import { Cara } from "@/components/perfil/cara";
 import { PhotoUpload } from "@/components/perfil/editar";
 import { SUGGESTED_AREAS } from "@mando/core/command";
@@ -13,6 +13,7 @@ import { DEFAULT_CARGOS, LEVEL_LABEL, TIERS, invitationMessage, type TierKey } f
 import { formatDate, formatTime } from "@mando/core/time";
 import { BriefForm, DoubtAnswer } from "./brief-panel";
 import { SheetForm } from "./ficha-panel";
+import { PrintablesForm } from "./imprimir-panel";
 import { clientTime } from "@mando/core/event-sheet";
 import { CopyButton, InviteForm, SendInviteButton } from "./invite-form";
 import { canSendMail } from "@/lib/mail";
@@ -39,7 +40,7 @@ export default async function EventTeamPage({
   if (!event) notFound();
   if (event.role !== "backend") redirect(`/eventos/${id}`); // solo el productor general arma el equipo
 
-  const [areas, { template }, team, invitations, brief, doubts, briefDocuments, headerList, sheet] = await Promise.all([
+  const [areas, { template }, team, invitations, brief, doubts, briefDocuments, headerList, sheet, print] = await Promise.all([
     getAreas(id).catch(() => []),
     getEventTemplate(id),
     getTeam(id),
@@ -49,6 +50,7 @@ export default async function EventTeamPage({
     getBriefDocuments(id).catch(() => []),
     headers(),
     getEventSheet(id),
+    getPrintSettings(id).catch(() => ({ modules: [] as string[], printable: [] as string[] })),
   ]);
   const forClient = event.startsAt && sheet.clientTimezone ? clientTime(event.startsAt, event.timezone, sheet.clientTimezone) : null;
   const faces = await getFaces(team.map((m) => m.profileId));
@@ -127,6 +129,19 @@ export default async function EventTeamPage({
           <SheetForm eventId={id} sheet={sheet} keyIso={event.startsAt} eventZone={event.timezone} />
         </Card>
       </section>
+
+      {print.modules.length > 0 && (
+        <section className="mt-10">
+          <h2 className="mb-1 font-display text-lg font-semibold">Qué se imprime</h2>
+          <p className="mb-3 text-sm text-ink-muted">
+            Tú decides antes de dar el mando quién se lleva qué. «Privado»: solo tú lo imprimes o exportas. «Imprime»: quien lo vea en su
+            pantalla tiene el botón de imprimir. Sin «Presupuesto desglosado» en «Imprime», nadie más imprime los montos.
+          </p>
+          <Card>
+            <PrintablesForm key={print.printable.join(",")} eventId={id} modules={print.modules} printable={print.printable} />
+          </Card>
+        </section>
+      )}
 
       <section className="mt-10">
         <h2 className="mb-1 font-display text-lg font-semibold">Brief del evento</h2>

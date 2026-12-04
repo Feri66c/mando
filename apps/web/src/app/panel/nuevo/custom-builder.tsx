@@ -8,6 +8,7 @@ import { BriefReview } from "./brief-review";
 import type { SavedCustomType } from "@/lib/data";
 import { playTap } from "@/components/operacion/pieza";
 import { inputClass } from "@/components/operacion/ui";
+import { PrintSwitch } from "@/components/panel/imprimir";
 import {
   CUSTOM_AREAS,
   CUSTOM_BLOCKS,
@@ -27,13 +28,18 @@ function Componente({
   module,
   on,
   onToggle,
+  printable,
+  onPrint,
 }: {
   module: CustomModule;
   on: boolean;
   onToggle: () => void;
+  printable: boolean;
+  onPrint: () => void;
 }) {
   const down = useRef(false);
   return (
+    <div className="componente-caja">
     <label
       className="componente"
       data-on={on ? "" : undefined}
@@ -73,6 +79,15 @@ function Componente({
         </span>
       </span>
     </label>
+      <PrintSwitch
+        name={module.nombre}
+        on={on && printable}
+        onToggle={onPrint}
+        disabled={!on}
+        hint={on ? undefined : "Marca el componente para decidir si se imprime"}
+      />
+      {on && printable && <input type="hidden" name="imprimible" value={module.clave} />}
+    </div>
   );
 }
 
@@ -263,7 +278,11 @@ export function CustomBuilder({
   brief,
   onBrief,
   savedTypes,
+  printable,
+  onPrint,
 }: {
+  printable: ReadonlySet<string>;
+  onPrint: (key: string) => void;
   typeName: string;
   onTypeName: (v: string) => void;
   selected: ReadonlySet<string>;
@@ -298,6 +317,10 @@ export function CustomBuilder({
       </label>
       <BriefReader brief={brief} onBrief={onBrief} onSuggest={onAdd} typeName={typeName} onTypeName={onTypeName} />
       <BriefReview typeName={typeName} brief={brief} selected={selected} onBrief={onBrief} onAdd={onAdd} onRemove={onRemove} />
+      <p className="imprimir-nota">
+        <strong>Imprimir</strong>, a la derecha de cada componente: tú decides antes de dar el mando quién se lleva qué. «Privado» (así
+        nace): solo tú lo imprimes o exportas. «Imprime»: quien lo vea en su pantalla tiene el botón de imprimir.
+      </p>
       {CUSTOM_BLOCKS.map((block) => {
         const count = block.modulos.filter((m) => selected.has(m.clave)).length;
         return (
@@ -313,6 +336,8 @@ export function CustomBuilder({
                   module={m}
                   on={selected.has(m.clave)}
                   onToggle={() => onToggle(m.clave)}
+                  printable={printable.has(m.clave)}
+                  onPrint={() => onPrint(m.clave)}
                 />
               ))}
             </div>
