@@ -866,3 +866,46 @@ export async function getCostOutliers(orgId: string): Promise<CostOutlier[]> {
     };
   });
 }
+
+export type CostLeftOut = { id: string; name: string; folder: string | null; status: "discarded" | "error"; reason: string; at: string };
+
+/**
+ * Archivos que no entraron a la biblioteca: descartados desde la bandeja de dudas o con error. Se omiten los que
+ * ya se volvieron a leer (el mismo archivo está en la cola, en dudas o en la biblioteca).
+ */
+export async function getCostLeftOut(orgId: string): Promise<CostLeftOut[]> {
+  const supabase = await requireClient();
+  const { data, error } = await supabase
+    .from("cost_import_files")
+    .select("id, name, folder, status, error, doubts, sha256, updated_at")
+    .eq("organization_id", orgId)
+    .in("status", ["discarded", "error"])
+    .order("updated_at", { ascending: false })
+    .limit(100);
+  if (error || !data?.length) return [];
+  const { data: live } = await supabase
+    .from("cost_import_files")
+    .select("sha256")
+    .eq("organization_id", orgId)
+    .in("sha256", [...new Set(data.map((r) => r.sha256 as string))])
+    .not("status", "in", "(discarded,error)");
+  const back = new Set((live ?? []).map((r) => r.sha256 as string));
+  const seen = new Set<string>();
+  const out: CostLeftOut[] = [];
+  for (const r of data) {
+    const sha = r.sha256 as string;
+    if (back.has(sha) || seen.has(sha)) continue;
+    seen.add(sha);
+    const doubts = Array.isArray(r.doubts) ? (r.doubts as unknown[]).map(String) : [];
+    const status = r.status as "discarded" | "error";
+    out.push({
+      id: r.id as string,
+      name: r.name as string,
+      folder: (r.folder as string | null) ?? null,
+      status,
+      reason: (status === "error" ? (r.error as string | null) : doubts[0]) ?? (status === "error" ? "No se pudo leer." : "Lo descartaste en la bandeja de dudas."),
+      at: r.updated_at as string,
+    });
+  }
+  return out;
+}

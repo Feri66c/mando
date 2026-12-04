@@ -8,6 +8,7 @@ import {
   DeleteCostSource,
   OutlierToggle,
   QueueProgress,
+  RereadCostFile,
   ReviewItem,
   SuggestMergesButton,
   SuggestionActions,
@@ -18,6 +19,7 @@ import { costQueueProgress } from "@/app/actions/costos";
 import {
   getAdminOrgs,
   getCostBreakdown,
+  getCostLeftOut,
   getCostMarket,
   getCostOutliers,
   getCostReviewFiles,
@@ -71,9 +73,10 @@ export default async function CostLibraryPage({ searchParams }: { searchParams: 
   } catch {
     missing = true;
   }
-  const [market, review, suggestions, outliers, progress, breakdown, fx, brand, look] = await Promise.all([
+  const [market, review, leftOut, suggestions, outliers, progress, breakdown, fx, brand, look] = await Promise.all([
     getCostMarket(org.id, { eventType: filters.tipo, city: filters.ciudad, year: filters.anio ? Number(filters.anio) : null }),
     getCostReviewFiles(org.id),
+    getCostLeftOut(org.id),
     getCostSuggestions(org.id),
     getCostOutliers(org.id),
     costQueueProgress(),
@@ -134,6 +137,33 @@ export default async function CostLibraryPage({ searchParams }: { searchParams: 
             ))}
           </div>
         </>
+      )}
+
+      {leftOut.length > 0 && (
+        <section id="no-entraron" className="scroll-mt-6">
+          <h2 className="mb-1 mt-10 font-display text-lg font-semibold">No entraron · {leftOut.length}</h2>
+          <p className="mb-3 text-sm text-ink-muted">
+            Estos archivos no están en tu biblioteca. «Volver a leer» los manda otra vez a la IA sin subirlos de nuevo; si vuelve a dudar, aparecen en
+            «Dudas» para que corrijas los precios a mano.
+          </p>
+          <Card>
+            <ul className="divide-y divide-line">
+              {leftOut.map((f) => (
+                <li key={f.id} className="flex flex-wrap items-start justify-between gap-3 py-2">
+                  <div className="min-w-0 flex-1 text-sm">
+                    <p className="font-semibold">{f.name}</p>
+                    <p className="text-xs text-ink-muted">
+                      {f.status === "error" ? "Con error" : "Descartado por ti"}
+                      {f.folder ? ` · ${f.folder}` : ""} · {formatDate(f.at, "America/Lima")}
+                    </p>
+                    <p className="mt-1 text-xs">{f.reason}</p>
+                  </div>
+                  <RereadCostFile fileId={f.id} />
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </section>
       )}
 
       <h2 className="mb-3 mt-10 font-display text-lg font-semibold">Tablero de cruces</h2>

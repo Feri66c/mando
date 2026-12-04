@@ -98,6 +98,8 @@ export type Progress = {
   done: number;
   review: number;
   error: number;
+  /** Los que salieron de la bandeja de dudas con «Descartar»: no entran a la biblioteca. */
+  discarded: number;
   duplicates: number;
   lastErrors: string[];
 };
@@ -125,6 +127,7 @@ export async function costQueueProgress(): Promise<Progress | null> {
     done: count("done"),
     review: count("review"),
     error: count("error"),
+    discarded: count("discarded"),
     duplicates: imports.filter((i) => active.has(i.id as string)).reduce((n, i) => n + Number(i.duplicates ?? 0), 0),
     lastErrors: [...new Set(mine.filter((r) => r.status === "error" && r.error).map((r) => r.error as string))].slice(0, 3),
   };
@@ -150,6 +153,36 @@ export async function retryCostErrors(): Promise<{ ok: boolean; error?: string; 
   if (error) return { ok: false, error: dbError(error.message) };
   refresh();
   return { ok: true, count: Number(data ?? 0) };
+}
+
+/**
+ * Vuelve a leer un archivo que no entró (descartado o con error): entra otra vez a la cola con el mismo archivo
+ * guardado, sin subirlo de nuevo. Si la IA vuelve a dudar, regresa a la bandeja de dudas para corregirlo a mano.
+ */
+export async function rereadCostFile(fileId: string): Promise<{ ok: boolean; error?: string }> {
+  if (!UUID.test(fileId)) return { ok: false, error: "Archivo desconocido." };
+  const s = await session();
+  if ("error" in s) return { ok: false, error: s.error };
+  const { data: f } = await s.supabase
+    .from("cost_import_files")
+    .select("import_id, name, folder, path, size_bytes, sha256, status")
+    .eq("id", fileId)
+    .eq("organization_id", s.orgId)
+    .maybeSingle();
+  if (!f) return { ok: false, error: "No encontré ese archivo." };
+  if (f.status !== "discarded" && f.status !== "error") return { ok: false, error: "Ese archivo ya está en la cola o en la biblioteca." };
+  const { data: imp } = await s.supabase.from("cost_imports").select("options").eq("id", f.import_id as string).maybeSingle();
+  const opts = (imp?.options ?? {}) as { origin?: string; foreign_adjust_pct?: number };
+  const r = await queueCostFiles({
+    importId: null,
+    origin: opts.origin === "referencia" ? "referencia" : "propio",
+    foreignAdjustPct: Number(opts.foreign_adjust_pct) || 100,
+    files: [{ name: f.name as string, folder: (f.folder as string | null) ?? "", path: f.path as string, size: Number(f.size_bytes ?? 0), sha256: f.sha256 as string }],
+  });
+  if (!r.ok) return { ok: false, error: r.error };
+  if (!r.queued) return { ok: false, error: "Ese archivo ya está en la cola o en la biblioteca." };
+  refresh();
+  return { ok: true };
 }
 
 // ---------------------------------------------------------------------------
