@@ -1,167 +1,438 @@
 "use client";
 
-// Biblioteca de costos (decisión 136): cargar un presupuesto, revisar lo que leyó la IA y guardarlo;
-// borrar uno cargado; y estimar el rango de inversión de un evento. Solo el productor general.
+// Biblioteca de costos (decisiones 136 y 137). Solo el productor general.
+// Carga masiva (muchos archivos, una carpeta o un ZIP con carpetas), cola en segundo plano con avance,
+// bandeja de dudas, precios raros, unir partidas y el rango de inversión con valoración por asteriscos.
 
-import { useState } from "react";
-import { deleteCostBudget, estimateEventInvestment, readCostBudget, saveCostBudget, type CostMeta, type EstimateResult } from "@/app/actions/costos";
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { unzip } from "fflate";
+import {
+  costQueueProgress,
+  costUploadFolder,
+  deleteCostBudget,
+  discardCostFile,
+  estimateEventInvestment,
+  processCostQueueNow,
+  queueCostFiles,
+  resolveCostReview,
+  resolveCostSuggestion,
+  retryCostErrors,
+  setCostItemCounts,
+  suggestCostMerges,
+  type EstimateResult,
+  type Progress,
+  type QueueFile,
+  type ReviewMeta,
+} from "@/app/actions/costos";
 import { buttonGhost, buttonPrimary, buttonSecondary, inputClass } from "@/components/operacion/ui";
-import { ORIGINS, type CostDraftItem, type Origin } from "@mando/core/cost-library";
+import { getBrowserClient } from "@/lib/supabase/browser";
+import { BULK_MAX_BYTES, ORIGINS, STAR_LABELS, cleanDraftItems, fileExtension, isBulkReadable, starMark, type CostDraftItem, type Origin } from "@mando/core/cost-library";
 import { RUBROS } from "@mando/core/breakdown";
 import { formatMoney } from "@mando/core/planning";
 
 const label = "block text-sm font-medium";
 const EVENT_TYPES = ["Sampling", "Activación en centro comercial", "Fiesta corporativa", "Feria", "Concierto", "Podcast"];
 const CURRENCIES = ["PEN", "USD", "EUR", "COP", "CLP", "MXN", "ARS", "BRL", "BOB"];
+const MIME: Record<string, string> = {
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  csv: "text/csv",
+  txt: "text/plain",
+  pdf: "application/pdf",
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  webp: "image/webp",
+};
 
-type Draft = { fileName: string; meta: CostMeta; items: CostDraftItem[]; warning: string | null };
+// ---------------------------------------------------------------------------
+// Juntar archivos: elegidos, de una carpeta, arrastrados o dentro de ZIPs
+// ---------------------------------------------------------------------------
 
-/** «Cargar presupuestos»: sube el archivo, la IA lo lee y aparece la vista previa para aprobar. */
-export function CostUploader() {
-  const [busy, setBusy] = useState(false);
+type Picked = { path: string; blob: Blob };
+
+function unzipAsync(data: Uint8Array): Promise<Record<string, Uint8Array>> {
+  return new Promise((resolve, reject) => unzip(data, (err, out) => (err ? reject(err) : resolve(out))));
+}
+
+async function expand(files: Picked[], skipped: { n: number }): Promise<Picked[]> {
+  const out: Picked[] = [];
+  for (const f of files) {
+    if (fileExtension(f.path) === "zip") {
+      try {
+        const entries = await unzipAsync(new Uint8Array(await f.blob.arrayBuffer()));
+        const base = f.path.replace(/\.zip$/i, "");
+        for (const [name, bytes] of Object.entries(entries)) {
+          if (name.endsWith("/")) continue;
+          const path = `${base}/${name}`;
+          if (isBulkReadable(path)) out.push({ path, blob: new Blob([bytes as BlobPart]) });
+          else skipped.n++;
+        }
+      } catch {
+        skipped.n++;
+      }
+    } else if (isBulkReadable(f.path)) out.push(f);
+    else skipped.n++;
+  }
+  return out;
+}
+
+/** Carpetas arrastradas: se recorren completas. */
+async function fromDrop(items: DataTransferItemList): Promise<Picked[]> {
+  type Entry = { isFile: boolean; isDirectory: boolean; fullPath: string; file?: (cb: (f: File) => void, err: (e: unknown) => void) => void; createReader?: () => { readEntries: (cb: (e: Entry[]) => void, err: (e: unknown) => void) => void } };
+  const out: Picked[] = [];
+  async function walk(entry: Entry): Promise<void> {
+    if (entry.isFile && entry.file) {
+      const file = await new Promise<File>((res, rej) => entry.file!(res, rej));
+      out.push({ path: entry.fullPath.replace(/^\//, ""), blob: file });
+    } else if (entry.isDirectory && entry.createReader) {
+      const reader = entry.createReader();
+      for (;;) {
+        const batch = await new Promise<Entry[]>((res, rej) => reader.readEntries(res, rej));
+        if (!batch.length) break;
+        for (const e of batch) await walk(e);
+      }
+    }
+  }
+  const entries = [...items].map((i) => (i as DataTransferItem & { webkitGetAsEntry?: () => Entry | null }).webkitGetAsEntry?.()).filter(Boolean) as Entry[];
+  for (const e of entries) await walk(e);
+  return out;
+}
+
+async function sha256(blob: Blob): Promise<string> {
+  const hash = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
+  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+const safeName = (s: string) =>
+  s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9._-]+/g, "_").replace(/_+/g, "_").slice(-90) || "archivo";
+
+// ---------------------------------------------------------------------------
+// Carga masiva
+// ---------------------------------------------------------------------------
+
+export function BulkUploader() {
+  const router = useRouter();
+  const [origin, setOrigin] = useState<Origin>("propio");
+  const [adjust, setAdjust] = useState(100);
+  const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
-  const [draft, setDraft] = useState<Draft | null>(null);
+  const [over, setOver] = useState(false);
+  const filesRef = useRef<HTMLInputElement>(null);
+  const dirRef = useRef<HTMLInputElement>(null);
 
-  async function onFile(file: File | undefined) {
-    if (!file) return;
-    setBusy(true);
+  useEffect(() => {
+    dirRef.current?.setAttribute("webkitdirectory", "");
+  }, []);
+
+  async function run(picked: Picked[]) {
     setError(null);
     setDone(null);
-    setDraft(null);
-    const fd = new FormData();
-    fd.set("archivo", file);
-    const r = await readCostBudget(fd);
-    setBusy(false);
-    if (!r.ok) return setError(r.error);
-    setDraft({ fileName: r.fileName, meta: r.meta, items: r.items, warning: r.warning });
+    try {
+      const skipped = { n: 0 };
+      setBusy("Abriendo archivos y ZIPs…");
+      const all = await expand(picked, skipped);
+      const big = all.filter((f) => f.blob.size > BULK_MAX_BYTES).length;
+      const files = all.filter((f) => f.blob.size > 0 && f.blob.size <= BULK_MAX_BYTES);
+      if (!files.length) throw new Error("No encontré presupuestos que MANDO lea (Excel .xlsx, CSV, PDF, Word o fotos).");
+      const supabase = getBrowserClient();
+      if (!supabase) throw new Error("La app aún no está conectada a Supabase.");
+      const target = await costUploadFolder();
+      if (!target.ok) throw new Error(target.error);
+
+      let importId: string | null = null;
+      let queued = 0;
+      let duplicates = 0;
+      let uploaded = 0;
+      const pending: QueueFile[] = [];
+      const flush = async () => {
+        while (pending.length) {
+          const chunk = pending.splice(0, 200);
+          const r = await queueCostFiles({ importId, origin, foreignAdjustPct: adjust, files: chunk });
+          if (!r.ok) throw new Error(r.error);
+          importId = r.importId;
+          queued += r.queued;
+          duplicates += r.duplicates;
+        }
+      };
+      let next = 0;
+      const lane = async () => {
+        while (next < files.length) {
+          const i = next++;
+          const f = files[i];
+          const ext = fileExtension(f.path);
+          const parts = f.path.split("/");
+          const name = parts.pop() ?? f.path;
+          const path = `${target.folder}/${String(i).padStart(5, "0")}-${safeName(name)}`;
+          const hash = await sha256(f.blob);
+          const { error: upErr } = await supabase.storage.from("costos").upload(path, f.blob, { contentType: MIME[ext] ?? "application/octet-stream", upsert: false });
+          if (upErr) throw new Error(/row-level|policy|permission|not found/i.test(upErr.message) ? "No se pudo subir: falta instalar la pieza 42 de la base o no eres productor general." : `No se pudo subir «${name}»: ${upErr.message}`);
+          pending.push({ name, folder: parts.join("/"), path, size: f.blob.size, sha256: hash });
+          uploaded++;
+          setBusy(`Subiendo ${uploaded} de ${files.length}…`);
+        }
+      };
+      await Promise.all(Array.from({ length: 4 }, lane));
+      setBusy("Poniendo en la cola…");
+      await flush();
+      setDone(
+        `${queued} presupuesto(s) en la cola.` +
+          (duplicates ? ` ${duplicates} ya estaban cargados y se saltaron.` : "") +
+          (skipped.n ? ` ${skipped.n} archivo(s) no son presupuestos y se dejaron fuera.` : "") +
+          (big ? ` ${big} pesan más de 20 MB y se dejaron fuera.` : "") +
+          " La IA los lee en segundo plano: puedes cerrar la página.",
+      );
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo cargar.");
+    } finally {
+      setBusy(null);
+    }
   }
 
-  async function save() {
-    if (!draft) return;
-    setBusy(true);
-    setError(null);
-    const r = await saveCostBudget(draft);
-    setBusy(false);
-    if (!r.ok) return setError(r.error);
-    setDone(`Listo: ${r.count} partidas de «${draft.meta.title}» entraron a tu biblioteca.`);
-    setDraft(null);
-  }
+  const fromInput = (list: FileList | null) => [...(list ?? [])].map((f) => ({ path: (f as File & { webkitRelativePath?: string }).webkitRelativePath || f.name, blob: f as Blob }));
 
-  const setMeta = (patch: Partial<CostMeta>) => draft && setDraft({ ...draft, meta: { ...draft.meta, ...patch } });
-  const setItem = (i: number, patch: Partial<CostDraftItem>) =>
-    draft && setDraft({ ...draft, items: draft.items.map((it, n) => (n === i ? { ...it, ...patch } : it)) });
-  const chosen = draft?.items.filter((i) => i.include && i.unitCost > 0) ?? [];
+  return (
+    <div className="space-y-4">
+      <div
+        onDragOver={(e) => {
+          e.preventDefault();
+          setOver(true);
+        }}
+        onDragLeave={() => setOver(false)}
+        onDrop={async (e) => {
+          e.preventDefault();
+          setOver(false);
+          if (busy) return;
+          const items = e.dataTransfer.items;
+          void run(items?.length ? await fromDrop(items) : fromInput(e.dataTransfer.files));
+        }}
+        className={`rounded-card border-2 border-dashed p-6 text-center transition-colors ${over ? "border-gold-300 bg-gold-500/10" : "border-line"}`}
+      >
+        <p className="font-semibold">Arrastra aquí tus presupuestos: archivos, carpetas o ZIP</p>
+        <p className="mt-1 text-sm text-ink-muted">
+          Cientos o miles a la vez. Excel (.xlsx), CSV, PDF, Word o fotos, hasta 20 MB cada uno. Los nombres de las carpetas ayudan a la IA (por ejemplo «Conciertos/2024/Lima»).
+        </p>
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <label className={`${buttonPrimary} cursor-pointer ${busy ? "pointer-events-none opacity-60" : ""}`}>
+            Cargar presupuestos
+            <input ref={filesRef} type="file" multiple accept=".xlsx,.csv,.txt,.pdf,.png,.jpg,.jpeg,.webp,.docx,.zip" className="sr-only" disabled={Boolean(busy)} onChange={(e) => { void run(fromInput(e.target.files)); e.target.value = ""; }} />
+          </label>
+          <label className={`${buttonGhost} cursor-pointer ${busy ? "pointer-events-none opacity-60" : ""}`}>
+            Elegir una carpeta
+            <input ref={dirRef} type="file" multiple className="sr-only" disabled={Boolean(busy)} onChange={(e) => { void run(fromInput(e.target.files)); e.target.value = ""; }} />
+          </label>
+        </div>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <label htmlFor="cm-origen" className={label}>De dónde vienen</label>
+          <select id="cm-origen" value={origin} onChange={(e) => setOrigin(e.target.value as Origin)} className={inputClass}>
+            {Object.entries(ORIGINS).map(([k, v]) => (
+              <option key={k} value={k}>{v}</option>
+            ))}
+          </select>
+        </div>
+        <div className="space-y-1.5">
+          <label htmlFor="cm-ajuste" className={label}>Si un presupuesto es de otro país, ajústalo al (%)</label>
+          <input id="cm-ajuste" inputMode="decimal" value={adjust} onChange={(e) => setAdjust(Number(e.target.value) || 0)} className={`${inputClass} max-w-40 font-mono`} />
+          <p className="text-xs text-ink-muted">100 si cuesta lo mismo en tu mercado; 50 si en Perú cuesta la mitad.</p>
+        </div>
+      </div>
+      {busy && <p role="status" className="text-sm">{busy}</p>}
+      {error && <p role="alert" className="border border-critical/40 bg-critical/10 px-3 py-2 text-sm">{error}</p>}
+      {done && <p role="status" className="text-sm text-[#8fe0b8]">{done}</p>}
+    </div>
+  );
+}
+
+/** Avance de la cola. Con la página abierta, además ayuda a leer (dos archivos a la vez). */
+export function QueueProgress({ initial }: { initial: Progress | null }) {
+  const router = useRouter();
+  const [p, setP] = useState<Progress | null>(initial);
+  const [helping, setHelping] = useState(true);
+  const [note, setNote] = useState<string | null>(null);
+  const active = Boolean(p && (p.pending > 0 || p.processing > 0));
+
+  useEffect(() => {
+    let alive = true;
+    const tick = async () => {
+      const next = await costQueueProgress();
+      if (!alive) return;
+      setP((prev) => {
+        if (prev && next && (prev.done !== next.done || prev.review !== next.review)) router.refresh();
+        return next;
+      });
+    };
+    const id = setInterval(() => void tick(), 5000);
+    void tick();
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
+  }, [router]);
+
+  useEffect(() => {
+    // Se vuelve a montar cuando «active» cambia: al terminar la cola, la limpieza apaga los carriles.
+    if (!helping || !active) return;
+    let alive = true;
+    const lane = async () => {
+      while (alive) {
+        const r = await processCostQueueNow();
+        if (!r.ok) {
+          setNote(r.error);
+          setHelping(false);
+          return;
+        }
+        if (r.status === null || r.status === "pending") await new Promise((res) => setTimeout(res, 8000));
+      }
+    };
+    void Promise.all([lane(), lane()]);
+    return () => {
+      alive = false;
+    };
+  }, [helping, active]);
+
+  if (!p || p.total === 0) return null;
+  const read = p.done + p.review + p.error;
+  const pct = Math.round((read / p.total) * 100);
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="font-mono text-lg font-semibold">
+          {read} de {p.total} leídos
+        </p>
+        <p className="text-sm text-ink-muted">{active ? (helping ? "Leyendo… (también sigue con la página cerrada)" : "Leyendo en segundo plano…") : "Terminado"}</p>
+      </div>
+      <div className="h-3 overflow-hidden rounded-full bg-surface-200" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+        <div className="h-full bg-gold-500 transition-all" style={{ width: `${pct}%` }} />
+      </div>
+      <p className="text-sm">
+        <span className="text-[#8fe0b8]">{p.done} en la biblioteca</span> · <span className="text-gold-300">{p.review} con dudas</span>
+        {p.error > 0 && <span className="text-[#ff6f86]"> · {p.error} con error</span>}
+        {p.pending + p.processing > 0 && ` · ${p.pending + p.processing} por leer`}
+        {p.duplicates > 0 && ` · ${p.duplicates} repetidos saltados`}
+      </p>
+      {p.lastErrors.length > 0 && <p className="text-xs text-ink-muted">Errores: {p.lastErrors.join(" · ")}</p>}
+      {p.error > 0 && (
+        <button
+          type="button"
+          className="text-sm underline"
+          onClick={async () => {
+            const r = await retryCostErrors();
+            setNote(r.ok ? `${r.count} vuelven a la cola.` : (r.error ?? "No se pudo."));
+            setHelping(true);
+          }}
+        >
+          Reintentar los que fallaron
+        </button>
+      )}
+      {note && <p role="status" className="text-sm">{note}</p>}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Bandeja de dudas
+// ---------------------------------------------------------------------------
+
+export type DraftSource = { title?: string; origin?: string; event_type?: string; country?: string; city?: string; currency?: string; budget_year?: number | null; adjust_pct?: number; notes?: string };
+export type DraftItemDb = { rubro: string; concept_key: string; concept: string; original: string; unit: string; quantity: number; days: number; unit_cost: number };
+
+export function ReviewItem({ fileId, name, folder, doubts, draft }: { fileId: string; name: string; folder: string | null; doubts: string[]; draft: { source: DraftSource | null; items: DraftItemDb[] } | null }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const src = draft?.source ?? {};
+  const [meta, setMeta] = useState<ReviewMeta>({
+    title: src.title ?? name,
+    origin: src.origin === "referencia" ? "referencia" : "propio",
+    eventType: src.event_type ?? "",
+    country: src.country ?? "Perú",
+    city: src.city ?? "",
+    currency: src.currency ?? "PEN",
+    budgetYear: src.budget_year ?? null,
+    adjustPct: src.adjust_pct ?? 100,
+    notes: src.notes ?? "",
+  });
+  const [items, setItems] = useState<CostDraftItem[]>(() =>
+    cleanDraftItems(
+      (draft?.items ?? []).map((i) => ({ rubro: i.rubro, conceptKey: i.concept_key, concept: i.concept, original: i.original, unit: i.unit, quantity: i.quantity, days: i.days, unitCost: i.unit_cost })),
+    ),
+  );
+  const set = (patch: Partial<ReviewMeta>) => setMeta({ ...meta, ...patch });
+  const setItem = (i: number, patch: Partial<CostDraftItem>) => setItems(items.map((it, n) => (n === i ? { ...it, ...patch } : it)));
+  const chosen = items.filter((i) => i.include && i.unitCost > 0);
 
   return (
     <div>
-      {!draft && (
-        <label className={`${buttonPrimary} cursor-pointer ${busy ? "pointer-events-none opacity-60" : ""}`}>
-          {busy ? "La IA está leyendo el presupuesto…" : "Cargar presupuestos"}
-          <input
-            type="file"
-            accept=".xlsx,.csv,.txt,.pdf,.png,.jpg,.jpeg,.webp"
-            className="sr-only"
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="font-semibold">{name}</p>
+          {folder && <p className="text-xs text-ink-muted">{folder}</p>}
+          <ul className="mt-1 list-disc pl-5 text-sm text-gold-300">
+            {doubts.map((d, i) => (
+              <li key={i}>{d}</li>
+            ))}
+          </ul>
+        </div>
+        <div className="flex gap-2">
+          <button type="button" className={buttonSecondary} onClick={() => setOpen(!open)}>
+            {open ? "Cerrar" : "Revisar"}
+          </button>
+          <button
+            type="button"
+            className={buttonGhost}
             disabled={busy}
-            onChange={(e) => {
-              void onFile(e.target.files?.[0]);
-              e.target.value = "";
+            onClick={async () => {
+              setBusy(true);
+              const r = await discardCostFile(fileId);
+              setBusy(false);
+              if (!r.ok) setError(r.error ?? "No se pudo.");
+              else router.refresh();
             }}
-          />
-        </label>
-      )}
-      {!draft && <p className="mt-2 text-sm text-ink-muted">Excel (.xlsx), CSV, PDF o captura. Hasta 8 MB. Puede tardar uno o dos minutos.</p>}
-      {error && (
-        <p role="alert" className="mt-3 border border-critical/40 bg-critical/10 px-3 py-2 text-sm">
-          {error}
-        </p>
-      )}
-      {done && (
-        <p role="status" className="mt-3 text-sm text-[#8fe0b8]">
-          {done}
-        </p>
-      )}
-
-      {draft && (
-        <section aria-label="Vista previa del presupuesto" className="space-y-4">
-          <p className="text-sm text-ink-muted">
-            Revisa lo que leyó la IA de <span className="font-semibold text-ink">{draft.fileName}</span>. Corrige lo que haga falta, quita lo que no sirve y toca «Guardar en la biblioteca».
-          </p>
-          {draft.warning && <p className="rounded-card border border-gold-300/50 bg-gold-500/10 px-3 py-2 text-sm">{draft.warning}</p>}
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5 sm:col-span-2">
-              <label htmlFor="co-titulo" className={label}>Nombre del presupuesto</label>
-              <input id="co-titulo" value={draft.meta.title} maxLength={200} onChange={(e) => setMeta({ title: e.target.value })} className={inputClass} />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="co-origen" className={label}>De dónde viene</label>
-              <select id="co-origen" value={draft.meta.origin} onChange={(e) => setMeta({ origin: e.target.value as Origin })} className={inputClass}>
-                {Object.entries(ORIGINS).map(([k, v]) => (
-                  <option key={k} value={k}>{v}</option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="co-tipo" className={label}>Tipo de evento</label>
-              <input id="co-tipo" list="co-tipos" value={draft.meta.eventType} maxLength={120} onChange={(e) => setMeta({ eventType: e.target.value })} className={inputClass} />
-              <datalist id="co-tipos">
-                {EVENT_TYPES.map((t) => (
-                  <option key={t} value={t} />
-                ))}
-              </datalist>
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="co-pais" className={label}>País</label>
-              <input id="co-pais" value={draft.meta.country} maxLength={80} onChange={(e) => setMeta({ country: e.target.value })} className={inputClass} />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <label htmlFor="co-moneda" className={label}>Moneda</label>
-                <select id="co-moneda" value={draft.meta.currency} onChange={(e) => setMeta({ currency: e.target.value })} className={inputClass}>
-                  {[...new Set([draft.meta.currency, ...CURRENCIES])].map((c) => (
-                    <option key={c} value={c}>{c}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="space-y-1.5">
-                <label htmlFor="co-anio" className={label}>Año</label>
-                <input
-                  id="co-anio"
-                  inputMode="numeric"
-                  value={draft.meta.budgetYear ?? ""}
-                  onChange={(e) => setMeta({ budgetYear: Number(e.target.value) || null })}
-                  className={`${inputClass} font-mono`}
-                />
-              </div>
-            </div>
-            <div className="space-y-1.5 sm:col-span-2">
-              <label htmlFor="co-ajuste" className={label}>Ajuste a tu mercado (%)</label>
-              <input
-                id="co-ajuste"
-                inputMode="decimal"
-                value={draft.meta.adjustPct}
-                onChange={(e) => setMeta({ adjustPct: Number(e.target.value) || 0 })}
-                className={`${inputClass} max-w-40 font-mono`}
-              />
-              <p className="text-xs text-ink-muted">100 % si son precios de tu mercado. Si es de EE.UU. y en Perú cuesta la mitad, pon 50.</p>
-            </div>
+          >
+            Descartar
+          </button>
+        </div>
+      </div>
+      {open && (
+        <div className="mt-3 space-y-3">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <input aria-label="Nombre" value={meta.title} onChange={(e) => set({ title: e.target.value })} className={`${inputClass} sm:col-span-3`} />
+            <input aria-label="Tipo de evento" list="rv-tipos" placeholder="Tipo de evento" value={meta.eventType} onChange={(e) => set({ eventType: e.target.value })} className={inputClass} />
+            <input aria-label="País" placeholder="País" value={meta.country} onChange={(e) => set({ country: e.target.value })} className={inputClass} />
+            <input aria-label="Ciudad" placeholder="Ciudad" value={meta.city} onChange={(e) => set({ city: e.target.value })} className={inputClass} />
+            <select aria-label="Moneda" value={meta.currency} onChange={(e) => set({ currency: e.target.value })} className={inputClass}>
+              {[...new Set([meta.currency, ...CURRENCIES])].map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+            <input aria-label="Año" placeholder="Año" inputMode="numeric" value={meta.budgetYear ?? ""} onChange={(e) => set({ budgetYear: Number(e.target.value) || null })} className={`${inputClass} font-mono`} />
+            <input aria-label="Ajuste a tu mercado (%)" inputMode="decimal" value={meta.adjustPct} onChange={(e) => set({ adjustPct: Number(e.target.value) || 0 })} className={`${inputClass} font-mono`} />
+            <datalist id="rv-tipos">
+              {EVENT_TYPES.map((t) => (
+                <option key={t} value={t} />
+              ))}
+            </datalist>
           </div>
-
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-sm">
+            <table className="w-full min-w-[600px] text-sm">
               <thead>
                 <tr className="text-left font-mono text-xs uppercase tracking-wider text-ink-muted">
                   <th className="py-2 pr-2">Usar</th>
                   <th className="py-2 pr-2">Partida</th>
                   <th className="py-2 pr-2">Rubro</th>
                   <th className="py-2 pr-2">Unidad</th>
-                  <th className="py-2 pr-2 text-right">Cant.</th>
-                  <th className="py-2 pr-2 text-right">Días</th>
-                  <th className="py-2 text-right">Precio unit. ({draft.meta.currency})</th>
+                  <th className="py-2 pr-2 text-right">Cant. × días</th>
+                  <th className="py-2 text-right">Precio unit. ({meta.currency})</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {draft.items.map((it, i) => (
+                {items.map((it, i) => (
                   <tr key={i} className={it.include ? "" : "opacity-50"}>
                     <td className="py-1.5 pr-2">
                       <input type="checkbox" aria-label={`Usar ${it.concept}`} checked={it.include} onChange={(e) => setItem(i, { include: e.target.checked })} className="size-5" />
@@ -180,33 +451,102 @@ export function CostUploader() {
                     <td className="py-1.5 pr-2">
                       <input aria-label="Unidad" value={it.unit} onChange={(e) => setItem(i, { unit: e.target.value })} className="w-24 bg-transparent" />
                     </td>
-                    <td className="py-1.5 pr-2 text-right font-mono">{it.quantity}</td>
-                    <td className="py-1.5 pr-2 text-right font-mono">{it.days}</td>
+                    <td className="py-1.5 pr-2 text-right font-mono">{it.quantity} × {it.days}</td>
                     <td className="py-1.5 text-right">
-                      <input
-                        aria-label="Precio unitario"
-                        inputMode="decimal"
-                        value={it.unitCost}
-                        onChange={(e) => setItem(i, { unitCost: Number(e.target.value) || 0 })}
-                        className="w-28 bg-transparent text-right font-mono"
-                      />
+                      <input aria-label="Precio unitario" inputMode="decimal" value={it.unitCost} onChange={(e) => setItem(i, { unitCost: Number(e.target.value) || 0 })} className="w-28 bg-transparent text-right font-mono" />
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <button type="button" disabled={busy || !chosen.length} onClick={() => void save()} className={buttonPrimary}>
-              {busy ? "Guardando…" : `Guardar en la biblioteca (${chosen.length})`}
-            </button>
-            <button type="button" disabled={busy} onClick={() => setDraft(null)} className={buttonGhost}>
-              Descartar
-            </button>
-          </div>
-        </section>
+          <button
+            type="button"
+            className={buttonPrimary}
+            disabled={busy || !chosen.length}
+            onClick={async () => {
+              setBusy(true);
+              setError(null);
+              const r = await resolveCostReview({ fileId, meta, items });
+              setBusy(false);
+              if (!r.ok) setError(r.error);
+              else router.refresh();
+            }}
+          >
+            {busy ? "Guardando…" : `Guardar en la biblioteca (${chosen.length})`}
+          </button>
+        </div>
       )}
+      {error && <p role="alert" className="mt-2 text-sm">{error}</p>}
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Precios raros y unir partidas
+// ---------------------------------------------------------------------------
+
+export function OutlierToggle({ itemId, counts }: { itemId: string; counts: boolean }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      className="text-sm underline"
+      onClick={async () => {
+        setBusy(true);
+        await setCostItemCounts(itemId, !counts);
+        setBusy(false);
+        router.refresh();
+      }}
+    >
+      {counts ? "Ya no cuenta" : "Sí cuenta"}
+    </button>
+  );
+}
+
+export function SuggestMergesButton() {
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  return (
+    <div>
+      <button
+        type="button"
+        disabled={busy}
+        className={buttonSecondary}
+        onClick={async () => {
+          setBusy(true);
+          const r = await suggestCostMerges();
+          setBusy(false);
+          setNote(r.ok ? (r.count ? `La IA propone ${r.count} unión(es). Revísalas abajo.` : "No encontré partidas repetidas con otro nombre.") : r.error);
+        }}
+      >
+        {busy ? "La IA está revisando los nombres…" : "Unificar partidas con IA"}
+      </button>
+      {note && <p role="status" className="mt-2 text-sm">{note}</p>}
+    </div>
+  );
+}
+
+export function SuggestionActions({ id }: { id: string }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const act = async (accept: boolean) => {
+    setBusy(true);
+    await resolveCostSuggestion(id, accept);
+    setBusy(false);
+    router.refresh();
+  };
+  return (
+    <span className="flex gap-2">
+      <button type="button" disabled={busy} className={buttonSecondary} onClick={() => void act(true)}>
+        Unir
+      </button>
+      <button type="button" disabled={busy} className={buttonGhost} onClick={() => void act(false)}>
+        No son lo mismo
+      </button>
+    </span>
   );
 }
 
@@ -245,11 +585,28 @@ export function DeleteCostSource({ id, title }: { id: string; title: string }) {
   );
 }
 
+// ---------------------------------------------------------------------------
+// Rango de inversión con valoración por asteriscos
+// ---------------------------------------------------------------------------
+
+const STAR_COLOR = { 3: "text-[#8fe0b8]", 2: "text-ice-300", 1: "text-gold-300", 0: "text-[#ff6f86]" } as const;
+
 /** «Estimar la inversión»: rango piso–techo del brief con la biblioteca. Privado: no se imprime. */
 export function InvestmentEstimate({ eventId }: { eventId: string }) {
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<EstimateResult | null>(null);
   const [open, setOpen] = useState(false);
+
+  function download(r: Extract<EstimateResult, { ok: true }>) {
+    const bytes = Uint8Array.from(atob(r.excelBase64), (c) => c.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bytes], { type: MIME.xlsx }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = r.excelName;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+
   return (
     <div className="print:hidden">
       <button
@@ -276,34 +633,53 @@ export function InvestmentEstimate({ eventId }: { eventId: string }) {
             {formatMoney(res.floor, res.currency)} <span className="text-ink-muted">a</span> {formatMoney(res.ceiling, res.currency)}
           </p>
           <p className="mt-1 text-sm text-ink-muted">
-            Piso: precio promedio de mercado. Techo: piso + 15 % de imprevistos. {Math.round(res.libraryShare * 100)} % del monto sale de tu biblioteca
-            {res.byType ? " (presupuestos de este tipo de evento)" : " (todos tus presupuestos)"}; lo demás lo estimó la IA. Sin impuestos ni fee.
+            Piso: precio promedio. Techo: piso + 15 % de imprevistos. Sin impuestos ni fee.{" "}
+            {res.byType ? "Biblioteca de este tipo de evento." : "Toda tu biblioteca."}
           </p>
-          {res.notes && <p className="mt-1 text-sm">Supuestos: {res.notes}</p>}
-          <button type="button" className="mt-2 text-sm underline" onClick={() => setOpen(!open)}>
-            {open ? "Ocultar partidas" : `Ver las ${res.lines.length} partidas`}
-          </button>
+          <ul aria-label="Universos del presupuesto" className="mt-3 grid gap-1 text-sm">
+            {res.universes.map((u) => (
+              <li key={u.stars} className="flex items-baseline gap-2">
+                <span className={`w-8 shrink-0 font-mono font-bold ${STAR_COLOR[u.stars]}`}>{starMark(u.stars)}</span>
+                <span className="flex-1">
+                  {STAR_LABELS[u.stars].name} <span className="text-ink-muted">({u.count})</span>
+                </span>
+                <span className="font-mono">{formatMoney(u.subtotal, res.currency)}</span>
+              </li>
+            ))}
+          </ul>
+          {res.universes.find((u) => u.stars === 0 && u.count > 0) && (
+            <p className="mt-2 text-sm text-[#ff6f86]">Hay partidas en 0: prepara un estudio previo de su costo antes de darle el rango al cliente.</p>
+          )}
+          {res.notes && <p className="mt-2 text-sm">Supuestos: {res.notes}</p>}
+          <div className="mt-3 flex flex-wrap gap-3">
+            <button type="button" className={buttonGhost} onClick={() => download(res)}>
+              Descargar en Excel
+            </button>
+            <button type="button" className="text-sm underline" onClick={() => setOpen(!open)}>
+              {open ? "Ocultar partidas" : `Ver las ${res.lines.length} partidas`}
+            </button>
+          </div>
           {open && (
             <ul className="mt-2 divide-y divide-line text-sm">
               {res.lines.map((l, i) => (
                 <li key={i} className="flex items-start gap-3 py-1.5">
                   <div className="min-w-0 flex-1">
-                    <p>
-                      {l.concept}{" "}
-                      <span className={`font-mono text-xs ${l.fromLibrary ? "text-[#8fe0b8]" : "text-gold-300"}`}>
-                        {l.fromLibrary ? `biblioteca · ${l.samples} dato(s)` : "estimado IA"}
-                      </span>
-                    </p>
+                    <p>{l.concept}</p>
                     <p className="font-mono text-xs text-ink-muted">
                       {l.quantity} {l.unit} × {l.days} día(s) × {formatMoney(l.unitCost, res.currency)}
                     </p>
                   </div>
                   <p className="shrink-0 font-mono">{formatMoney(l.subtotal, res.currency)}</p>
+                  <p className={`w-10 shrink-0 text-right font-mono font-bold ${STAR_COLOR[l.stars]}`} title={STAR_LABELS[l.stars].note}>
+                    {starMark(l.stars)}
+                  </p>
                 </li>
               ))}
             </ul>
           )}
-          <p className="mt-2 text-xs text-ink-muted">Tipo de cambio: {res.rateSource}. Este rango es privado: no se imprime ni lo ve el cliente.</p>
+          <p className="mt-2 text-xs text-ink-muted">
+            *** know-how (tu biblioteca) · ** mercado internacional (IA) · * sui generis, sin confirmar · 0 por estudiar. Tipo de cambio: {res.rateSource}. Privado: no se imprime ni lo ve el cliente.
+          </p>
         </div>
       )}
     </div>

@@ -532,3 +532,65 @@ export async function xlsxToRows(data: ArrayBuffer, maxRows = 800): Promise<{ sh
   }
   return out;
 }
+
+/**
+ * Excel del rango de inversión (decisión 137). Cada fila lleva su valoración al final:
+ * *** know-how, ** mercado internacional, * sui generis (por confirmar), 0 por estudiar.
+ * Al pie, el subtotal de cada universo, el piso y el techo. Documento privado del productor general.
+ */
+export async function buildEstimateXlsx(d: {
+  eventName: string;
+  date: string;
+  currency: string;
+  lines: { rubro: string; concept: string; unit: string; quantity: number; days: number; unitCost: number; subtotal: number; mark: string; note: string }[];
+  universes: { mark: string; name: string; count: number; subtotal: number; note: string }[];
+  floor: number;
+  ceiling: number;
+  assumptions: string;
+}): Promise<Buffer> {
+  const wb = new ExcelJS.Workbook();
+  wb.creator = "MANDO";
+  const ws = wb.addWorksheet("Rango de inversión", { views: [{ state: "frozen", ySplit: 5 }] });
+  ws.columns = [
+    { width: 26 }, { width: 38 }, { width: 12 }, { width: 10 }, { width: 8 }, { width: 16 }, { width: 18 }, { width: 11 }, { width: 60 },
+  ];
+  const money = `#,##0.00 "${d.currency}"`;
+  // En SUMIF el asterisco es comodín: «~*» busca el asterisco de verdad.
+  ws.addRow([`Rango de inversión · ${d.eventName}`]).font = { bold: true, size: 14, color: { argb: NAVY } };
+  ws.addRow([`Armado por MANDO el ${d.date}. Privado: solo el productor general. Precios sin impuestos ni fee.`]);
+  ws.addRow([d.assumptions ? `Supuestos: ${d.assumptions}` : ""]);
+  ws.addRow([]);
+  const head = ws.addRow(["Rubro", "Partida", "Unidad", "Cantidad", "Días", "Precio unitario", "Subtotal", "Valoración", "Observaciones"]);
+  head.eachCell((c) => {
+    c.font = { bold: true, color: { argb: "FFFFFFFF" } };
+    c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: NAVY } };
+  });
+  const first = ws.rowCount + 1;
+  for (const l of d.lines) {
+    const r = ws.addRow([rubroName(l.rubro), l.concept, l.unit, l.quantity, l.days, l.unitCost, null, l.mark, l.note]);
+    r.getCell(7).value = { formula: `D${r.number}*E${r.number}*F${r.number}`, result: l.subtotal };
+    r.getCell(6).numFmt = money;
+    r.getCell(7).numFmt = money;
+    r.getCell(8).alignment = { horizontal: "center" };
+    r.getCell(8).font = { bold: true, color: { argb: l.mark === "0" ? "FFC0392B" : NAVY } };
+  }
+  const last = ws.rowCount;
+  ws.addRow([]);
+  for (const u of d.universes) {
+    const r = ws.addRow(["", `Subtotal ${u.name} (${u.count})`, "", "", "", "", null, u.mark, u.note]);
+    r.getCell(7).value = { formula: `SUMIF(H${first}:H${last},"${u.mark.replace(/\*/g, "~*")}",G${first}:G${last})`, result: u.subtotal };
+    r.getCell(7).numFmt = money;
+    r.getCell(8).alignment = { horizontal: "center" };
+    r.font = { bold: true };
+  }
+  const floor = ws.addRow(["", "Piso (precio promedio)", "", "", "", "", null]);
+  floor.getCell(7).value = { formula: `SUM(G${first}:G${last})`, result: d.floor };
+  const ceil = ws.addRow(["", "Techo (piso + 15 % de imprevistos)", "", "", "", "", null]);
+  ceil.getCell(7).value = { formula: `G${floor.number}*1.15`, result: d.ceiling };
+  for (const r of [floor, ceil]) {
+    r.font = { bold: true };
+    r.getCell(7).numFmt = money;
+    r.getCell(7).fill = { type: "pattern", pattern: "solid", fgColor: { argb: GOLD } };
+  }
+  return Buffer.from(await wb.xlsx.writeBuffer());
+}

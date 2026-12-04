@@ -118,3 +118,81 @@ describe("Biblioteca de costos (privada)", () => {
     });
   });
 });
+
+describe("Carga masiva (pieza 42)", () => {
+  const H = (n: number) => n.toString(16).padStart(64, "0");
+  const files = (n: number, from = 1) =>
+    Array.from({ length: n }, (_, i) => ({ name: `p${from + i}.xlsx`, folder: "Conciertos/2024", path: `${ORG}/x/p${from + i}.xlsx`, signed_url: "https://x/y", size: 10, sha256: H(from + i) }));
+  const CREATE = "select public.create_cost_import($1, $2::jsonb, $3::jsonb) as r";
+  const CLAIM = "select * from public.cost_import_claim($1, $2, $3)";
+  const DONE = "select public.cost_import_complete($1, $2, $3, $4::jsonb, $5::jsonb, $6::jsonb, $7) as s";
+
+  it("encola, salta duplicados, el trabajador con la clave lee y guarda", async () => {
+    await scenario(async ({ admin, asUser, anon }) => {
+      const backend = asUser(USERS.backend);
+      const r1 = (await backend(CREATE, [ORG, '{"origin":"propio"}', JSON.stringify(files(3))])).rows[0].r;
+      expect(r1).toMatchObject({ queued: 3, duplicates: 0 });
+      const r2 = (await backend(CREATE, [ORG, "{}", JSON.stringify(files(2, 3))])).rows[0].r;
+      expect(r2).toMatchObject({ queued: 1, duplicates: 1 });
+      const key = (await admin("select value from app_settings where key = 'avisos_secret'")).rows[0].value;
+      expect(await errorOf(anon, CLAIM, ["mala-clave-mala-clave-mala-clave-0", null, 1])).toMatch(/solo del productor general/);
+      const claimed = (await anon(CLAIM, [key, null, 2])).rows;
+      expect(claimed).toHaveLength(2);
+      expect(claimed[0].options.origin).toBe("propio");
+      const src = { ...SOURCE, city: "Lima" };
+      expect((await anon(DONE, [key, claimed[0].id, "done", JSON.stringify(src), JSON.stringify(ITEMS), null, null])).rows[0].s).toBe("done");
+      // Mismo contenido con otro nombre: va a dudas.
+      expect((await anon(DONE, [key, claimed[1].id, "done", JSON.stringify(src), JSON.stringify(ITEMS), null, null])).rows[0].s).toBe("review");
+      const review = (await backend("select status, doubts, draft from cost_import_files where id = $1", [claimed[1].id])).rows[0];
+      expect(review.doubts[0]).toMatch(/mismo presupuesto/);
+      // La URL firmada no se lee desde la app.
+      expect(await errorOf(backend, "select signed_url from cost_import_files")).not.toBeNull();
+      // Error: reintenta hasta 3 veces; «retry» no gasta intento.
+      const [third] = (await anon(CLAIM, [key, null, 1])).rows;
+      expect((await anon(DONE, [key, third.id, "retry", null, null, null, "ocupada"])).rows[0].s).toBe("pending");
+      expect((await admin("select attempts from cost_import_files where id = $1", [third.id])).rows[0].attempts).toBe(0);
+      // El productor general resuelve la duda.
+      await backend("select public.resolve_cost_review($1, $2::jsonb, $3::jsonb)", [claimed[1].id, JSON.stringify({ ...src, title: "Otro" }), JSON.stringify(ITEMS)]);
+      expect((await backend("select count(*)::int as n from cost_sources")).rows[0].n).toBe(2);
+      const market = (await backend("select * from public.cost_market($1, null, 'lima', null)", [ORG])).rows;
+      expect(market.find((m) => m.concept_key === "anfitriona").samples).toBe(2);
+    });
+  });
+
+  it("precios raros fuera del promedio, «Sí cuenta» y unir partidas", async () => {
+    await scenario(async ({ asUser }) => {
+      const backend = asUser(USERS.backend);
+      for (const cost of [150, 160, 140, 155, 2000]) {
+        await backend(SAVE, [ORG, JSON.stringify(SOURCE), JSON.stringify([{ ...ITEMS[0], unit_cost: cost }])]);
+      }
+      let m = (await backend("select * from public.cost_market($1)", [ORG])).rows.find((r) => r.concept_key === "anfitriona");
+      expect(m.samples).toBe(4);
+      expect(m.outliers).toBe(1);
+      const odd = (await backend("select id from cost_items where outlier")).rows[0].id;
+      await backend("select public.set_cost_item_counts($1, true)", [odd]);
+      m = (await backend("select * from public.cost_market($1)", [ORG])).rows.find((r) => r.concept_key === "anfitriona");
+      expect(m.samples).toBe(5);
+      await backend(SAVE, [ORG, JSON.stringify(SOURCE), JSON.stringify([{ ...ITEMS[0], concept_key: "promotora", concept: "Promotora" }])]);
+      const n = (await backend("select public.add_cost_suggestions($1, $2::jsonb) as n", [ORG, JSON.stringify([{ from_keys: ["anfitriona", "promotora"], to_key: "anfitriona", to_name: "Anfitriona o promotora", reason: "Mismo rol" }])])).rows[0].n;
+      expect(n).toBe(1);
+      const id = (await backend("select id from cost_suggestions")).rows[0].id;
+      await backend("select public.resolve_cost_suggestion($1, true)", [id]);
+      expect((await backend("select count(*)::int as n from cost_items where concept_key = 'promotora'")).rows[0].n).toBe(0);
+    });
+  });
+
+  it("nadie más ve la cola ni la usa", async () => {
+    await scenario(async ({ asUser, anon }) => {
+      await asUser(USERS.backend)(CREATE, [ORG, "{}", JSON.stringify(files(1))]);
+      for (const user of [USERS.producer, USERS.viewer, USERS.outsider]) {
+        const q = asUser(user);
+        expect((await q("select count(*)::int as n from cost_import_files")).rows[0].n).toBe(0);
+        expect(await errorOf(q, CREATE, [ORG, "{}", JSON.stringify(files(1, 9))])).toMatch(/solo del productor general/);
+        expect(await errorOf(q, CLAIM, [null, ORG, 1])).toMatch(/solo del productor general/);
+        expect(await errorOf(q, "select * from public.cost_market($1)", [ORG])).toMatch(/solo del productor general/);
+      }
+      expect(await errorOf(anon, CLAIM, [null, null, 1])).not.toBeNull();
+      expect(await errorOf(asUser(USERS.backend), CREATE, [ORG, "{}", JSON.stringify([{ ...files(1, 20)[0], path: `${OTHER_ORG}/x.xlsx` }])])).toMatch(/fuera de tu carpeta/);
+    });
+  });
+});
