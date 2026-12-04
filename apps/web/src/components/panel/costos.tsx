@@ -15,6 +15,7 @@ import {
   estimateEventInvestment,
   processCostQueueNow,
   queueCostFiles,
+  rereadCostFile,
   resolveCostReview,
   resolveCostSuggestion,
   retryCostErrors,
@@ -295,8 +296,18 @@ export function QueueProgress({ initial }: { initial: Progress | null }) {
     };
   }, [helping, active]);
 
+  const [refreshing, setRefreshing] = useState(false);
+  const update = async () => {
+    setRefreshing(true);
+    const next = await costQueueProgress();
+    setP(next);
+    router.refresh();
+    setRefreshing(false);
+  };
+
   if (!p || p.total === 0) return null;
-  const read = p.done + p.review + p.error;
+  // Cada archivo de la carga cuenta: en la biblioteca, con dudas, con error o descartado por ti.
+  const read = p.done + p.review + p.error + p.discarded;
   const pct = Math.round((read / p.total) * 100);
   return (
     <div className="space-y-2">
@@ -304,7 +315,12 @@ export function QueueProgress({ initial }: { initial: Progress | null }) {
         <p className="font-mono text-lg font-semibold">
           {read} de {p.total} leídos
         </p>
-        <p className="text-sm text-ink-muted">{active ? (helping ? "Leyendo… (también sigue con la página cerrada)" : "Leyendo en segundo plano…") : "Terminado"}</p>
+        <div className="flex items-baseline gap-3">
+          <p className="text-sm text-ink-muted">{active ? (helping ? "Leyendo… (también sigue con la página cerrada)" : "Leyendo en segundo plano…") : "Terminado"}</p>
+          <button type="button" onClick={() => void update()} disabled={refreshing} className={buttonGhost} aria-label="Actualizar el avance">
+            <span aria-hidden className={`inline-block ${refreshing ? "animate-spin" : ""}`}>↻</span> Actualizar
+          </button>
+        </div>
       </div>
       <div className="h-3 overflow-hidden rounded-full bg-surface-200" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
         <div className="h-full bg-gold-500 transition-all" style={{ width: `${pct}%` }} />
@@ -312,9 +328,23 @@ export function QueueProgress({ initial }: { initial: Progress | null }) {
       <p className="text-sm">
         <span className="text-[#8fe0b8]">{p.done} en la biblioteca</span> · <span className="text-gold-300">{p.review} con dudas</span>
         {p.error > 0 && <span className="text-[#ff6f86]"> · {p.error} con error</span>}
+        {p.discarded > 0 && (
+          <>
+            {" · "}
+            <a href="#no-entraron" className="underline">
+              {p.discarded} descartado{p.discarded === 1 ? "" : "s"} por ti
+            </a>
+          </>
+        )}
         {p.pending + p.processing > 0 && ` · ${p.pending + p.processing} por leer`}
         {p.duplicates > 0 && ` · ${p.duplicates} repetidos saltados`}
       </p>
+      {p.done > 0 && (
+        <p role="status" className="text-sm text-[#8fe0b8]">
+          ✓ Guardado. Cada archivo que la IA lee sin dudas se guarda solo en tu biblioteca: no hace falta un botón de guardar.
+          {p.review > 0 ? " Los que tienen dudas se guardan cuando los revisas abajo." : ""}
+        </p>
+      )}
       {p.lastErrors.length > 0 && <p className="text-xs text-ink-muted">Errores: {p.lastErrors.join(" · ")}</p>}
       {p.error > 0 && (
         <button
@@ -324,12 +354,39 @@ export function QueueProgress({ initial }: { initial: Progress | null }) {
             const r = await retryCostErrors();
             setNote(r.ok ? `${r.count} vuelven a la cola.` : (r.error ?? "No se pudo."));
             setHelping(true);
+            void update();
           }}
         >
           Reintentar los que fallaron
         </button>
       )}
       {note && <p role="status" className="text-sm">{note}</p>}
+    </div>
+  );
+}
+
+/** Un archivo que no entró a la biblioteca: lo vuelve a leer sin subirlo otra vez. */
+export function RereadCostFile({ fileId }: { fileId: string }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  return (
+    <div className="flex flex-col items-end gap-1">
+      <button
+        type="button"
+        disabled={busy}
+        className={buttonSecondary}
+        onClick={async () => {
+          setBusy(true);
+          const r = await rereadCostFile(fileId);
+          setBusy(false);
+          if (!r.ok) setMsg(r.error ?? "No se pudo.");
+          else router.refresh();
+        }}
+      >
+        <span aria-hidden>↻</span> {busy ? "Enviando…" : "Volver a leer"}
+      </button>
+      {msg && <p role="alert" className="text-xs text-[#ff6f86]">{msg}</p>}
     </div>
   );
 }
