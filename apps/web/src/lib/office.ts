@@ -503,3 +503,32 @@ export async function buildBriefDocx(d: BriefDocInput): Promise<Buffer> {
   const doc = new Document({ creator: "MANDO", title: d.eventName, styles: { default: { document: { run: { font: "Calibri", size: 22 } } } }, sections: [{ children }] });
   return Buffer.from(await Packer.toBuffer(doc));
 }
+
+/**
+ * Biblioteca de costos (decisión 136): todas las hojas visibles de un Excel como filas de texto,
+ * para que la IA lea un presupuesto con cualquier formato. Hasta 800 filas en total.
+ */
+export async function xlsxToRows(data: ArrayBuffer, maxRows = 800): Promise<{ sheet: string; rows: string[][] }[]> {
+  const wb = new ExcelJS.Workbook();
+  try {
+    await wb.xlsx.load(data);
+  } catch {
+    throw new Error("No pude abrir ese archivo. Guárdalo como Excel (.xlsx) o CSV e intenta de nuevo.");
+  }
+  const out: { sheet: string; rows: string[][] }[] = [];
+  let total = 0;
+  for (const ws of wb.worksheets) {
+    if (ws.state !== "visible" || total >= maxRows) continue;
+    const rows: string[][] = [];
+    ws.eachRow((r) => {
+      if (total >= maxRows) return;
+      const cells = (r.values as ExcelJS.CellValue[]).slice(1).map((v) => (v instanceof Date ? v.toISOString().slice(0, 10) : cellText(v)).trim());
+      if (cells.some(Boolean)) {
+        rows.push(cells);
+        total++;
+      }
+    });
+    if (rows.length) out.push({ sheet: ws.name, rows });
+  }
+  return out;
+}
