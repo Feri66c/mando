@@ -10421,7 +10421,6 @@ end $$;
 
 revoke execute on function public.purge_events(uuid[], text) from public, anon;
 grant execute on function public.purge_events(uuid[], text) to authenticated, service_role;
-revoke execute on function public._purging(uuid) from public, anon, authenticated;
 
 create or replace function public.mando_check()
 returns table (piece int, name text, installed boolean)
