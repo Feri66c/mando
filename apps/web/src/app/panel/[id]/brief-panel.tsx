@@ -19,6 +19,8 @@ import type { BriefDocument, BriefDoubt } from "@mando/core/data";
 import { BRIEF_MAX_CHARS, SYNOPSIS_MAX_CHARS } from "@mando/core/experience";
 import { getBrowserClient } from "@/lib/supabase/browser";
 import { AudioUpload } from "../nuevo/audio-upload";
+import { ReferencePicker, uploadReferences, type PendingRef } from "@/components/panel/referencias";
+import { referenceNumber } from "@mando/core/event-sheet";
 import { MicIcon, useDictation } from "../nuevo/use-dictation";
 
 const DOC_MAX_BYTES = 20 * 1024 * 1024;
@@ -124,7 +126,22 @@ function VoiceField({
 export function BriefForm({ eventId, brief, documents = [] }: { eventId: string; brief: Brief; documents?: BriefDocument[] }) {
   const [text, setText] = useState(brief?.summary ?? "");
   const [extra, setExtra] = useState("");
-  const [docs, setDocs] = useState<{ name: string; url: string | null }[]>(documents.map((d) => ({ name: d.name, url: d.url })));
+  const [docs, setDocs] = useState<{ name: string; url: string | null; note?: string | null }[]>(documents.map((d) => ({ name: d.name, url: d.url, note: d.note })));
+  const [refs, setRefs] = useState<PendingRef[]>([]);
+  const [refUpload, setRefUpload] = useState<{ busy: string | null; error: string | null }>({ busy: null, error: null });
+  const nextRef = Math.max(0, ...docs.map((d) => referenceNumber(d.name) ?? 0)) + 1;
+
+  /** Sube las referencias elegidas con su número y su nota; quedan en el brief y la IA las cita al procesar. */
+  async function sendRefs() {
+    if (!refs.length) return;
+    playTap("up");
+    setRefUpload({ busy: `Subiendo 0 de ${refs.length}…`, error: null });
+    const first = nextRef;
+    const r = await uploadReferences(eventId, refs, first, (done) => setRefUpload({ busy: `Subiendo ${done} de ${refs.length}…`, error: null }));
+    setDocs((prev) => [...prev, ...refs.slice(0, r.saved).map((x, i) => ({ name: `Ref. ${first + i} · ${x.file.name}`, url: null, note: x.note }))]);
+    setRefs([]);
+    setRefUpload({ busy: null, error: r.errors.length ? r.errors.join(" ") : null });
+  }
   const [upload, setUpload] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
   const [result, setResult] = useState<Processed | null>(null);
   const [synopsis, setSynopsis] = useState(brief?.synopsis ?? "");
@@ -304,11 +321,23 @@ export function BriefForm({ eventId, brief, documents = [] }: { eventId: string;
                 ) : (
                   <span>{d.name}</span>
                 )}
+                {d.note && <span className="min-w-0 truncate text-xs text-ink-muted">· {d.note}</span>}
               </li>
             ))}
           </ul>
         )}
         {brief?.documentName && <p className="text-xs text-ink-muted">Documento anterior del brief: {brief.documentName}.</p>}
+      </div>
+
+      <div className="space-y-1.5">
+        <p className={label}>Referencias</p>
+        <ReferencePicker refs={refs} onChange={setRefs} firstNumber={nextRef} disabled={!!refUpload.busy || busy || !!result} />
+        {refs.length > 0 && (
+          <button type="button" className="leer-brief boton-vivo w-full" disabled={!!refUpload.busy || busy} onClick={sendRefs}>
+            {refUpload.busy ?? `Sumar ${refs.length === 1 ? "la referencia" : `las ${refs.length} referencias`} al brief`}
+          </button>
+        )}
+        {refUpload.error && <Alert>{refUpload.error}</Alert>}
       </div>
 
       {!result && (

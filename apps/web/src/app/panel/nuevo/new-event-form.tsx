@@ -1,17 +1,22 @@
 "use client";
 
 import { useActionState, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { createEvent, type PanelState } from "@/app/actions/panel";
 import { PieceChain, TierMeter } from "@/components/panel/kit";
 import { buttonPrimary, inputClass } from "@/components/operacion/ui";
 import type { EventTemplate, TierKey } from "@mando/core/event-types";
-import { DEFAULT_TIMEZONE, ZONE_OPTIONS, zoneLabel } from "@mando/core/time";
+import { DEFAULT_TIMEZONE, ZONE_OPTIONS, zoneLabel, zonedDateTimeToIso } from "@mando/core/time";
 import {
   CUSTOM_INFO,
   CUSTOM_KIND,
+  CUSTOM_NAME_MAX,
   composeCustomTemplate,
   pickModules,
 } from "@mando/core/custom-event";
+import { referencesSection, type GeoPoint, type SocialNetwork } from "@mando/core/event-sheet";
+import { ClientTimeField, MapPicker, ServiceCodeBox, SocialFields } from "@/components/panel/ficha";
+import { ReferencePicker, uploadReferences, type PendingRef } from "@/components/panel/referencias";
 import { CustomBuilder, CustomSummary } from "./custom-builder";
 import type { SavedCustomType } from "@/lib/data";
 
@@ -19,6 +24,7 @@ const initial: PanelState = { ok: false, error: null };
 
 // Borrador del evento personalizado en este navegador: el brief puede ir y venir con el equipo
 // durante horas, así que nombre, brief y componentes se guardan solos hasta crear el evento.
+// «typeName» guarda el nombre del evento (decisión 121: un solo nombre); se llama así por los borradores viejos.
 const DRAFT_KEY = "mando:borrador-personalizado";
 type Draft = { typeName: string; brief: string; selected: string[] };
 function readDraft(): Draft | null {
@@ -46,7 +52,18 @@ export function NewEventForm({
   const [state, action, pending] = useActionState(createEvent, initial);
   const [kind, setKind] = useState(templates[0].clave);
   const [zone, setZone] = useState(DEFAULT_TIMEZONE);
+  // Un solo nombre (decisión 121): el nombre del evento es también el de su armado guardado.
   const [typeName, setTypeName] = useState("");
+  const [date, setDate] = useState("");
+  const [time, setTime] = useState("10:00");
+  const [address, setAddress] = useState("");
+  const [point, setPoint] = useState<GeoPoint | null>(null);
+  const [clientZone, setClientZone] = useState("");
+  const [social, setSocial] = useState<Partial<Record<SocialNetwork, string>>>({});
+  const [refs, setRefs] = useState<PendingRef[]>([]);
+  const [uploading, setUploading] = useState<string | null>(null);
+  const router = useRouter();
+  const keyIso = date && time ? zonedDateTimeToIso(date, time, zone) : null;
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const custom = kind === CUSTOM_KIND;
   const modules = useMemo(() => pickModules([...selected]), [selected]);
@@ -86,6 +103,26 @@ export function NewEventForm({
       /* sin almacenamiento: el borrador vive solo en pantalla */
     }
   }, [custom, restored, typeName, brief, selected]);
+  // Con referencias, el servidor devuelve el evento recién creado: se suben aquí y luego se entra a su panel.
+  const createdId = state.ok ? state.eventId : null;
+  useEffect(() => {
+    if (!createdId) return;
+    let cancelled = false;
+    (async () => {
+      setUploading(`Subiendo referencias: 0 de ${refs.length}…`);
+      const r = await uploadReferences(createdId, refs, 1, (done) => !cancelled && setUploading(`Subiendo referencias: ${done} de ${refs.length}…`));
+      if (cancelled) return;
+      const q = new URLSearchParams({ creado: "1" });
+      if (r.errors.length) q.set("refs", "incompletas");
+      if (state.sheetError) q.set("ficha", "pendiente");
+      router.push(`/panel/${createdId}?${q.toString()}`);
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [createdId]);
+  const busy = pending || !!uploading;
   const load = (name: string, keys: string[]) => {
     setTypeName(name);
     setSelected(new Set(keys));
@@ -114,6 +151,16 @@ export function NewEventForm({
       className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
     >
       <input type="hidden" name="organizacion" value={organizationId} />
+      {refs.length > 0 && (
+        <>
+          <input type="hidden" name="con_referencias" value="1" />
+          <input
+            type="hidden"
+            name="referencias_texto"
+            value={referencesSection(refs.map((r, i) => ({ n: i + 1, kind: r.kind, name: r.file.name, note: r.note })))}
+          />
+        </>
+      )}
 
       <fieldset className="min-w-0">
         <legend className="font-display text-lg font-semibold">
@@ -123,7 +170,7 @@ export function NewEventForm({
           {templates.map((t) => (
             <label
               key={t.clave}
-              className={`flex cursor-pointer items-start gap-3 p-4 transition-colors ${
+              className={`tipo-opcion flex cursor-pointer items-start gap-3 p-4 transition-colors ${
                 t.clave === kind
                   ? "bg-surface-200 outline outline-2 outline-gold-300"
                   : "bg-surface-100 hover:bg-surface-200"
@@ -203,7 +250,7 @@ export function NewEventForm({
         {custom && (
           <CustomSummary modules={modules} template={customTemplate} />
         )}
-        <section aria-live="polite" className="bg-surface-100 p-4">
+        <section aria-live="polite" className="caja-suave bg-surface-100 p-4">
           <p className="font-mono text-xs uppercase tracking-[0.16em] text-ink-muted">
             {template.nombre} · {template.piezas.length} piezas
           </p>
@@ -223,11 +270,15 @@ export function NewEventForm({
             id="nombre"
             name="nombre"
             required
-            maxLength={120}
-            placeholder="Ferias Nacionales Sodimac · Fecha 1"
-            className={inputClass}
+            maxLength={custom ? CUSTOM_NAME_MAX : 120}
+            value={typeName}
+            onChange={(e) => setTypeName(e.target.value)}
+            placeholder="Récord Guinness de marinera · Evento de la sonrisa"
+            className={`${inputClass} text-lg`}
           />
+          <p className="text-xs text-ink-muted">Un solo nombre: así lo verá todo el equipo{custom ? " y así quedará en «Tus eventos guardados»" : ""}.</p>
         </div>
+        <ServiceCodeBox />
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <label htmlFor="cliente" className={label}>
@@ -248,10 +299,12 @@ export function NewEventForm({
               id="lugar"
               name="lugar"
               maxLength={120}
+              placeholder="Parque de la Exposición"
               className={inputClass}
             />
           </div>
         </div>
+        <MapPicker address={address} onAddress={setAddress} point={point} onPoint={setPoint} named disabled={busy} />
         <fieldset>
           <legend className={label}>
             Hora clave: {template.hora_clave.toLowerCase()}
@@ -266,6 +319,8 @@ export function NewEventForm({
                 name="fecha"
                 type="date"
                 required
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
                 className={`${inputClass} font-mono`}
               />
             </div>
@@ -278,7 +333,8 @@ export function NewEventForm({
                 name="hora"
                 type="time"
                 required
-                defaultValue="10:00"
+                value={time}
+                onChange={(e) => setTime(e.target.value)}
                 className={`${inputClass} font-mono`}
               />
             </div>
@@ -307,6 +363,8 @@ export function NewEventForm({
             piezas se acomodan solas antes y después.
           </p>
         </fieldset>
+        <ClientTimeField value={clientZone} onChange={setClientZone} keyIso={keyIso} eventZone={zone} named disabled={busy} />
+        <SocialFields values={social} onChange={(k, v) => setSocial((prev) => ({ ...prev, [k]: v }))} named disabled={busy} />
         {!custom && (
           <div className="space-y-1.5">
             <label htmlFor="brief" className={label}>
@@ -324,6 +382,11 @@ export function NewEventForm({
           </div>
         )}
 
+        <section aria-label="Referencias para el brief" className="space-y-1.5">
+          <p className={label}>Referencias para el brief</p>
+          <ReferencePicker refs={refs} onChange={setRefs} disabled={busy} />
+        </section>
+
         {state.error && (
           <p
             role="alert"
@@ -332,12 +395,17 @@ export function NewEventForm({
             {state.error}
           </p>
         )}
+        {uploading && (
+          <p role="status" className="text-sm text-ink-muted">
+            Evento creado. {uploading}
+          </p>
+        )}
         <button
           type="submit"
-          disabled={pending}
-          className={`${buttonPrimary} w-full`}
+          disabled={busy}
+          className={`${buttonPrimary} boton-vivo w-full`}
         >
-          {pending ? "Creando…" : "Crear evento y armar el equipo"}
+          {pending ? "Creando…" : uploading ? "Subiendo referencias…" : "Crear evento y armar el equipo"}
         </button>
       </div>
     </form>

@@ -1013,15 +1013,62 @@ export async function fetchBrief(client: SupabaseClient, eventId: string, userId
   };
 }
 
-/** Documentos complementarios del brief (decisión 89). Sin la migración 22, la lista sale vacía. */
-export type BriefDocument = { id: string; path: string; name: string; url: string | null; createdAt: string };
+/** Documentos complementarios del brief (decisión 89). Sin la migración 22, la lista sale vacía. Las referencias traen su nota (pieza 35). */
+export type BriefDocument = { id: string; path: string; name: string; url: string | null; createdAt: string; note: string | null };
 
 export async function fetchBriefDocuments(client: SupabaseClient, eventId: string): Promise<BriefDocument[]> {
-  const { data, error } = await client.from("brief_documents").select("id, path, name, created_at").eq("event_id", eventId).order("created_at");
-  if (error || !data?.length) return [];
-  const { data: signed } = await client.storage.from("evidences").createSignedUrls(data.map((d) => d.path as string), 60 * 60);
+  type Row = { id: string; path: string; name: string; created_at: string; note?: string | null };
+  const withNote = await client.from("brief_documents").select("id, path, name, created_at, note").eq("event_id", eventId).order("created_at");
+  const res = withNote.error ? await client.from("brief_documents").select("id, path, name, created_at").eq("event_id", eventId).order("created_at") : withNote;
+  if (res.error || !res.data?.length) return [];
+  const rows = res.data as Row[];
+  const { data: signed } = await client.storage.from("evidences").createSignedUrls(rows.map((d) => d.path), 60 * 60);
   const urls = new Map((signed ?? []).map((s) => [s.path, s.signedUrl]));
-  return data.map((d) => ({ id: d.id as string, path: d.path as string, name: d.name as string, url: urls.get(d.path as string) ?? null, createdAt: d.created_at as string }));
+  return rows.map((d) => ({ id: d.id, path: d.path, name: d.name, url: urls.get(d.path) ?? null, createdAt: d.created_at, note: d.note ?? null }));
+}
+
+/** Ficha del evento (decisiones 121 a 126). Sin la pieza 35, sale con lo que ya existía y installed = false. */
+export type EventSheet = {
+  installed: boolean;
+  serviceCode: string | null;
+  createdAt: string | null;
+  address: string | null;
+  point: { lat: number; lng: number } | null;
+  clientTimezone: string | null;
+  social: Partial<Record<"instagram" | "facebook" | "tiktok" | "linkedin", string>>;
+};
+
+export async function fetchEventSheet(client: SupabaseClient, eventId: string): Promise<EventSheet> {
+  const full = await client
+    .from("events")
+    .select("service_code, created_at, venue_address, latitude, longitude, client_timezone, social_accounts")
+    .eq("id", eventId)
+    .maybeSingle();
+  if (!full.error && full.data) {
+    const d = full.data as Record<string, unknown>;
+    const lat = d.latitude as number | null;
+    const lng = d.longitude as number | null;
+    const social = (d.social_accounts && typeof d.social_accounts === "object" ? d.social_accounts : {}) as EventSheet["social"];
+    return {
+      installed: true,
+      serviceCode: (d.service_code as string | null) ?? null,
+      createdAt: (d.created_at as string | null) ?? null,
+      address: (d.venue_address as string | null) ?? null,
+      point: lat !== null && lng !== null && lat !== undefined && lng !== undefined ? { lat: Number(lat), lng: Number(lng) } : null,
+      clientTimezone: (d.client_timezone as string | null) ?? null,
+      social,
+    };
+  }
+  const { data } = await client.from("events").select("created_at, venue_address").eq("id", eventId).maybeSingle();
+  return {
+    installed: false,
+    serviceCode: null,
+    createdAt: (data?.created_at as string | null) ?? null,
+    address: (data?.venue_address as string | null) ?? null,
+    point: null,
+    clientTimezone: null,
+    social: {},
+  };
 }
 
 /** Dudas del brief de todo el evento, para el backend. La base solo se las muestra a él. */

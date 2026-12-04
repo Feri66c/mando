@@ -15,8 +15,34 @@ import { formatDate, pickZone, zonedDateTimeToIso } from "@mando/core/time";
 import { MAX_COPIES, copyMailto, copyNotice, parseCopyList } from "@mando/core/invite-copy";
 import { canSendMail, mandoMailbox, sendMail } from "@/lib/mail";
 import { DEFAULT_CRITICALITY } from "@mando/core/default-config";
+import { checkEventSheet, saveEventSheet, type SheetInput } from "./ficha";
+import { SOCIAL_NETWORKS } from "@mando/core/event-sheet";
 
-export type PanelState = { ok: boolean; error: string | null; message?: string | null; copyMailto?: string | null };
+/** La ficha que viene en el formulario de crear evento: dirección, mapa, hora del cliente y cuentas. */
+function sheetFrom(fd: FormData): SheetInput | null {
+  const lat = Number(text(fd, "lat"));
+  const lng = Number(text(fd, "lng"));
+  const social = Object.fromEntries(SOCIAL_NETWORKS.map((n) => [n.clave, text(fd, `red_${n.clave}`)]));
+  const sheet: SheetInput = {
+    address: text(fd, "direccion"),
+    point: text(fd, "lat") && text(fd, "lng") && Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null,
+    clientTimezone: text(fd, "zona_cliente"),
+    social,
+  };
+  const empty = !sheet.address && !sheet.point && !sheet.clientTimezone && Object.values(social).every((v) => !v);
+  return empty ? null : sheet;
+}
+
+export type PanelState = {
+  ok: boolean;
+  error: string | null;
+  message?: string | null;
+  copyMailto?: string | null;
+  /** Al crear un evento con referencias: la pantalla las sube a este evento y luego entra a su panel. */
+  eventId?: string | null;
+  /** Si la ficha no se pudo guardar al crear (por ejemplo, falta la pieza 35), el aviso para el panel. */
+  sheetError?: string | null;
+};
 
 const text = (fd: FormData, key: string) => String(fd.get(key) ?? "").trim();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -42,8 +68,8 @@ export async function createEvent(_prev: PanelState, formData: FormData): Promis
   let full;
   let saveAs: { name: string; modules: string[] } | null = null;
   if (kind === CUSTOM_KIND) {
-    // Evento personalizado: el nombre del tipo y los componentes marcados arman la plantilla.
-    const typeName = text(formData, "nombre_tipo");
+    // Evento personalizado: un solo nombre (decisión 121). El nombre del evento es también el de su armado guardado.
+    const typeName = text(formData, "nombre");
     const keys = formData.getAll("componente").map(String);
     const problem = checkCustom(typeName, keys);
     if (problem) return { ok: false, error: problem };
@@ -65,6 +91,11 @@ export async function createEvent(_prev: PanelState, formData: FormData): Promis
   const zone = pickZone(text(formData, "zona")); // solo las zonas de config/zonas-horarias.json
   const keyTime = zonedDateTimeToIso(text(formData, "fecha"), text(formData, "hora"), zone);
   if (!keyTime) return { ok: false, error: `Elige la fecha y la hora de: ${template.hora_clave.toLowerCase()}.` };
+  const sheet = sheetFrom(formData);
+  if (sheet) {
+    const check = await checkEventSheet(sheet);
+    if (!check.ok) return { ok: false, error: check.error };
+  }
 
   let eventId: string;
   try {
@@ -78,7 +109,8 @@ export async function createEvent(_prev: PanelState, formData: FormData): Promis
       p_key_time: keyTime,
       p_template: template,
       p_criticality: DEFAULT_CRITICALITY,
-      p_brief: text(formData, "brief") || null,
+      // Las referencias (imágenes y audios) se suman al brief con su número, para que el brief pueda decir «según Ref. 2».
+      p_brief: [text(formData, "brief"), text(formData, "referencias_texto").slice(0, 4000)].filter(Boolean).join("\n\n").slice(0, 10000) || null,
     });
     if (error) throw error;
     eventId = data as string;
@@ -89,13 +121,17 @@ export async function createEvent(_prev: PanelState, formData: FormData): Promis
   } catch (e) {
     return { ok: false, error: friendly(e) };
   }
-  redirect(`/panel/${eventId}?creado=1`);
+  // La ficha tampoco detiene el evento: si no se guarda, el panel lo avisa y se completa ahí.
+  const saved = sheet ? await saveEventSheet(eventId, sheet) : null;
+  const sheetError = saved && !saved.ok ? saved.error : null;
+  if (formData.get("con_referencias") === "1") return { ok: true, error: null, eventId, sheetError };
+  redirect(`/panel/${eventId}?creado=1${sheetError ? "&ficha=pendiente" : ""}`);
 }
 
-/** Borra un tipo personalizado guardado. Los eventos ya creados con él no cambian. */
+/** Borra un evento guardado (su armado). Los eventos ya creados con él no cambian. */
 export async function deleteCustomType(_prev: PanelState, formData: FormData): Promise<PanelState> {
   const id = text(formData, "tipo_guardado");
-  if (!UUID.test(id)) return { ok: false, error: "Tipo desconocido." };
+  if (!UUID.test(id)) return { ok: false, error: "Evento guardado desconocido." };
   try {
     const supabase = await db();
     const { error } = await supabase.rpc("delete_custom_event_type", { p_id: id });
@@ -104,7 +140,7 @@ export async function deleteCustomType(_prev: PanelState, formData: FormData): P
     return { ok: false, error: friendly(e) };
   }
   refresh();
-  return { ok: true, error: null, message: "Tipo borrado." };
+  return { ok: true, error: null, message: "Evento guardado borrado." };
 }
 
 /** Invita a una persona con su cargo. El cargo elegido define su rol y su nivel en la jerarquía. */

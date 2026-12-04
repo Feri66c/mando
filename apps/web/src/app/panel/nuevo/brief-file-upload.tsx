@@ -8,7 +8,7 @@ import { BRIEF_FILE_ACCEPT, briefFileKind } from "@mando/core/brief-file";
 const MAX_BYTES = 4 * 1024 * 1024;
 
 /** Una foto o captura grande se achica a JPG en el teléfono para que viaje liviana (y una HEIC del iPhone se vuelve JPG). */
-async function shrinkImage(file: File): Promise<File> {
+export async function shrinkImage(file: File): Promise<File> {
   if (file.size < 1.5 * 1024 * 1024 && /^image\/(png|jpeg|webp)$/.test(file.type)) return file;
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, 2000 / Math.max(bitmap.width, bitmap.height));

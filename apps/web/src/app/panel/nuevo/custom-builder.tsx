@@ -11,7 +11,6 @@ import { inputClass } from "@/components/operacion/ui";
 import {
   CUSTOM_AREAS,
   CUSTOM_BLOCKS,
-  CUSTOM_NAME_MAX,
   areaLoad,
   customModule,
   customSummary,
@@ -79,7 +78,7 @@ function Componente({
 
 const idle: PanelState = { ok: false, error: null };
 
-/** Tus tipos guardados: un toque los carga; borrar pide un segundo toque. */
+/** Tus eventos guardados: un toque los carga (nombre y componentes); borrar pide un segundo toque. */
 function SavedTypes({
   types,
   onPick,
@@ -94,9 +93,9 @@ function SavedTypes({
   const [armed, setArmed] = useState<string | null>(null);
   if (types.length === 0) return null;
   return (
-    <section aria-label="Tus tipos guardados">
-      <p className="bloque-titulo">Tus tipos guardados</p>
-      {/* qué tipo se borra: el botón de confirmar manda el formulario con este valor */}
+    <section aria-label="Tus eventos guardados">
+      <p className="bloque-titulo">Tus eventos guardados</p>
+      {/* qué evento guardado se borra: el botón de confirmar manda el formulario con este valor */}
       <input type="hidden" name="tipo_guardado" value={armed ?? ""} />
       <ul className="mt-2 grid gap-2">
         {types.map((t) => (
@@ -252,7 +251,7 @@ function BriefReader({
   );
 }
 
-/** Armado del evento personalizado: nombre del tipo, brief y componentes por bloque. */
+/** Armado del evento personalizado: eventos guardados, brief y componentes por bloque. El nombre es el del evento. */
 export function CustomBuilder({
   typeName,
   onTypeName,
@@ -282,34 +281,21 @@ export function CustomBuilder({
         types={savedTypes}
         onPick={(t) => onLoad(t.name, t.modules)}
       />
-      <div className="space-y-1.5">
-        <label htmlFor="nombre_tipo" className="block text-base font-semibold">
-          Nombre de tu tipo de evento
-        </label>
+      <label className="guardar-tipo">
         <input
-          id="nombre_tipo"
-          name="nombre_tipo"
-          required
-          maxLength={CUSTOM_NAME_MAX}
-          value={typeName}
-          onChange={(e) => onTypeName(e.target.value)}
-          className={`${inputClass} text-lg`}
+          type="checkbox"
+          name="guardar_tipo"
+          value="1"
+          defaultChecked
+          className="h-5 w-5 accent-[var(--gold-300)]"
         />
-        <p className="text-sm text-ink-muted">
-          Así lo verá todo el equipo en el evento. Marca abajo todo lo que
-          lleva.
-        </p>
-        <label className="guardar-tipo">
-          <input
-            type="checkbox"
-            name="guardar_tipo"
-            value="1"
-            defaultChecked
-            className="h-5 w-5 accent-[var(--gold-300)]"
-          />
-          Guardar este tipo para reusarlo
-        </label>
-      </div>
+        <span>
+          Guardar este evento para reusarlo
+          <span className="block text-sm font-normal text-ink-muted">
+            Queda en «Tus eventos guardados» con su nombre y sus componentes.
+          </span>
+        </span>
+      </label>
       <BriefReader brief={brief} onBrief={onBrief} onSuggest={onAdd} typeName={typeName} onTypeName={onTypeName} />
       <BriefReview typeName={typeName} brief={brief} selected={selected} onBrief={onBrief} onAdd={onAdd} onRemove={onRemove} />
       {CUSTOM_BLOCKS.map((block) => {
