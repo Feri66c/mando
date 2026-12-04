@@ -1038,6 +1038,16 @@ export type EventSheet = {
   social: Partial<Record<"instagram" | "facebook" | "tiktok" | "linkedin", string>>;
 };
 
+/** Decisión 133: la ficha de zona que armó la IA (cruda; la pantalla la limpia con normalizeZoneSheet). */
+export type EventZone = { installed: boolean; sheet: unknown; savedAt: string | null };
+
+export async function fetchEventZone(client: SupabaseClient, eventId: string): Promise<EventZone> {
+  const { data, error } = await client.from("events").select("zone_sheet, zone_sheet_at").eq("id", eventId).maybeSingle();
+  if (error) return { installed: false, sheet: null, savedAt: null };
+  const d = (data ?? {}) as Record<string, unknown>;
+  return { installed: true, sheet: d.zone_sheet ?? null, savedAt: (d.zone_sheet_at as string | null) ?? null };
+}
+
 export async function fetchEventSheet(client: SupabaseClient, eventId: string): Promise<EventSheet> {
   const full = await client
     .from("events")

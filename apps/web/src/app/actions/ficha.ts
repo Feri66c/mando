@@ -5,6 +5,7 @@
 
 import { refresh } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { geocode } from "@/lib/geocode";
 import { cleanSocial, parseCoords, pickClientZone, SOCIAL_NETWORKS, type GeoPoint, type SocialAccounts } from "@mando/core/event-sheet";
 
 export type SheetInput = {
@@ -107,17 +108,9 @@ export async function locatePlace(text: string): Promise<LocateResult> {
   }
 
   try {
-    const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=es&q=${encodeURIComponent(q)}`;
-    const res = await fetch(url, {
-      headers: { "User-Agent": "MANDO/1.0 (https://mando-sage.vercel.app)", Accept: "application/json" },
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!res.ok) throw new Error(String(res.status));
-    const rows = (await res.json()) as { lat: string; lon: string; display_name?: string }[];
-    const first = rows[0];
-    const point = first ? parseCoords(`${first.lat},${first.lon}`) : null;
-    if (!point) return { ok: false, error: "No encontré esa dirección en el mapa. Agrega el distrito y la ciudad, o pega el enlace de Google Maps." };
-    return { ok: true, point, label: first.display_name ?? null };
+    const hit = await geocode(q);
+    if (!hit) return { ok: false, error: "No encontré esa dirección en el mapa. Agrega el distrito y la ciudad, o pega el enlace de Google Maps." };
+    return { ok: true, point: hit.point, label: hit.label };
   } catch {
     return { ok: false, error: "El buscador de mapas no respondió. Pega el enlace de Google Maps del lugar o usa «Estoy aquí»." };
   }

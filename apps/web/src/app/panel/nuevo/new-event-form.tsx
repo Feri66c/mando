@@ -16,6 +16,7 @@ import {
 } from "@mando/core/custom-event";
 import { referencesSection, type GeoPoint, type SocialNetwork } from "@mando/core/event-sheet";
 import { ClientTimeField, MapPicker, ServiceCodeBox, SocialFields } from "@/components/panel/ficha";
+import type { ZoneSheet } from "@mando/core/zone-sheet";
 import { ReferencePicker, uploadReferences, type PendingRef } from "@/components/panel/referencias";
 import { CustomBuilder, CustomSummary } from "./custom-builder";
 import { briefReadyToLaunch } from "@mando/core/brief-approval";
@@ -65,6 +66,8 @@ export function NewEventForm({
   const campaign = mode === "campana";
   const [address, setAddress] = useState("");
   const [point, setPoint] = useState<GeoPoint | null>(null);
+  const [venue, setVenue] = useState("");
+  const [zoneSheet, setZoneSheet] = useState<ZoneSheet | null>(null);
   const [clientZone, setClientZone] = useState("");
   const [social, setSocial] = useState<Partial<Record<SocialNetwork, string>>>({});
   const [refs, setRefs] = useState<PendingRef[]>([]);
@@ -354,12 +357,24 @@ export function NewEventForm({
               id="lugar"
               name="lugar"
               maxLength={120}
+              onChange={(e) => setVenue(e.target.value)}
               placeholder="Parque de la Exposición"
               className={inputClass}
             />
           </div>
         </div>
-        <MapPicker address={address} onAddress={setAddress} point={point} onPoint={setPoint} named disabled={busy} />
+        <MapPicker
+          address={address}
+          onAddress={setAddress}
+          point={point}
+          onPoint={setPoint}
+          named
+          disabled={busy}
+          near={venue}
+          when={!campaign && date ? `${date} ${time}` : undefined}
+          zone={zoneSheet}
+          onZone={setZoneSheet}
+        />
         <fieldset>
           <legend className={label}>
             {campaign ? "Acciones de la campaña" : `Hora clave: ${template.hora_clave.toLowerCase()}`}

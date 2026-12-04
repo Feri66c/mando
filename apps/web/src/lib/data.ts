@@ -48,6 +48,7 @@ import {
   fetchBriefDoubts,
   fetchBriefDocuments,
   fetchEventSheet,
+  fetchEventZone,
   fetchProfileName,
   fetchRouteItems,
   fetchRouteVersions,
@@ -299,6 +300,10 @@ export async function getBriefDocuments(eventId: string) {
 /** Ficha del evento: código interno, dirección y mapa, hora del cliente y cuentas oficiales. */
 export async function getEventSheet(eventId: string) {
   return fetchEventSheet(await requireClient(), eventId);
+}
+
+export async function getEventZone(eventId: string) {
+  return fetchEventZone(await requireClient(), eventId);
 }
 
 /** Dudas sobre el brief, para el backend. */

@@ -5,7 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { revokeInvitation } from "@/app/actions/panel";
 import { Eyebrow, LevelBadge, PanelShell, PieceChain, TierMeter } from "@/components/panel/kit";
 import { Card, Empty, buttonGhost, buttonSecondary } from "@/components/operacion/ui";
-import { getAreas, getBrief, getBriefDocuments, getBriefDoubts, getCampaignTags, getCurrentUser, getEventSheet, getMyLook, getMyOrgBrand, getEventTemplate, getFaces, getMyEvent, getPendingInvitations, getPrintSettings, getTeam } from "@/lib/data";
+import { getAreas, getBrief, getBriefDocuments, getBriefDoubts, getCampaignTags, getCurrentUser, getEventSheet, getEventZone, getMyLook, getMyOrgBrand, getEventTemplate, getFaces, getMyEvent, getPendingInvitations, getPrintSettings, getTeam } from "@/lib/data";
 import { Cara } from "@/components/perfil/cara";
 import { PhotoUpload } from "@/components/perfil/editar";
 import { SUGGESTED_AREAS } from "@mando/core/command";
@@ -15,6 +15,7 @@ import { BriefForm, DoubtAnswer } from "./brief-panel";
 import { SheetForm } from "./ficha-panel";
 import { PrintablesForm } from "./imprimir-panel";
 import { clientTime } from "@mando/core/event-sheet";
+import { normalizeZoneSheet } from "@mando/core/zone-sheet";
 import { CopyButton, InviteForm, SendInviteButton } from "./invite-form";
 import { canSendMail } from "@/lib/mail";
 
@@ -40,7 +41,7 @@ export default async function EventTeamPage({
   if (!event) notFound();
   if (event.role !== "backend") redirect(`/eventos/${id}`); // solo el productor general arma el equipo
 
-  const [areas, { template }, team, invitations, brief, doubts, briefDocuments, headerList, sheet, print, campaignOf] = await Promise.all([
+  const [areas, { template }, team, invitations, brief, doubts, briefDocuments, headerList, sheet, print, campaignOf, zoneRow] = await Promise.all([
     getAreas(id).catch(() => []),
     getEventTemplate(id),
     getTeam(id),
@@ -52,6 +53,7 @@ export default async function EventTeamPage({
     getEventSheet(id),
     getPrintSettings(id).catch(() => ({ modules: [] as string[], printable: [] as string[] })),
     getCampaignTags([id]),
+    getEventZone(id).catch(() => ({ installed: false, sheet: null, savedAt: null })),
   ]);
   const campaign = campaignOf[id] ?? null;
   const forClient = event.startsAt && sheet.clientTimezone ? clientTime(event.startsAt, event.timezone, sheet.clientTimezone) : null;
@@ -133,7 +135,7 @@ export default async function EventTeamPage({
           Código interno, dirección con su mapa, la hora del cliente y las cuentas oficiales. Todo sale en el brief en PDF.
         </p>
         <Card>
-          <SheetForm eventId={id} sheet={sheet} keyIso={event.startsAt} eventZone={event.timezone} />
+          <SheetForm eventId={id} sheet={sheet} keyIso={event.startsAt} eventZone={event.timezone} venue={event.venueName} zone={normalizeZoneSheet(zoneRow.sheet)} />
         </Card>
       </section>
 

@@ -3,7 +3,10 @@
 // Piezas de la ficha del evento (decisiones 121 a 126). Las usan la pantalla de crear evento y el panel del evento.
 
 import { useState, useTransition } from "react";
-import { locatePlace } from "@/app/actions/ficha";
+import { analyzeAccess, findPlace, saveZoneSheet } from "@/app/actions/ubicacion";
+import { ZoneSheetView } from "@/components/panel/zona";
+import { whatsappLink } from "@mando/core/guests";
+import { guessAddress, placeShareText, type PlaceGuess, type ZoneSheet } from "@mando/core/zone-sheet";
 import { playTap } from "@/components/operacion/pieza";
 import { buttonGhost, inputClass } from "@/components/operacion/ui";
 import {
@@ -54,7 +57,11 @@ export function ServiceCodeBox({ code, createdAt }: { code?: string | null; crea
   );
 }
 
-/** Dirección del evento y su punto en el mapa, con Google Maps y Waze. */
+/**
+ * Dirección del evento y su punto en el mapa (decisiones 121 y 133). La IA corrige y completa lo que escribió el productor
+ * y pregunta «¿Quisiste decir…?» antes de usarlo; el lugar se abre en Google Maps o Waze y se manda por WhatsApp;
+ * «Analizar accesos» arma la ficha de zona de referencia.
+ */
 export function MapPicker({
   address,
   onAddress,
@@ -62,38 +69,81 @@ export function MapPicker({
   onPoint,
   named = false,
   disabled,
+  near = "",
+  eventId,
+  when,
+  zone = null,
+  onZone,
 }: {
   address: string;
   onAddress: (v: string) => void;
   point: GeoPoint | null;
   onPoint: (p: GeoPoint | null) => void;
-  /** En un formulario: manda direccion, lat y lng con él. */
+  /** En un formulario: manda direccion, lat, lng y zona con él. */
   named?: boolean;
   disabled?: boolean;
+  /** Pista de ciudad o lugar (el campo «Lugar»), para que la IA no confunda dos sitios con el mismo nombre. */
+  near?: string;
+  /** Si el evento ya existe, la ficha de zona se guarda en él. */
+  eventId?: string;
+  /** Fecha y hora del evento, para las alertas de tráfico. */
+  when?: string;
+  zone?: ZoneSheet | null;
+  onZone?: (z: ZoneSheet | null) => void;
 }) {
   const [link, setLink] = useState("");
   const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [guess, setGuess] = useState<{ g: PlaceGuess & { aproximado: boolean }; point: GeoPoint | null } | null>(null);
   const [busy, startBusy] = useTransition();
+  const [analyzing, startAnalyzing] = useTransition();
+  const [zoneNote, setZoneNote] = useState<{ ok: boolean; text: string } | null>(null);
   const links = mapLinks({ address, point });
+  const share = links ? whatsappLink(placeShareText({ name: zone?.lugar ?? null, address: address.trim() || null, google: links.google, waze: links.waze })) : null;
 
   function locate(text: string) {
-    if (!text.trim()) return setError("Escribe la dirección o pega el enlace del mapa.");
+    if (!text.trim()) return setError("Escribe la dirección o el nombre del lugar, o pega el enlace del mapa.");
     playTap("up");
     setError(null);
     setNote(null);
+    setGuess(null);
     startBusy(async () => {
-      const r = await locatePlace(text);
+      const r = await findPlace(text, near);
       if (!r.ok) return setError(r.error);
+      if (r.guess?.corregido) return setGuess({ g: r.guess, point: r.point });
+      if (!r.point) return setError("No encontré ese lugar en el mapa. Pega el enlace de Google Maps o usa «Estoy aquí».");
       onPoint(r.point);
-      setNote(r.label ? `Lo ubiqué en: ${r.label}. Revisa que el punto sea el correcto.` : "Ubicación lista. Revisa que el punto sea el correcto.");
+      if (r.guess?.aproximado) setNote("Punto aproximado de la IA: revísalo en el mapa. Si no es exacto, pega el enlace de Google Maps.");
+      else setNote(r.label ? `Lo ubiqué en: ${r.label}. Revisa que el punto sea el correcto.` : "Ubicación lista. Revisa que el punto sea el correcto.");
     });
+  }
+
+  function acceptGuess() {
+    if (!guess) return;
+    playTap("up");
+    onAddress(guessAddress(guess.g));
+    if (guess.point) onPoint(guess.point);
+    setNote(
+      guess.point
+        ? guess.g.aproximado
+          ? "Listo. El punto es aproximado: revísalo en el mapa."
+          : "Listo. Revisa que el punto del mapa sea el correcto."
+        : "Dirección corregida. No encontré el punto exacto: pega el enlace de Google Maps o usa «Estoy aquí».",
+    );
+    setGuess(null);
+  }
+
+  function rejectGuess() {
+    playTap("down");
+    setGuess(null);
+    setNote("Escribe el nombre del lugar con el distrito y la ciudad, o pega el enlace de Google Maps.");
   }
 
   function here() {
     if (!navigator.geolocation) return setError("Este teléfono no comparte su ubicación.");
     playTap("up");
     setError(null);
+    setGuess(null);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         onPoint({ lat: Math.round(pos.coords.latitude * 1e6) / 1e6, lng: Math.round(pos.coords.longitude * 1e6) / 1e6 });
@@ -104,10 +154,38 @@ export function MapPicker({
     );
   }
 
+  function analyze() {
+    playTap("up");
+    setZoneNote(null);
+    startAnalyzing(async () => {
+      const r = await analyzeAccess({ eventId: eventId ?? null, address, point, when: when ?? null });
+      if (!r.ok) return setZoneNote({ ok: false, text: r.error });
+      onZone?.(r.sheet);
+      if (eventId)
+        setZoneNote(
+          r.saved
+            ? { ok: true, text: "Ficha de zona guardada en el evento. Quedó en la bitácora." }
+            : { ok: false, text: r.saveError ?? "La ficha no se guardó." },
+        );
+      else setZoneNote({ ok: true, text: "Se guarda en el evento al crearlo." });
+    });
+  }
+
+  function removeZone() {
+    playTap("down");
+    setZoneNote(null);
+    if (!eventId) return onZone?.(null);
+    startAnalyzing(async () => {
+      const r = await saveZoneSheet(eventId, null);
+      if (!r.ok) return setZoneNote({ ok: false, text: r.error });
+      onZone?.(null);
+    });
+  }
+
   return (
     <div className="space-y-2">
       <label htmlFor="direccion" className={label}>
-        Dirección del evento
+        Dirección o nombre del lugar
       </label>
       <input
         id="direccion"
@@ -116,10 +194,17 @@ export function MapPicker({
         value={address}
         disabled={disabled}
         onChange={(e) => onAddress(e.target.value)}
-        placeholder="Av. Javier Prado Este 4200, Santiago de Surco, Lima"
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            locate(address);
+          }
+        }}
+        placeholder="Parque de la Exposición, Lima · o Av. Javier Prado Este 4200, Surco"
         className={inputClass}
         autoComplete="street-address"
       />
+      <p className="text-xs text-ink-muted">No importa si no conoces la zona: escríbelo como te lo dijeron y la IA de MANDO lo corrige y lo ubica.</p>
       <div className="grid grid-cols-2 gap-2">
         <button type="button" className="mapa-boton boton-vivo" disabled={disabled || busy} onClick={() => locate(address)}>
           {busy ? "Buscando…" : "Ubicar en el mapa"}
@@ -128,6 +213,27 @@ export function MapPicker({
           Estoy aquí
         </button>
       </div>
+      {guess && (
+        <div className="quisiste" role="alertdialog" aria-label="¿Quisiste decir?">
+          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-gold-300">¿Quisiste decir…?</p>
+          {guess.g.nombre && <p className="mt-1 text-lg font-semibold leading-snug">{guess.g.nombre}</p>}
+          <p className="text-sm">{guess.g.direccion}</p>
+          {guess.g.nota && <p className="mt-1 text-xs text-ink-muted">{guess.g.nota}</p>}
+          {guess.point && (
+            <div className="mapa-marco mt-2">
+              <iframe title="Mapa del lugar sugerido" src={mapEmbedUrl(guess.point)} loading="lazy" className="block h-40 w-full border-0" referrerPolicy="no-referrer" />
+            </div>
+          )}
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <button type="button" className="mapa-boton boton-vivo" onClick={acceptGuess} disabled={disabled}>
+              Sí, es ahí
+            </button>
+            <button type="button" className="mapa-boton" onClick={rejectGuess} disabled={disabled}>
+              No, es otro
+            </button>
+          </div>
+        </div>
+      )}
       <input
         aria-label="Enlace de Google Maps o Waze"
         value={link}
@@ -146,6 +252,7 @@ export function MapPicker({
         <>
           <input type="hidden" name="lat" value={point?.lat ?? ""} />
           <input type="hidden" name="lng" value={point?.lng ?? ""} />
+          <input type="hidden" name="zona" value={zone ? JSON.stringify(zone) : ""} />
         </>
       )}
       {error && (
@@ -163,17 +270,60 @@ export function MapPicker({
         </div>
       )}
       {links && (
-        <div className="flex flex-wrap gap-2">
-          <a href={links.google} target="_blank" rel="noreferrer" className={buttonGhost}>
-            Abrir en Google Maps
-          </a>
-          <a href={links.waze} target="_blank" rel="noreferrer" className={buttonGhost}>
-            Abrir en Waze
-          </a>
-          {point && (
-            <button type="button" className="min-h-11 px-3 text-sm text-ink-muted underline-offset-4 hover:underline" onClick={() => onPoint(null)} disabled={disabled}>
-              Quitar el punto
+        <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-2">
+            <a href={links.google} target="_blank" rel="noreferrer" className="mapa-boton">
+              Ir con Google Maps
+            </a>
+            <a href={links.waze} target="_blank" rel="noreferrer" className="mapa-boton">
+              Ir con Waze
+            </a>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {share && (
+              <a href={share} target="_blank" rel="noreferrer" className={buttonGhost}>
+                Mandar el lugar por WhatsApp
+              </a>
+            )}
+            {point && (
+              <button type="button" className="min-h-11 px-3 text-sm text-ink-muted underline-offset-4 hover:underline" onClick={() => onPoint(null)} disabled={disabled}>
+                Quitar el punto
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+      {(address.trim() || point) && (
+        <div className="zona-caja">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold">¿Quieres analizar las zonas de acceso?</p>
+              <p className="text-xs text-ink-muted">Avenidas, ingresos de carga y público, evacuación, estacionamiento, clínica, comisaría y tráfico. Es una referencia.</p>
+            </div>
+            <button type="button" className="mapa-boton boton-vivo" disabled={disabled || analyzing || busy} onClick={analyze}>
+              {analyzing ? "Analizando la zona…" : zone ? "Analizar de nuevo" : "Analizar accesos"}
             </button>
+          </div>
+          {analyzing && <p className="mt-2 text-xs text-ink-muted">La IA busca el lugar en internet. Puede tardar hasta un minuto.</p>}
+          {zoneNote && (
+            <p role={zoneNote.ok ? "status" : "alert"} className={`mt-2 text-sm ${zoneNote.ok ? "text-ok" : "text-[#ff6f86]"}`}>
+              {zoneNote.text}
+            </p>
+          )}
+          {zone && (
+            <div className="mt-3 space-y-2">
+              <ZoneSheetView sheet={zone} />
+              <div className="flex flex-wrap gap-2">
+                {eventId && (
+                  <a href={`/eventos/${eventId}/locacion#zona`} className={buttonGhost}>
+                    Ver e imprimir
+                  </a>
+                )}
+                <button type="button" className="min-h-11 px-3 text-sm text-ink-muted underline-offset-4 hover:underline" onClick={removeZone} disabled={disabled || analyzing}>
+                  Quitar la ficha de zona
+                </button>
+              </div>
+            </div>
           )}
         </div>
       )}

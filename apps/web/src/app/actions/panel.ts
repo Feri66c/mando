@@ -16,6 +16,8 @@ import { MAX_COPIES, copyMailto, copyNotice, parseCopyList } from "@mando/core/i
 import { canSendMail, mandoMailbox, sendMail } from "@/lib/mail";
 import { DEFAULT_CRITICALITY } from "@mando/core/default-config";
 import { checkEventSheet, saveEventSheet, type SheetInput } from "./ficha";
+import { saveZoneSheet } from "./ubicacion";
+import { normalizeZoneSheet, type ZoneSheet } from "@mando/core/zone-sheet";
 import { SOCIAL_NETWORKS } from "@mando/core/event-sheet";
 import { checkCampaignActions, type CampaignActionInput } from "@mando/core/campaign";
 
@@ -32,6 +34,17 @@ function sheetFrom(fd: FormData): SheetInput | null {
   };
   const empty = !sheet.address && !sheet.point && !sheet.clientTimezone && Object.values(social).every((v) => !v);
   return empty ? null : sheet;
+}
+
+/** Decisión 133: la ficha de zona que se armó antes de crear el evento. */
+function zoneFrom(fd: FormData): ZoneSheet | null {
+  const raw = text(fd, "zona");
+  if (!raw) return null;
+  try {
+    return normalizeZoneSheet(JSON.parse(raw));
+  } catch {
+    return null;
+  }
 }
 
 export type PanelState = {
@@ -135,7 +148,9 @@ export async function createEvent(_prev: PanelState, formData: FormData): Promis
   }
   // La ficha tampoco detiene el evento: si no se guarda, el panel lo avisa y se completa ahí.
   const saved = sheet ? await saveEventSheet(eventId, sheet) : null;
-  const sheetError = saved && !saved.ok ? saved.error : null;
+  const zoneSheet = zoneFrom(formData);
+  const zoneSaved = zoneSheet ? await saveZoneSheet(eventId, zoneSheet) : null;
+  const sheetError = saved && !saved.ok ? saved.error : zoneSaved && !zoneSaved.ok ? zoneSaved.error : null;
   if (formData.get("con_referencias") === "1") return { ok: true, error: null, eventId, sheetError };
   redirect(`/panel/${eventId}?creado=1${sheetError ? "&ficha=pendiente" : ""}`);
 }
@@ -222,6 +237,15 @@ async function createCampaignFrom(
       const sheet = ownPlace[i] ? { ...c.sheet, address: "", point: null } : c.sheet;
       const saved = await saveEventSheet(id, sheet);
       if (!saved.ok) sheetError = saved.error;
+    }
+  }
+  // La ficha de zona va con la dirección: solo a los puntos sin locación propia.
+  const zoneSheet = zoneFrom(formData);
+  if (zoneSheet) {
+    for (const [i, id] of eventIds.entries()) {
+      if (ownPlace[i]) continue;
+      const saved = await saveZoneSheet(id, zoneSheet);
+      if (!saved.ok) sheetError ??= saved.error;
     }
   }
   if (formData.get("con_referencias") === "1" && eventIds[0]) {

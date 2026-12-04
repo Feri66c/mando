@@ -1579,3 +1579,36 @@ html[data-modo="sobrio"] body.tema-operacion::before { background: #121620; }
 .campana-punto-n { font-family: var(--font-mono, monospace); font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-muted); }
 .campana-accion { padding: 1rem; background: var(--surface-100); box-shadow: inset 3px 0 0 var(--gold-300); }
 .campana-accion .campana-dia { background: var(--surface-200); }
+
+/* ---- Asistente de ubicación (decisión 133): «¿Quisiste decir…?» y la ficha de zona ---- */
+.quisiste {
+  padding: 0.85rem 1rem; border-radius: 1rem; background: var(--surface-100);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--gold-300) 70%, transparent), 0 0 24px color-mix(in srgb, var(--gold-300) 12%, transparent);
+}
+.zona-caja { margin-top: 0.5rem; padding: 0.85rem 1rem; border-radius: 1rem; background: var(--surface-100); box-shadow: inset 0 0 0 1px var(--line); }
+.zona-ficha { display: grid; gap: 0.85rem; }
+.zona-cabeza { display: grid; gap: 0.3rem; }
+.zona-sello {
+  justify-self: start; padding: 0.2rem 0.65rem; border-radius: 999px; font-family: var(--font-mono, ui-monospace), monospace;
+  font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--navy-950, #061428); background: var(--ok, #3ddc97);
+}
+.zona-sello[data-nivel="media"] { background: var(--gold-300, #f5c76b); }
+.zona-sello[data-nivel="alta"] { color: #fff; background: #e11d48; }
+.zona-resumen { font-size: 1.02rem; font-weight: 600; line-height: 1.35; }
+.zona-mapa { border-radius: 1rem; }
+.zona-rejilla { display: grid; gap: 0.6rem; }
+@media (min-width: 640px) { .zona-rejilla { grid-template-columns: 1fr 1fr; } }
+.zona-bloque { padding: 0.75rem 0.85rem; border-radius: 0.9rem; background: var(--surface-200); box-shadow: inset 0 0 0 1px var(--line); break-inside: avoid; }
+.zona-bloque h3 { display: flex; align-items: center; gap: 0.45rem; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ice-300); }
+.zona-bloque[data-zona="trafico"] h3 { color: #ff6f86; }
+.zona-bloque[data-zona="evacuacion"] h3 { color: var(--ok, #3ddc97); }
+.zona-bloque[data-zona="servicios"] h3 { color: var(--gold-300); }
+.zona-bloque ul { margin-top: 0.4rem; display: grid; gap: 0.25rem; font-size: 0.92rem; line-height: 1.35; }
+.zona-bloque li { padding-left: 0.9rem; position: relative; }
+.zona-bloque li::before { content: ""; position: absolute; left: 0; top: 0.55em; width: 0.38rem; height: 0.38rem; border-radius: 999px; background: currentColor; opacity: 0.45; }
+.zona-pie { display: grid; gap: 0.35rem; }
+.zona-referencia { padding: 0.55rem 0.75rem; border-radius: 0.75rem; font-size: 0.82rem; line-height: 1.35; background: color-mix(in srgb, var(--gold-300) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold-300) 35%, transparent); }
+@media print {
+  .zona-bloque { background: #fff; }
+  .zona-ficha * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

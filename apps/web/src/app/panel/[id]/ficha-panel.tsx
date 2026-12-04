@@ -7,9 +7,26 @@ import { playTap } from "@/components/operacion/pieza";
 import { buttonPrimary } from "@/components/operacion/ui";
 import type { EventSheet } from "@mando/core/data";
 import type { GeoPoint, SocialNetwork } from "@mando/core/event-sheet";
+import { formatDate, formatTime } from "@mando/core/time";
+import type { ZoneSheet } from "@mando/core/zone-sheet";
 
 /** Ficha del evento en su panel (decisiones 121 a 126): el código queda fijo; lo demás se completa o corrige aquí. */
-export function SheetForm({ eventId, sheet, keyIso, eventZone }: { eventId: string; sheet: EventSheet; keyIso: string | null; eventZone: string }) {
+export function SheetForm({
+  eventId,
+  sheet,
+  keyIso,
+  eventZone,
+  venue,
+  zone: savedZone,
+}: {
+  eventId: string;
+  sheet: EventSheet;
+  keyIso: string | null;
+  eventZone: string;
+  venue?: string | null;
+  zone?: ZoneSheet | null;
+}) {
+  const [zone, setZone] = useState<ZoneSheet | null>(savedZone ?? null);
   const [address, setAddress] = useState(sheet.address ?? "");
   const [point, setPoint] = useState<GeoPoint | null>(sheet.point);
   const [clientZone, setClientZone] = useState(sheet.clientTimezone ?? "");
@@ -34,7 +51,18 @@ export function SheetForm({ eventId, sheet, keyIso, eventZone }: { eventId: stri
           Falta instalar la pieza 35 en la base de datos: hasta entonces el evento no tiene código interno y la ficha no se guarda. Te la dejé lista en Supabase.
         </p>
       )}
-      <MapPicker address={address} onAddress={setAddress} point={point} onPoint={setPoint} disabled={saving} />
+      <MapPicker
+        address={address}
+        onAddress={setAddress}
+        point={point}
+        onPoint={setPoint}
+        disabled={saving}
+        near={venue ?? ""}
+        eventId={eventId}
+        when={keyIso ? `${formatDate(keyIso, eventZone)}, ${formatTime(keyIso, eventZone)}` : undefined}
+        zone={zone}
+        onZone={setZone}
+      />
       <ClientTimeField value={clientZone} onChange={setClientZone} keyIso={keyIso} eventZone={eventZone} disabled={saving} />
       <SocialFields values={social} onChange={(k, v) => setSocial((prev) => ({ ...prev, [k]: v }))} disabled={saving} />
       {result && (
