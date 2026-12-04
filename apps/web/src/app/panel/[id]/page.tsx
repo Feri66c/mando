@@ -5,13 +5,15 @@ import { notFound, redirect } from "next/navigation";
 import { revokeInvitation } from "@/app/actions/panel";
 import { Eyebrow, LevelBadge, PanelShell, PieceChain, TierMeter } from "@/components/panel/kit";
 import { Card, Empty, buttonGhost, buttonSecondary } from "@/components/operacion/ui";
-import { getAreas, getBrief, getBriefDocuments, getBriefDoubts, getCurrentUser, getMyLook, getMyOrgBrand, getEventTemplate, getFaces, getMyEvent, getPendingInvitations, getTeam } from "@/lib/data";
+import { getAreas, getBrief, getBriefDocuments, getBriefDoubts, getCurrentUser, getEventSheet, getMyLook, getMyOrgBrand, getEventTemplate, getFaces, getMyEvent, getPendingInvitations, getTeam } from "@/lib/data";
 import { Cara } from "@/components/perfil/cara";
 import { PhotoUpload } from "@/components/perfil/editar";
 import { SUGGESTED_AREAS } from "@mando/core/command";
 import { DEFAULT_CARGOS, LEVEL_LABEL, TIERS, invitationMessage, type TierKey } from "@mando/core/event-types";
 import { formatDate, formatTime } from "@mando/core/time";
 import { BriefForm, DoubtAnswer } from "./brief-panel";
+import { SheetForm } from "./ficha-panel";
+import { clientTime } from "@mando/core/event-sheet";
 import { CopyButton, InviteForm, SendInviteButton } from "./invite-form";
 import { canSendMail } from "@/lib/mail";
 
@@ -27,17 +29,17 @@ export default async function EventTeamPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ creado?: string }>;
+  searchParams: Promise<{ creado?: string; ficha?: string; refs?: string }>;
 }) {
   const { id } = await params;
-  const { creado } = await searchParams;
+  const { creado, ficha, refs } = await searchParams;
   if (!UUID.test(id)) notFound();
   const user = await getCurrentUser();
   const event = await getMyEvent(id, user.id);
   if (!event) notFound();
   if (event.role !== "backend") redirect(`/eventos/${id}`); // solo el productor general arma el equipo
 
-  const [areas, { template }, team, invitations, brief, doubts, briefDocuments, headerList] = await Promise.all([
+  const [areas, { template }, team, invitations, brief, doubts, briefDocuments, headerList, sheet] = await Promise.all([
     getAreas(id).catch(() => []),
     getEventTemplate(id),
     getTeam(id),
@@ -46,7 +48,9 @@ export default async function EventTeamPage({
     getBriefDoubts(id),
     getBriefDocuments(id).catch(() => []),
     headers(),
+    getEventSheet(id),
   ]);
+  const forClient = event.startsAt && sheet.clientTimezone ? clientTime(event.startsAt, event.timezone, sheet.clientTimezone) : null;
   const faces = await getFaces(team.map((m) => m.profileId));
   const cargos = template?.cargos ?? [...DEFAULT_CARGOS];
   const host = headerList.get("x-forwarded-host") ?? headerList.get("host") ?? "";
@@ -62,7 +66,17 @@ export default async function EventTeamPage({
 
       {creado && (
         <p role="status" className="mt-4 bg-gold-500/15 px-4 py-3 text-sm">
-          Evento creado con {template?.piezas.length ?? 0} piezas. Ahora invita a tu equipo y al cliente.
+          Evento creado con {template?.piezas.length ?? 0} piezas{sheet.serviceCode ? ` · código ${sheet.serviceCode}` : ""}. Ahora invita a tu equipo y al cliente.
+        </p>
+      )}
+      {ficha === "pendiente" && (
+        <p role="status" className="ambar mt-3 text-sm">
+          El evento se creó, pero su ficha (dirección, hora del cliente y redes) no se guardó. Complétala abajo, en «Ficha del evento».
+        </p>
+      )}
+      {refs === "incompletas" && (
+        <p role="status" className="ambar mt-3 text-sm">
+          Algunas referencias no se subieron. Vuelve a subirlas en el brief, con «Imágenes de referencia» o «Audios de referencia».
         </p>
       )}
 
@@ -76,11 +90,21 @@ export default async function EventTeamPage({
           {event.startsAt && (
             <p className="mt-2 font-mono text-sm text-ink-muted">
               {template?.hora_clave ?? "Inicio"}: {formatDate(event.startsAt, event.timezone)} · {formatTime(event.startsAt, event.timezone)}
+              {forClient && (
+                <span className="block text-ice-300">
+                  Cliente en {forClient.place}: {forClient.time}
+                  {forClient.dayShift ? ` del ${forClient.day}` : ""} ({forClient.diffText})
+                </span>
+              )}
             </p>
           )}
+          {sheet.serviceCode && <p className="mt-1 font-mono text-xs uppercase tracking-[0.14em] text-ink-muted">{sheet.serviceCode}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {event.tier && <TierMeter tier={event.tier} label={`Tamaño ${TIERS[event.tier as TierKey]?.nombre ?? event.tier}`} />}
+          <Link href={`/panel/${id}/brief`} className={`${buttonSecondary} boton-vivo`}>
+            Brief en PDF · Imprimir
+          </Link>
           <Link href={`/eventos/${id}`} className={buttonSecondary}>
             Abrir el evento
           </Link>
@@ -93,6 +117,16 @@ export default async function EventTeamPage({
           <PieceChain pieces={template.piezas} />
         </section>
       )}
+
+      <section className="mt-10">
+        <h2 className="mb-1 font-display text-lg font-semibold">Ficha del evento</h2>
+        <p className="mb-3 text-sm text-ink-muted">
+          Código interno, dirección con su mapa, la hora del cliente y las cuentas oficiales. Todo sale en el brief en PDF.
+        </p>
+        <Card>
+          <SheetForm eventId={id} sheet={sheet} keyIso={event.startsAt} eventZone={event.timezone} />
+        </Card>
+      </section>
 
       <section className="mt-10">
         <h2 className="mb-1 font-display text-lg font-semibold">Brief del evento</h2>

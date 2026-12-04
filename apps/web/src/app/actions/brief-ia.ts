@@ -73,6 +73,37 @@ export async function registerBriefDocument(eventId: string, path: string, name:
   return { ok: true, name };
 }
 
+/**
+ * Una referencia del brief (decisión 125): imagen o audio con su número («Ref. 2 · spot.mp3») y una nota con lo que
+ * hay que tomar de ella o lo que dice el audio. Sin la pieza 35, la referencia se guarda igual, sin la nota.
+ */
+export async function registerBriefReference(eventId: string, path: string, name: string, note: string): Promise<DocState> {
+  const ev = await backendEvent(eventId);
+  if (typeof ev === "string") return { ok: false, error: ev };
+  const supabase = await createClient();
+  if (!supabase) return { ok: false, error: "La app aún no está conectada a Supabase." };
+  const cleanNote = String(note ?? "").trim().slice(0, 4000);
+  let { error } = await supabase.rpc("add_brief_document", { p_event: eventId, p_path: path, p_name: name, p_note: cleanNote || null });
+  if (error && /schema cache|does not exist|Could not find/i.test(error.message)) {
+    ({ error } = await supabase.rpc("add_brief_document", { p_event: eventId, p_path: path, p_name: name }));
+  }
+  if (error) return { ok: false, error: error.message };
+  refresh();
+  return { ok: true, name };
+}
+
+/** Las referencias del brief con su nota, para que la IA pueda citarlas («según Ref. 2»). */
+async function referenceNotes(eventId: string): Promise<string> {
+  const supabase = await createClient();
+  if (!supabase) return "";
+  const { data, error } = await supabase.from("brief_documents").select("name, note").eq("event_id", eventId).order("created_at").limit(30);
+  if (error || !data?.length) return "";
+  const lines = data
+    .filter((d) => /^Ref\.\s*\d+/.test(String(d.name)))
+    .map((d) => `- ${String(d.name)}${d.note ? `: ${String(d.note).replace(/\s+/g, " ").slice(0, 1500)}` : ""}`);
+  return lines.length ? `<referencias>\n${lines.join("\n")}\n</referencias>` : "";
+}
+
 /** Baja los documentos complementarios que la IA puede leer (PDF y fotos). */
 async function loadAttachments(eventId: string): Promise<{ files: Attachment[]; skipped: string[] }> {
   const supabase = await createClient();
@@ -87,7 +118,8 @@ async function loadAttachments(eventId: string): Promise<{ files: Attachment[]; 
     const ext = path.split(".").pop()?.toLowerCase() ?? "";
     const media = ext === "pdf" ? "application/pdf" : ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : ext === "jpg" || ext === "jpeg" ? "image/jpeg" : null;
     if (!media) {
-      skipped.push(`${name} (la IA lee PDF o fotos)`);
+      // Los audios de referencia llegan a la IA por su nota (lo que dicen), no como archivo.
+      if (!/\.(mp3|m4a|aac|wav|ogg|oga|opus|webm|amr|caf)$/i.test(path)) skipped.push(`${name} (la IA lee PDF o fotos)`);
       continue;
     }
     const { data: blob } = await supabase.storage.from("evidences").download(path);
@@ -136,8 +168,11 @@ export async function processBrief(input: { eventId: string; brief: string; extr
   if (brief.length < 40) return { ok: false, error: "Escribe o dicta primero el brief (al menos un par de líneas) y luego pulsa Procesar." };
   if (!aiReady()) return { ok: false, error: NOT_READY };
   try {
-    const { files, skipped } = await loadAttachments(ev.id);
-    const facts = `${eventLine(ev)}\n\n<brief>\n${brief}\n</brief>` + (extra ? `\n\n<correccion_adicional>\n${extra}\n</correccion_adicional>` : "");
+    const [{ files, skipped }, refs] = await Promise.all([loadAttachments(ev.id), referenceNotes(ev.id)]);
+    const facts =
+      `${eventLine(ev)}\n\n<brief>\n${brief}\n</brief>` +
+      (extra ? `\n\n<correccion_adicional>\n${extra}\n</correccion_adicional>` : "") +
+      (refs ? `\n\n${refs}` : "");
     const notes = await researchNotes({
       system: STYLE,
       prompt:
@@ -165,6 +200,8 @@ export async function processBrief(input: { eventId: string; brief: string; extr
         "1. «brief»: reescribe el brief completo con la estructura que usa la industria de eventos: Antecedentes, Objetivo y KPI, Público y aforo, Fecha, horario y lugar, " +
         "Concepto y experiencia, Requerimientos por área (producción, técnica, energía, seguridad, alimentos, talento, logística), Permisos y normativa en Perú, Cronograma general, Presupuesto, Riesgos y plan B, Pendientes por confirmar. " +
         "Usa un título por sección con «## ». Conserva todos los datos del productor, aplica la corrección adicional y suma lo que digan los documentos. " +
+        "Las referencias (imágenes y audios con número, «Ref. N») son ejemplos de lo que el cliente quiere: cuando una sección dependa de una, cítala así: «según Ref. 2». " +
+        "Termina con la sección «## Referencias» que liste cada referencia con su número y para qué sirve. " +
         "Donde completes con estándares de la industria, termina la frase con «(sugerido por IA)». Lo que falte por definir va en «Pendientes por confirmar». Máximo 9000 caracteres.\n" +
         `2. «sinopsis»: dos o tres frases, máximo ${SYNOPSIS_MAX_CHARS - 100} caracteres: qué es el evento, para quién, y lo que no puede fallar.\n` +
         "3. «objetivo»: el objetivo en una frase (máximo 300 caracteres). «asistentes»: el aforo o número de personas tal como lo dice el brief, o vacío si no lo dice.\n" +

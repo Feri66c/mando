@@ -9,7 +9,8 @@ import { signOut } from "@/app/actions/auth";
 /** Marco del panel del productor general: tema oscuro, logo y salida. */
 export function PanelShell({ userName, brand, face, children }: { userName: string; brand?: MandoBrand | null; face?: string | null; children: React.ReactNode }) {
   return (
-    <div className="tema-operacion min-h-dvh">
+    <div className="tema-operacion panel-suave min-h-dvh">
+      <div aria-hidden className="fondo-electronico" />
       <header className="border-b border-line">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
           <Link href="/panel" className="flex min-w-0 items-center gap-3" aria-label="Ir al panel">

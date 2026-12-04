@@ -48,7 +48,7 @@ export async function askJson<T>({
         betas: ["server-side-fallback-2026-07-01"],
         fallbacks: "default",
         system,
-        messages: [{ role: "user", content: [...attachments.map(toBlock), { type: "text", text: prompt }] }],
+        messages: [{ role: "user", content: [...attachments.flatMap(toBlocks), { type: "text", text: prompt }] }],
         output_config: { effort: "low", format: { type: "json_schema", schema } },
       },
       { timeout: timeoutMs },
@@ -68,10 +68,14 @@ export async function askJson<T>({
 
 export type Attachment = { kind: "pdf" | "image"; mediaType: string; data: string; name: string };
 
-function toBlock(a: Attachment): Anthropic.Beta.BetaContentBlockParam {
+/** Cada adjunto va con su nombre: así la IA puede citar una imagen de referencia por su número («Ref. 2»). */
+function toBlocks(a: Attachment): Anthropic.Beta.BetaContentBlockParam[] {
   if (a.kind === "pdf")
-    return { type: "document", title: a.name.slice(0, 200), source: { type: "base64", media_type: "application/pdf", data: a.data } };
-  return { type: "image", source: { type: "base64", media_type: a.mediaType as "image/png" | "image/jpeg" | "image/webp" | "image/gif", data: a.data } };
+    return [{ type: "document", title: a.name.slice(0, 200), source: { type: "base64", media_type: "application/pdf", data: a.data } }];
+  return [
+    { type: "text", text: `Imagen adjunta: ${a.name.slice(0, 200)}` },
+    { type: "image", source: { type: "base64", media_type: a.mediaType as "image/png" | "image/jpeg" | "image/webp" | "image/gif", data: a.data } },
+  ];
 }
 
 function friendlyError(e: unknown): unknown {

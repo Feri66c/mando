@@ -83,8 +83,8 @@ export const CUSTOM_NAME_MAX = 60;
 /** Revisa lo que el productor general marcó. Devuelve el primer problema o null. */
 export function checkCustom(name: string, keys: readonly string[]): string | null {
   const n = name.trim();
-  if (n.length < CUSTOM_NAME_MIN) return "Ponle un nombre a tu evento personalizado.";
-  if (n.length > CUSTOM_NAME_MAX) return `El nombre del tipo no puede pasar de ${CUSTOM_NAME_MAX} letras.`;
+  if (n.length < CUSTOM_NAME_MIN) return "Escribe el nombre del evento.";
+  if (n.length > CUSTOM_NAME_MAX) return `El nombre del evento no puede pasar de ${CUSTOM_NAME_MAX} letras.`;
   if (pickModules(keys).length === 0) return "Marca al menos un componente de tu evento personalizado.";
   return null;
 }
