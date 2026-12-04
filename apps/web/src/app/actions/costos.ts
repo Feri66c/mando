@@ -259,6 +259,64 @@ export async function setCostItemCounts(itemId: string, counts: boolean): Promis
   return { ok: true };
 }
 
+export type CostSourceItem = { id: string; concept: string; unit: string; quantity: number; days: number; unitCost: number; currency: string; outlier: boolean; counts: boolean };
+
+/** Las partidas de un presupuesto cargado (para abrirlo en la lista). */
+export async function costSourceItems(sourceId: string): Promise<{ ok: true; items: CostSourceItem[] } | { ok: false; error: string }> {
+  if (!UUID.test(sourceId)) return { ok: false, error: "Presupuesto desconocido." };
+  const s = await session();
+  if ("error" in s) return { ok: false, error: s.error ?? PRIVATE };
+  const { data: src } = await s.supabase.from("cost_sources").select("currency").eq("id", sourceId).eq("organization_id", s.orgId).maybeSingle();
+  if (!src) return { ok: false, error: "No encontré ese presupuesto." };
+  const { data, error } = await s.supabase
+    .from("cost_items")
+    .select("id, concept, unit, quantity, days, unit_cost, outlier, outlier_override, rubro")
+    .eq("source_id", sourceId)
+    .order("rubro")
+    .order("concept")
+    .limit(600);
+  if (error) return { ok: false, error: dbError(error.message) };
+  return {
+    ok: true,
+    items: (data ?? []).map((r) => ({
+      id: r.id as string,
+      concept: r.concept as string,
+      unit: r.unit as string,
+      quantity: Number(r.quantity),
+      days: Number(r.days),
+      unitCost: Number(r.unit_cost),
+      currency: src.currency as string,
+      outlier: Boolean(r.outlier),
+      counts: Boolean(r.outlier_override),
+    })),
+  };
+}
+
+export type CostItemPatch = { concept: string; conceptKey: string; unit: string; quantity: number; days: number; unitCost: number };
+
+/** Corrige un precio raro (decisión 139): MANDO recalcula el precio en dólares y vuelve a revisar si sigue siendo raro. */
+export async function updateCostItem(itemId: string, patch: CostItemPatch): Promise<{ ok: true; outlier: boolean } | { ok: false; error: string }> {
+  if (!UUID.test(itemId)) return { ok: false, error: "Partida desconocida." };
+  const concept = String(patch.concept ?? "").trim().slice(0, 200);
+  const key = String(patch.conceptKey ?? "").trim().toLowerCase();
+  if (!concept) return { ok: false, error: "Escribe el nombre de la partida." };
+  if (!/^[a-z0-9][a-z0-9-]{0,79}$/.test(key)) return { ok: false, error: "Elige la partida de la biblioteca." };
+  const quantity = Number(patch.quantity);
+  const days = Number(patch.days);
+  const unitCost = Number(patch.unitCost);
+  if (!(quantity > 0) || !(days > 0)) return { ok: false, error: "La cantidad y los días deben ser mayores que cero." };
+  if (!(unitCost >= 0) || !Number.isFinite(unitCost)) return { ok: false, error: "Escribe un precio válido." };
+  const s = await session();
+  if ("error" in s) return { ok: false, error: s.error ?? PRIVATE };
+  const { data, error } = await s.supabase.rpc("update_cost_item", {
+    p_item: itemId,
+    p_patch: { concept, concept_key: key, unit: String(patch.unit ?? "").trim().slice(0, 40), quantity, days, unit_cost: unitCost },
+  });
+  if (error) return { ok: false, error: dbError(error.message) };
+  refresh();
+  return { ok: true, outlier: Boolean((data as { outlier?: boolean } | null)?.outlier) };
+}
+
 /** La IA revisa los nombres de todas las partidas y propone unir las que son la misma. El productor general decide. */
 export async function suggestCostMerges(): Promise<{ ok: true; count: number } | { ok: false; error: string }> {
   const s = await session();

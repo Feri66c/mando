@@ -20,7 +20,10 @@ import {
   resolveCostSuggestion,
   retryCostErrors,
   setCostItemCounts,
+  costSourceItems,
+  updateCostItem,
   suggestCostMerges,
+  type CostSourceItem,
   type EstimateResult,
   type Progress,
   type QueueFile,
@@ -560,6 +563,176 @@ export function OutlierToggle({ itemId, counts }: { itemId: string; counts: bool
     >
       {counts ? "Ya no cuenta" : "Sí cuenta"}
     </button>
+  );
+}
+
+/**
+ * Un precio raro con «Editar» (decisión 139): corrige nombre, partida, unidad, cantidad, días o precio en la moneda
+ * del presupuesto. MANDO recalcula y vuelve a revisar si sigue siendo raro.
+ */
+export function OutlierRow({
+  item,
+  priceLabel,
+  normalLabel,
+  concepts,
+}: {
+  item: { id: string; concept: string; conceptKey: string; unit: string; quantity: number; days: number; unitCost: number; currency: string; counts: boolean; sourceTitle: string };
+  priceLabel: string;
+  normalLabel: string | null;
+  concepts: { key: string; name: string }[];
+}) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [f, setF] = useState({ concept: item.concept, conceptKey: item.conceptKey, unit: item.unit, quantity: String(item.quantity), days: String(item.days), unitCost: String(item.unitCost) });
+  const set = (x: Partial<typeof f>) => setF((v) => ({ ...v, ...x }));
+  const options = concepts.some((c) => c.key === item.conceptKey) ? concepts : [{ key: item.conceptKey, name: item.concept }, ...concepts];
+  return (
+    <li className="py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="text-sm">
+          <span className="font-semibold">{item.concept}</span> <span className="text-ink-muted">por {item.unit}</span>
+          <span className="ml-2 font-mono">{priceLabel}</span>
+          {normalLabel && <span className="ml-2 text-xs text-ink-muted">lo normal: {normalLabel}</span>}
+          {item.sourceTitle && <p className="text-xs text-ink-muted">{item.sourceTitle}</p>}
+        </div>
+        <div className="flex items-center gap-4">
+          <button type="button" className="text-sm underline" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+            <span aria-hidden>✎</span> {open ? "Cerrar" : "Editar"}
+          </button>
+          <OutlierToggle itemId={item.id} counts={item.counts} />
+        </div>
+      </div>
+      {open && (
+        <form
+          className="mt-3 grid gap-2 border border-line p-3 sm:grid-cols-6"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setBusy(true);
+            setMsg(null);
+            const r = await updateCostItem(item.id, {
+              concept: f.concept,
+              conceptKey: f.conceptKey,
+              unit: f.unit,
+              quantity: Number(f.quantity.replace(",", ".")),
+              days: Number(f.days.replace(",", ".")),
+              unitCost: Number(f.unitCost.replace(/,/g, "")),
+            });
+            setBusy(false);
+            if (!r.ok) return setMsg(r.error);
+            setMsg(r.outlier ? "Guardado. Sigue fuera de lo normal: usa «Sí cuenta» si es real." : "Guardado ✓ Ya entra al promedio.");
+            router.refresh();
+          }}
+        >
+          <label className="text-xs sm:col-span-3">
+            Nombre
+            <input value={f.concept} onChange={(e) => set({ concept: e.target.value })} className={inputClass} />
+          </label>
+          <label className="text-xs sm:col-span-3">
+            Partida de la biblioteca
+            <select value={f.conceptKey} onChange={(e) => set({ conceptKey: e.target.value })} className={inputClass}>
+              {options.map((c) => (
+                <option key={c.key} value={c.key}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-xs sm:col-span-2">
+            Unidad
+            <input value={f.unit} onChange={(e) => set({ unit: e.target.value })} className={inputClass} />
+          </label>
+          <label className="text-xs">
+            Cantidad
+            <input inputMode="decimal" value={f.quantity} onChange={(e) => set({ quantity: e.target.value })} className={inputClass} />
+          </label>
+          <label className="text-xs">
+            Días
+            <input inputMode="decimal" value={f.days} onChange={(e) => set({ days: e.target.value })} className={inputClass} />
+          </label>
+          <label className="text-xs sm:col-span-2">
+            Precio unitario por día ({item.currency})
+            <input inputMode="decimal" value={f.unitCost} onChange={(e) => set({ unitCost: e.target.value })} className={inputClass} />
+          </label>
+          <div className="flex flex-wrap items-center gap-3 sm:col-span-6">
+            <button type="submit" disabled={busy} className={buttonPrimary}>
+              {busy ? "Guardando…" : "Guardar cambio"}
+            </button>
+            {msg && (
+              <p role="status" className="text-sm">
+                {msg}
+              </p>
+            )}
+          </div>
+        </form>
+      )}
+    </li>
+  );
+}
+
+/** Las partidas de un presupuesto cargado: se leen al abrirlo. */
+export function SourceItems({ sourceId }: { sourceId: string }) {
+  const [items, setItems] = useState<CostSourceItem[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <details
+      className="mt-2"
+      onToggle={async (e) => {
+        if (!(e.currentTarget as HTMLDetailsElement).open || items) return;
+        const r = await costSourceItems(sourceId);
+        if (r.ok) setItems(r.items);
+        else setError(r.error);
+      }}
+    >
+      <summary className="cursor-pointer text-sm underline">Ver partidas</summary>
+      {error && <p className="mt-2 text-sm text-[#ff6f86]">{error}</p>}
+      {!items && !error && <p className="mt-2 text-sm text-ink-muted">Cargando…</p>}
+      {items && (
+        <div className="mt-2 overflow-x-auto">
+          <table className="w-full min-w-[520px] text-sm">
+            <thead>
+              <tr className="text-left font-mono text-xs uppercase tracking-wider text-ink-muted">
+                <th className="py-1 pr-2">Partida</th>
+                <th className="py-1 pr-2 text-right">Cant.</th>
+                <th className="py-1 pr-2 text-right">Días</th>
+                <th className="py-1 text-right">Precio unit.</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {items.map((i) => (
+                <tr key={i.id}>
+                  <td className="py-1 pr-2">
+                    {i.concept} <span className="text-xs text-ink-muted">por {i.unit}</span>
+                    {i.outlier && !i.counts && <span className="ml-1 text-xs text-gold-300">· raro</span>}
+                  </td>
+                  <td className="py-1 pr-2 text-right font-mono">{i.quantity}</td>
+                  <td className="py-1 pr-2 text-right font-mono">{i.days}</td>
+                  <td className="py-1 text-right font-mono">
+                    {i.currency} {i.unitCost.toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </details>
+  );
+}
+
+/** «Ampliar todo» / «Comprimir todo»: abre o cierra todas las secciones de la biblioteca. */
+export function FoldAll() {
+  const toggle = (open: boolean) => document.querySelectorAll<HTMLDetailsElement>("details[data-fold]").forEach((d) => (d.open = open));
+  return (
+    <div className="flex gap-2">
+      <button type="button" className={buttonGhost} onClick={() => toggle(true)}>
+        <span aria-hidden>▾</span> Ampliar todo
+      </button>
+      <button type="button" className={buttonGhost} onClick={() => toggle(false)}>
+        <span aria-hidden>▴</span> Comprimir todo
+      </button>
+    </div>
   );
 }
 

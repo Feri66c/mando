@@ -840,29 +840,46 @@ export async function getCostSuggestions(orgId: string): Promise<CostSuggestion[
   }));
 }
 
-export type CostOutlier = { id: string; concept: string; conceptKey: string; unit: string; unitCostUsd: number; counts: boolean; sourceTitle: string };
+export type CostOutlier = {
+  id: string;
+  concept: string;
+  conceptKey: string;
+  unit: string;
+  quantity: number;
+  days: number;
+  unitCost: number;
+  unitCostUsd: number;
+  currency: string;
+  counts: boolean;
+  sourceTitle: string;
+};
 
-/** Precios raros: no entran al promedio salvo que digas «Sí cuenta». */
+/** Precios raros: no entran al promedio salvo que digas «Sí cuenta» o los corrijas con «Editar». */
 export async function getCostOutliers(orgId: string): Promise<CostOutlier[]> {
   const { data, error } = await (await requireClient())
     .from("cost_items")
-    .select("id, concept, concept_key, unit, unit_cost_usd, outlier_override, cost_sources(title)")
+    .select("id, concept, concept_key, unit, quantity, days, unit_cost, unit_cost_usd, outlier_override, cost_sources(title, currency)")
     .eq("organization_id", orgId)
     .eq("outlier", true)
     .order("concept_key")
-    .limit(100);
+    .limit(200);
   if (error) return [];
   return (data ?? []).map((r) => {
-    const src = r.cost_sources as unknown as { title: string } | { title: string }[] | null;
-    const title = Array.isArray(src) ? src[0]?.title : src?.title;
+    type Src = { title: string; currency: string };
+    const raw = r.cost_sources as unknown as Src | Src[] | null;
+    const src = Array.isArray(raw) ? raw[0] : raw;
     return {
       id: r.id as string,
       concept: r.concept as string,
       conceptKey: r.concept_key as string,
       unit: r.unit as string,
+      quantity: Number(r.quantity),
+      days: Number(r.days),
+      unitCost: Number(r.unit_cost),
       unitCostUsd: Number(r.unit_cost_usd),
+      currency: src?.currency ?? "USD",
       counts: Boolean(r.outlier_override),
-      sourceTitle: title ?? "",
+      sourceTitle: src?.title ?? "",
     };
   });
 }
