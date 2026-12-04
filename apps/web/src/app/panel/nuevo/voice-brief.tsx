@@ -5,6 +5,7 @@ import { briefFromVoice, type VoiceBriefResult } from "@/app/actions/ia";
 import { playTap } from "@/components/operacion/pieza";
 import { MicIcon, useDictation } from "./use-dictation";
 import { AudioUpload } from "./audio-upload";
+import { BriefFileUpload } from "./brief-file-upload";
 
 /** «Cuéntame tu brief»: un botón que pulsa, escucha y entrega el dictado a la IA para ordenarlo. */
 export function VoiceBrief({ onResult }: { onResult: (r: Extract<VoiceBriefResult, { ok: true }>) => void }) {
@@ -12,9 +13,9 @@ export function VoiceBrief({ onResult }: { onResult: (r: Extract<VoiceBriefResul
   const { listening, heard, error, setError } = dictation;
   const [thinking, startThinking] = useTransition();
 
-  function build(said: string) {
+  function build(said: string, from: "voz" | "documento" = "voz") {
     startThinking(async () => {
-      const r = await briefFromVoice(said);
+      const r = await briefFromVoice(said, from);
       if (!r.ok) return setError(r.error);
       onResult(r);
     });
@@ -27,14 +28,23 @@ export function VoiceBrief({ onResult }: { onResult: (r: Extract<VoiceBriefResul
   }
 
   const upload = (
-    <AudioUpload
-      label="O sube un audio de WhatsApp con la idea"
-      onText={(text) => {
-        setError(null);
-        build(text);
-      }}
-      disabled={thinking || listening}
-    />
+    <>
+      <AudioUpload
+        label="O sube un audio de WhatsApp con la idea"
+        onText={(text) => {
+          setError(null);
+          build(text);
+        }}
+        disabled={thinking || listening}
+      />
+      <BriefFileUpload
+        onText={(text) => {
+          setError(null);
+          build(text, "documento");
+        }}
+        disabled={thinking || listening}
+      />
+    </>
   );
 
   if (!dictation.supported)
