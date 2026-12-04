@@ -8,7 +8,8 @@ import { AcceptRole } from "@/components/accept-role";
 import { ROLE_DESCRIPTION, ROLE_LABEL } from "@mando/core/labels";
 import { formatEventRange, zoneLabel } from "@mando/core/time";
 import type { MyEvent } from "@mando/core/data";
-import { EventOptions, RestoreEvent } from "@/components/eventos/opciones";
+import { EventOptions } from "@/components/eventos/opciones";
+import { TrashList } from "@/components/eventos/papelera";
 
 export const metadata: Metadata = { title: "Mis eventos" };
 
@@ -79,17 +80,13 @@ export default async function MyEventsPage() {
             <summary className="min-h-11 cursor-pointer font-mono text-sm uppercase tracking-[0.14em] text-ink-muted">
               Papelera ({trash.length})
             </summary>
-            <ul className="mt-3 space-y-2">
-              {trash.map((event) => (
-                <li key={event.id} className="flex flex-wrap items-center justify-between gap-3 border border-line p-3">
-                  <span>
-                    <span className="font-medium">{event.name}</span>
-                    <span className="block text-sm text-ink-muted">Motivo: {ARCHIVE_REASON[event.archivedReason ?? ""] ?? event.archivedReason}</span>
-                  </span>
-                  <RestoreEvent eventId={event.id} />
-                </li>
-              ))}
-            </ul>
+            <TrashList
+              items={trash.map((event) => ({
+                id: event.id,
+                name: event.name,
+                reason: ARCHIVE_REASON[event.archivedReason ?? ""] ?? event.archivedReason ?? "Sin motivo",
+              }))}
+            />
           </details>
         )}
       </main>
