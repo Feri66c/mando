@@ -967,6 +967,47 @@ a.mesa-pieza:active { transform: translateY(2px) scale(0.97); background: color-
 .brief-estado { padding: 0.6rem 0.8rem; font-size: 0.95rem; color: var(--ink); background: color-mix(in srgb, var(--gold-300) 10%, var(--surface-100)); box-shadow: inset 3px 0 0 var(--gold-300); }
 .brief-estado[data-ok] { background: color-mix(in srgb, #3ccf8e 12%, var(--surface-100)); box-shadow: inset 3px 0 0 #3ccf8e; }
 
+/* Campañas con varias fechas (decisión 131). */
+.modo-evento { display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+.modo-opcion {
+  padding: 0.8rem 0.9rem; text-align: left; background: var(--surface-100); box-shadow: inset 0 0 0 1.5px var(--surface-200);
+  transition: box-shadow 0.2s ease, translate 0.08s ease; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.modo-opcion[data-on] { box-shadow: inset 0 0 0 2px var(--gold-300), 0 3px 0 rgba(0, 0, 0, 0.45); }
+.modo-opcion:active:not(:disabled) { translate: 0 2px; }
+.campana-fechas { display: grid; gap: 0.75rem; }
+.campana-fecha { padding: 0.75rem; background: var(--surface-100); box-shadow: inset 3px 0 0 var(--gold-300); }
+.campana-fecha-n { font-family: var(--font-mono, monospace); font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold-300); }
+.campana-quitar { font-size: 0.8rem; font-weight: 600; color: var(--ink-muted); text-decoration: underline; text-underline-offset: 3px; }
+.campana-sumar {
+  width: 100%; min-height: 2.9rem; font-weight: 700; color: var(--gold-300); background: var(--surface-100);
+  box-shadow: inset 0 0 0 2px var(--gold-300); transition: translate 0.08s ease;
+}
+.campana-sumar:active:not(:disabled) { translate: 0 2px; }
+.campana-sumar:disabled { opacity: 0.45; }
+.campana-repetir { padding: 0.75rem; background: var(--surface-100); box-shadow: inset 0 0 0 1px var(--surface-200); }
+.campana-tarjeta { display: block; padding: 0.9rem 1rem; background: var(--surface-100); box-shadow: inset 0 0 0 1.5px var(--gold-300); }
+.campana-resumen { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
+.campana-resumen > div { padding: 0.7rem 0.5rem; text-align: center; background: var(--surface-100); box-shadow: inset 0 0 0 1px var(--surface-200); }
+.campana-resumen > div[data-alerta] { box-shadow: inset 0 0 0 2px var(--critical); }
+.campana-dato { display: block; font-family: var(--font-mono, monospace); font-size: 1.6rem; font-weight: 700; line-height: 1; }
+.campana-etiqueta { display: block; margin-top: 0.3rem; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-muted); }
+.campana-barra { height: 0.5rem; background: var(--surface-200); overflow: hidden; }
+.campana-barra > span { display: block; height: 100%; background: var(--gold-300); }
+.campana-dia {
+  display: flex; align-items: center; gap: 0.9rem; padding: 0.75rem 0.9rem; background: var(--surface-100);
+  box-shadow: inset 0 0 0 1px var(--surface-200);
+}
+.campana-dia[data-proxima] { box-shadow: inset 0 0 0 2px var(--gold-300); }
+.campana-dia[data-cerrada] { opacity: 0.7; }
+.campana-dia-fecha { flex: none; width: 3.2rem; text-align: center; font-family: var(--font-mono, monospace); color: var(--gold-300); }
+.campana-chip {
+  flex: none; padding: 0.2rem 0.55rem; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+  color: #061428; background: var(--gold-300);
+}
+.campana-chip[data-alerta] { color: #fff; background: var(--critical); }
+@media (max-width: 420px) { .campana-resumen { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
 /* ---------------------------------------------------------------------------
    «Cuéntame tu brief» (decisión 86): el micrófono que pulsa mientras la IA escucha.
    --------------------------------------------------------------------------- */
@@ -1352,6 +1393,7 @@ html[data-modo="sobrio"] body.tema-operacion::before { background: #121620; }
 .panel-suave :is(a, button, summary).rounded-full { border-radius: 999px; clip-path: none; }
 .panel-suave :is(.personalizado-opcion, .componente, .guardado-usar, .guardado-borrar, .leer-brief, .subir-audio, .revision,
   .aprobar-brief, .aprobar-brief-si, .aprobar-brief-componentes button, .brief-estado,
+  .modo-opcion, .campana-fecha, .campana-sumar, .campana-repetir, .campana-tarjeta, .campana-resumen > div, .campana-dia,
   .revision-accion, .revision-cambios, .deriva, .punto-ciego, .ambar, .tipo-opcion, .caja-suave, .codigo-interno,
   .mapa-boton, .ref-boton, .ref-item, .mapa-marco, .hora-cliente) { border-radius: 1rem; clip-path: none; }
 .panel-suave .componente-check { border-radius: 0.45rem; }

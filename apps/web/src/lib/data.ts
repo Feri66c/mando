@@ -2,6 +2,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import type { EventStatus } from "@mando/core/labels";
 import {
   fetchAccessList,
   fetchAdminOrgs,
@@ -526,4 +527,87 @@ export function delegationMarks(delegations: Delegation[]): Map<string, Delegati
     }
   }
   return marks;
+}
+
+// ---- Campañas con varias fechas (decisión 131) ----
+
+export type CampaignTag = { id: string; name: string };
+
+/** A qué campaña pertenece cada evento. Sin la pieza 38 instalada, vuelve vacío y todo sigue igual. */
+export async function getCampaignTags(eventIds: string[]): Promise<Record<string, CampaignTag>> {
+  if (eventIds.length === 0) return {};
+  const supabase = await requireClient();
+  const { data, error } = await supabase.from("events").select("id, campaign_id, campaigns(id, name)").in("id", eventIds);
+  if (error || !data) return {};
+  const out: Record<string, CampaignTag> = {};
+  for (const row of data as unknown as { id: string; campaigns: CampaignTag | CampaignTag[] | null }[]) {
+    const c = Array.isArray(row.campaigns) ? row.campaigns[0] : row.campaigns;
+    if (c) out[row.id] = { id: c.id, name: c.name };
+  }
+  return out;
+}
+
+export type CampaignDate = {
+  id: string;
+  name: string;
+  status: EventStatus;
+  startsAt: string | null;
+  endsAt: string | null;
+  timezone: string;
+  venueName: string | null;
+  serviceCode: string | null;
+  archived: boolean;
+  openAlerts: number;
+};
+
+export type CampaignDetail = {
+  id: string;
+  organizationId: string;
+  name: string;
+  clientName: string | null;
+  brief: string | null;
+  createdAt: string;
+  dates: CampaignDate[];
+};
+
+/** La campaña con sus fechas (las que esta persona puede ver) y las alertas abiertas de cada una. */
+export async function getCampaign(campaignId: string): Promise<CampaignDetail | null> {
+  const supabase = await requireClient();
+  const { data: c, error } = await supabase
+    .from("campaigns")
+    .select("id, organization_id, name, client_name, brief, created_at")
+    .eq("id", campaignId)
+    .maybeSingle();
+  if (error || !c) return null;
+  const { data: rows } = await supabase
+    .from("events")
+    .select("id, name, status, starts_at, ends_at, timezone, venue_name, service_code, archived_at")
+    .eq("campaign_id", campaignId)
+    .order("starts_at", { ascending: true });
+  const ids = (rows ?? []).map((r) => r.id as string);
+  const alerts: Record<string, number> = {};
+  if (ids.length) {
+    const { data: open } = await supabase.from("alerts").select("event_id").in("event_id", ids).eq("status", "open");
+    for (const a of open ?? []) alerts[a.event_id as string] = (alerts[a.event_id as string] ?? 0) + 1;
+  }
+  return {
+    id: c.id as string,
+    organizationId: c.organization_id as string,
+    name: c.name as string,
+    clientName: (c.client_name as string | null) ?? null,
+    brief: (c.brief as string | null) ?? null,
+    createdAt: c.created_at as string,
+    dates: (rows ?? []).map((r) => ({
+      id: r.id as string,
+      name: r.name as string,
+      status: r.status as EventStatus,
+      startsAt: (r.starts_at as string | null) ?? null,
+      endsAt: (r.ends_at as string | null) ?? null,
+      timezone: r.timezone as string,
+      venueName: (r.venue_name as string | null) ?? null,
+      serviceCode: (r.service_code as string | null) ?? null,
+      archived: Boolean(r.archived_at),
+      openAlerts: alerts[r.id as string] ?? 0,
+    })),
+  };
 }

@@ -17,6 +17,7 @@ import { canSendMail, mandoMailbox, sendMail } from "@/lib/mail";
 import { DEFAULT_CRITICALITY } from "@mando/core/default-config";
 import { checkEventSheet, saveEventSheet, type SheetInput } from "./ficha";
 import { SOCIAL_NETWORKS } from "@mando/core/event-sheet";
+import { checkCampaignDates, type CampaignDateInput } from "@mando/core/campaign";
 
 /** La ficha que viene en el formulario de crear evento: dirección, mapa, hora del cliente y cuentas. */
 function sheetFrom(fd: FormData): SheetInput | null {
@@ -42,6 +43,8 @@ export type PanelState = {
   eventId?: string | null;
   /** Si la ficha no se pudo guardar al crear (por ejemplo, falta la pieza 35), el aviso para el panel. */
   sheetError?: string | null;
+  /** Decisión 131: al crear una campaña, la pantalla entra a la campaña en vez de a un evento. */
+  campaignId?: string | null;
 };
 
 const text = (fd: FormData, key: string) => String(fd.get(key) ?? "").trim();
@@ -93,13 +96,19 @@ export async function createEvent(_prev: PanelState, formData: FormData): Promis
   const org = text(formData, "organizacion");
   if (!UUID.test(org)) return { ok: false, error: "No encontramos tu organización. Vuelve a entrar." };
   const zone = pickZone(text(formData, "zona")); // solo las zonas de config/zonas-horarias.json
-  const keyTime = zonedDateTimeToIso(text(formData, "fecha"), text(formData, "hora"), zone);
-  if (!keyTime) return { ok: false, error: `Elige la fecha y la hora de: ${template.hora_clave.toLowerCase()}.` };
   const sheet = sheetFrom(formData);
   if (sheet) {
     const check = await checkEventSheet(sheet);
     if (!check.ok) return { ok: false, error: check.error };
   }
+  // Las referencias (imágenes y audios) se suman al brief con su número, para que el brief pueda decir «según Ref. 2».
+  const briefText =
+    [text(formData, "brief"), text(formData, "referencias_texto").slice(0, 4000)].filter(Boolean).join("\n\n").slice(0, 10000) || null;
+  if (text(formData, "modo") === "campana") {
+    return createCampaignFrom(formData, { org, name, zone, template, briefText, sheet, saveAs });
+  }
+  const keyTime = zonedDateTimeToIso(text(formData, "fecha"), text(formData, "hora"), zone);
+  if (!keyTime) return { ok: false, error: `Elige la fecha y la hora de: ${template.hora_clave.toLowerCase()}.` };
 
   let eventId: string;
   try {
@@ -113,8 +122,7 @@ export async function createEvent(_prev: PanelState, formData: FormData): Promis
       p_key_time: keyTime,
       p_template: template,
       p_criticality: DEFAULT_CRITICALITY,
-      // Las referencias (imágenes y audios) se suman al brief con su número, para que el brief pueda decir «según Ref. 2».
-      p_brief: [text(formData, "brief"), text(formData, "referencias_texto").slice(0, 4000)].filter(Boolean).join("\n\n").slice(0, 10000) || null,
+      p_brief: briefText,
     });
     if (error) throw error;
     eventId = data as string;
@@ -130,6 +138,85 @@ export async function createEvent(_prev: PanelState, formData: FormData): Promis
   const sheetError = saved && !saved.ok ? saved.error : null;
   if (formData.get("con_referencias") === "1") return { ok: true, error: null, eventId, sheetError };
   redirect(`/panel/${eventId}?creado=1${sheetError ? "&ficha=pendiente" : ""}`);
+}
+
+/**
+ * Decisión 131: una campaña con varias fechas. Cada fecha nace como un evento completo con el mismo tipo,
+ * brief y cliente; la base crea todas o ninguna. Las referencias se suben a la primera fecha.
+ */
+async function createCampaignFrom(
+  formData: FormData,
+  c: {
+    org: string;
+    name: string;
+    zone: string;
+    template: unknown;
+    briefText: string | null;
+    sheet: SheetInput | null;
+    saveAs: { name: string; modules: string[] } | null;
+  },
+): Promise<PanelState> {
+  let rows: CampaignDateInput[];
+  try {
+    const raw = JSON.parse(text(formData, "fechas") || "[]") as unknown;
+    rows = (Array.isArray(raw) ? raw : []).map((r) => ({
+      fecha: String((r as CampaignDateInput)?.fecha ?? ""),
+      hora: String((r as CampaignDateInput)?.hora ?? ""),
+      nombre: String((r as CampaignDateInput)?.nombre ?? "").trim().slice(0, 60),
+      lugar: String((r as CampaignDateInput)?.lugar ?? "").trim().slice(0, 120),
+    }));
+  } catch {
+    return { ok: false, error: "No pude leer las fechas de la campaña. Vuelve a armarlas." };
+  }
+  const problem = checkCampaignDates(rows);
+  if (problem) return { ok: false, error: problem };
+  const dates = [];
+  for (const [i, r] of rows.entries()) {
+    const key = zonedDateTimeToIso(r.fecha, r.hora, c.zone);
+    if (!key) return { ok: false, error: `A la fecha ${i + 1} le falta el día o la hora.` };
+    dates.push({ key_time: key, nombre: r.nombre, lugar: r.lugar });
+  }
+
+  let campaignId: string;
+  let eventIds: string[];
+  try {
+    const supabase = await db();
+    const { data, error } = await supabase.rpc("create_campaign", {
+      p_org: c.org,
+      p_name: c.name,
+      p_client: text(formData, "cliente"),
+      p_venue: text(formData, "lugar"),
+      p_timezone: c.zone,
+      p_template: c.template,
+      p_criticality: DEFAULT_CRITICALITY,
+      p_brief: c.briefText,
+      p_dates: dates,
+    });
+    if (error) {
+      if (/create_campaign/.test(error.message) && /function|schema cache/i.test(error.message)) {
+        throw new Error("Falta instalar la pieza 38 de la base (Campañas con varias fechas). Avísale a tu equipo técnico.");
+      }
+      throw error;
+    }
+    const out = data as { campaign: string; events: string[] };
+    campaignId = out.campaign;
+    eventIds = out.events ?? [];
+    if (c.saveAs) await supabase.rpc("save_custom_event_type", { p_org: c.org, p_name: c.saveAs.name, p_modules: c.saveAs.modules });
+  } catch (e) {
+    return { ok: false, error: friendly(e) };
+  }
+  // La ficha (dirección, mapa, redes) va a cada fecha; si falla, la campaña ya existe igual.
+  let sheetError: string | null = null;
+  if (c.sheet) {
+    for (const id of eventIds) {
+      const saved = await saveEventSheet(id, c.sheet);
+      if (!saved.ok) sheetError = saved.error;
+    }
+  }
+  if (formData.get("con_referencias") === "1" && eventIds[0]) {
+    return { ok: true, error: null, eventId: eventIds[0], campaignId, sheetError };
+  }
+  redirect(`/campanas/${campaignId}?creado=1${sheetError ? "&ficha=pendiente" : ""}`);
 }
 
 /** Borra un evento guardado (su armado). Los eventos ya creados con él no cambian. */
