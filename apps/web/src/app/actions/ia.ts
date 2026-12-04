@@ -10,6 +10,7 @@ import { CUSTOM_BLOCKS, customModule, suggestModules } from "@mando/core/custom-
 import { BRIEF_MAX_CHARS, SYNOPSIS_MAX_CHARS } from "@mando/core/experience";
 import { briefFileKind } from "@mando/core/brief-file";
 import { docxText } from "@/lib/doc-text";
+import { BRIEF_SECTIONS, normalizeSections, type BriefSection } from "@mando/core/brief-approval";
 
 export type SynopsisResult = { ok: true; synopsis: string } | { ok: false; error: string };
 export type SuggestResult =
@@ -115,6 +116,85 @@ export async function suggestComponents(briefText: string): Promise<SuggestResul
     // Si la IA falla, el productor no se queda sin ayuda: vuelve la lectura por palabras clave.
     const note = e instanceof AiUnavailable ? e.message : "La IA no respondió; marqué por palabras clave.";
     return { ok: true, source: "palabras", hits: byWords(), note };
+  }
+}
+
+export type OrganizeBriefResult =
+  | {
+      ok: true;
+      source: "ia" | "palabras";
+      name: string;
+      sections: BriefSection[];
+      hits: { clave: string; palabra: string }[];
+      note?: string;
+    }
+  | { ok: false; error: string };
+
+const SECTION_GUIDE = BRIEF_SECTIONS.map((s) => `- ${s.clave}: ${s.titulo}. ${s.pista}`).join("\n");
+
+/**
+ * «Leer el brief con IA» (decisión 130): la IA ordena el brief en secciones, propone el nombre y marca los
+ * componentes. Nada se guarda: el productor lo revisa y edita en la vista previa, y recién al aprobarlo se crea el evento.
+ */
+export async function organizeBrief(briefText: string): Promise<OrganizeBriefResult> {
+  const denied = await mustBeProducer();
+  if (denied) return { ok: false, error: denied };
+  const brief = String(briefText ?? "").trim().slice(0, BRIEF_MAX_CHARS);
+  if (!brief) return { ok: false, error: "Escribe el brief primero." };
+  const asIs = normalizeSections([{ clave: "que", texto: brief }]);
+  if (!aiReady()) {
+    return { ok: true, source: "palabras", name: "", sections: asIs, hits: suggestModules(brief), note: "La IA no está conectada: dejé tu brief tal cual. Ordénalo tú en la vista previa." };
+  }
+  try {
+    const out = await askJson<{ nombre_tipo: string; secciones: { clave: string; texto: string }[]; componentes: { clave: string; razon: string }[] }>({
+      system: STYLE,
+      prompt:
+        "Ordena este brief en secciones. Usa solo estas claves de sección:\n" +
+        `${SECTION_GUIDE}\n\n` +
+        "Reglas: escribe cada sección en frases cortas o viñetas con guion; usa solo lo que dice el brief y no inventes nada; " +
+        "si el brief no dice nada de una sección, no la incluyas; no pierdas ningún dato del brief (cifras, nombres, fechas, marcas). Máximo 4000 caracteres en total.\n" +
+        "Propón además un nombre corto para el evento (de 3 a 60 caracteres).\n" +
+        "Y del catálogo de abajo elige los componentes que el evento necesita, con su clave exacta y una razón muy corta (máximo 8 palabras).\n\n" +
+        `Catálogo:\n${CATALOG}\n\n<brief>\n${brief}\n</brief>`,
+      schema: {
+        type: "object",
+        properties: {
+          nombre_tipo: { type: "string" },
+          secciones: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: { clave: { type: "string", enum: BRIEF_SECTIONS.map((s) => s.clave) }, texto: { type: "string" } },
+              required: ["clave", "texto"],
+              additionalProperties: false,
+            },
+          },
+          componentes: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: { clave: { type: "string" }, razon: { type: "string" } },
+              required: ["clave", "razon"],
+              additionalProperties: false,
+            },
+          },
+        },
+        required: ["nombre_tipo", "secciones", "componentes"],
+        additionalProperties: false,
+      },
+      maxTokens: 8000,
+    });
+    const sections = normalizeSections(out.secciones ?? []);
+    const seen = new Set<string>();
+    const hits = (out.componentes ?? [])
+      .filter((c) => customModule(c.clave) && !seen.has(c.clave) && seen.add(c.clave))
+      .map((c) => ({ clave: c.clave, palabra: String(c.razon ?? "").trim().slice(0, 80) }));
+    for (const w of suggestModules(brief)) if (!seen.has(w.clave)) hits.push({ clave: w.clave, palabra: `el brief dice «${w.palabra}»` });
+    const name = String(out.nombre_tipo ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
+    return { ok: true, source: "ia", name: name.length >= 3 ? name : "", sections: sections.length ? sections : asIs, hits };
+  } catch (e) {
+    const note = e instanceof AiUnavailable ? e.message : "La IA no respondió: dejé tu brief tal cual y marqué por palabras.";
+    return { ok: true, source: "palabras", name: "", sections: asIs, hits: suggestModules(brief), note };
   }
 }
 

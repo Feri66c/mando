@@ -73,6 +73,10 @@ export async function createEvent(_prev: PanelState, formData: FormData): Promis
     const keys = formData.getAll("componente").map(String);
     const problem = checkCustom(typeName, keys);
     if (problem) return { ok: false, error: problem };
+    // Con brief, el evento se crea solo después de aprobarlo en la vista previa (decisión 130).
+    if (text(formData, "brief") && formData.get("brief_aprobado") !== "1") {
+      return { ok: false, error: "Aprueba el brief antes de crear el evento." };
+    }
     full = composeCustomTemplate(typeName, keys, formData.getAll("imprimible").map(String));
     if (formData.get("guardar_tipo") === "1") saveAs = { name: typeName, modules: full.modulos };
   } else {

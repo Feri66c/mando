@@ -18,6 +18,7 @@ import { referencesSection, type GeoPoint, type SocialNetwork } from "@mando/cor
 import { ClientTimeField, MapPicker, ServiceCodeBox, SocialFields } from "@/components/panel/ficha";
 import { ReferencePicker, uploadReferences, type PendingRef } from "@/components/panel/referencias";
 import { CustomBuilder, CustomSummary } from "./custom-builder";
+import { briefReadyToLaunch } from "@mando/core/brief-approval";
 import type { SavedCustomType } from "@/lib/data";
 
 const initial: PanelState = { ok: false, error: null };
@@ -26,7 +27,7 @@ const initial: PanelState = { ok: false, error: null };
 // durante horas, así que nombre, brief y componentes se guardan solos hasta crear el evento.
 // «typeName» guarda el nombre del evento (decisión 121: un solo nombre); se llama así por los borradores viejos.
 const DRAFT_KEY = "mando:borrador-personalizado";
-type Draft = { typeName: string; brief: string; selected: string[] };
+type Draft = { typeName: string; brief: string; selected: string[]; approved?: string | null };
 function readDraft(): Draft | null {
   try {
     const d = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? "null") as Draft | null;
@@ -87,6 +88,9 @@ export function NewEventForm({
     ? customTemplate
     : (templates.find((t) => t.clave === kind) ?? templates[0]);
   const [brief, setBrief] = useState("");
+  // El brief aprobado en la vista previa (decisión 130): si el brief cambia después, hay que aprobarlo de nuevo.
+  const [approvedBrief, setApprovedBrief] = useState<string | null>(null);
+  const briefOk = !custom || briefReadyToLaunch(brief, approvedBrief);
   const addMany = (keys: string[]) =>
     setSelected((prev) => new Set([...prev, ...keys]));
   const removeMany = (keys: string[]) =>
@@ -102,16 +106,17 @@ export function NewEventForm({
     setTypeName(d.typeName ?? "");
     setBrief(d.brief);
     setSelected(new Set(d.selected));
+    setApprovedBrief(typeof d.approved === "string" ? d.approved : null);
   };
   useEffect(() => {
     if (!custom || !restored) return;
     try {
       if (!typeName && !brief && selected.size === 0) localStorage.removeItem(DRAFT_KEY);
-      else localStorage.setItem(DRAFT_KEY, JSON.stringify({ typeName, brief, selected: [...selected] }));
+      else localStorage.setItem(DRAFT_KEY, JSON.stringify({ typeName, brief, selected: [...selected], approved: approvedBrief }));
     } catch {
       /* sin almacenamiento: el borrador vive solo en pantalla */
     }
-  }, [custom, restored, typeName, brief, selected]);
+  }, [custom, restored, typeName, brief, selected, approvedBrief]);
   // Con referencias, el servidor devuelve el evento recién creado: se suben aquí y luego se entra a su panel.
   const createdId = state.ok ? state.eventId : null;
   useEffect(() => {
@@ -160,6 +165,7 @@ export function NewEventForm({
       className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
     >
       <input type="hidden" name="organizacion" value={organizationId} />
+      {custom && briefOk && <input type="hidden" name="brief_aprobado" value="1" />}
       {refs.length > 0 && (
         <>
           <input type="hidden" name="con_referencias" value="1" />
@@ -253,6 +259,8 @@ export function NewEventForm({
             savedTypes={savedTypes}
             printable={printable}
             onPrint={togglePrint}
+            approved={!!brief.trim() && briefReadyToLaunch(brief, approvedBrief)}
+            onApprove={setApprovedBrief}
           />
         )}
       </fieldset>
@@ -411,9 +419,15 @@ export function NewEventForm({
             Evento creado. {uploading}
           </p>
         )}
+        {!briefOk && (
+          <p role="status" className="brief-estado">
+            Aprueba el brief antes de crear el evento: toca «Leer el brief con IA y revisar», corrige lo que haga falta y
+            toca «Aprobar el brief».
+          </p>
+        )}
         <button
           type="submit"
-          disabled={busy}
+          disabled={busy || !briefOk}
           className={`${buttonPrimary} boton-vivo w-full`}
         >
           {pending ? "Creando…" : uploading ? "Subiendo referencias…" : "Crear evento y armar el equipo"}

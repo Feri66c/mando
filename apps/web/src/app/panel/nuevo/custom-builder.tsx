@@ -2,7 +2,8 @@
 
 import { useActionState, useRef, useState, useTransition } from "react";
 import { deleteCustomType, type PanelState } from "@/app/actions/panel";
-import { suggestComponents } from "@/app/actions/ia";
+import { organizeBrief } from "@/app/actions/ia";
+import { BriefApprove, type OrganizedBrief } from "./brief-approve";
 import { VoiceBrief } from "./voice-brief";
 import { BriefReview } from "./brief-review";
 import type { SavedCustomType } from "@/lib/data";
@@ -13,7 +14,6 @@ import {
   CUSTOM_AREAS,
   CUSTOM_BLOCKS,
   areaLoad,
-  customModule,
   customSummary,
   type CustomModule,
   type composeCustomTemplate,
@@ -165,28 +165,47 @@ function SavedTypes({
   );
 }
 
-/** El brief se escribe aquí y la IA de MANDO marca los componentes que el brief pide. */
+/**
+ * El brief se escribe aquí. «Leer el brief con IA» lo ordena en una vista previa editable (decisión 130):
+ * el productor la corrige y la aprueba, y recién con el brief aprobado se crea el evento.
+ */
 function BriefReader({
   brief,
   onBrief,
   onSuggest,
   typeName,
   onTypeName,
+  selected,
+  onToggle,
+  approved,
+  onApprove,
 }: {
   brief: string;
   onBrief: (v: string) => void;
   onSuggest: (keys: string[]) => void;
   typeName: string;
   onTypeName: (v: string) => void;
+  selected: ReadonlySet<string>;
+  onToggle: (key: string) => void;
+  approved: boolean;
+  onApprove: (brief: string) => void;
 }) {
-  const [found, setFound] = useState<{
-    source: "ia" | "palabras";
-    hits: { clave: string; palabra: string }[];
-    note?: string;
-  } | null>(null);
+  const [preview, setPreview] = useState<OrganizedBrief | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reading, startReading] = useTransition();
-  const name = (k: string) => customModule(k)?.nombre ?? k;
+  const read = (text: string) => {
+    setError(null);
+    startReading(async () => {
+      const r = await organizeBrief(text);
+      if (!r.ok) {
+        setPreview(null);
+        setError(r.error);
+        return;
+      }
+      setPreview(r);
+      onSuggest(r.hits.map((h) => h.clave));
+    });
+  };
   return (
     <div className="space-y-2">
       <VoiceBrief
@@ -194,8 +213,9 @@ function BriefReader({
           setError(null);
           onBrief(r.brief);
           if (r.name && !typeName.trim()) onTypeName(r.name);
-          setFound({ source: r.source, hits: r.hits, note: r.note });
           onSuggest(r.hits.map((h) => h.clave));
+          // Lo dictado o adjuntado también pasa por la vista previa para aprobarlo.
+          read(r.brief);
         }}
       />
       <label htmlFor="brief" className="block text-base font-semibold">
@@ -211,56 +231,42 @@ function BriefReader({
         placeholder="Qué se quiere lograr, dónde, con quién y qué llega de fuera."
         className={`${inputClass} py-2 text-base`}
       />
+      {brief.trim() && !preview && (
+        <p className="brief-estado" data-ok={approved ? "" : undefined} role="status">
+          {approved ? "✓ Brief aprobado. Ya puedes crear el evento." : "Falta aprobar el brief: léelo con la IA, revísalo y apruébalo."}
+        </p>
+      )}
       <button
         type="button"
         className="leer-brief"
         disabled={brief.trim().length === 0 || reading}
         onClick={() => {
           playTap("up");
-          setError(null);
-          startReading(async () => {
-            const r = await suggestComponents(brief);
-            if (!r.ok) {
-              setFound(null);
-              setError(r.error);
-              return;
-            }
-            setFound(r);
-            onSuggest(r.hits.map((h) => h.clave));
-          });
+          read(brief);
         }}
       >
-        {reading ? "La IA está leyendo el brief…" : "Leer el brief con IA y marcar"}
+        {reading ? "La IA está ordenando el brief…" : approved ? "Volver a revisar el brief" : "Leer el brief con IA y revisar"}
       </button>
       {error && (
         <p role="alert" className="text-sm text-[#ff6f86]">
           {error}
         </p>
       )}
-      {found && (
-        <div aria-live="polite" className="space-y-1 text-sm text-ink-muted">
-          {found.note && <p>{found.note}</p>}
-          {found.hits.length === 0 ? (
-            <p>No encontré componentes en el brief. Márcalos tú abajo.</p>
-          ) : found.source === "ia" ? (
-            <>
-              <p>La IA marcó {found.hits.length}. Revisa y ajusta:</p>
-              <ul className="list-disc space-y-0.5 pl-5">
-                {found.hits.map((f) => (
-                  <li key={f.clave}>
-                    <span className="font-semibold text-ink">{name(f.clave)}</span>
-                    {f.palabra && `: ${f.palabra}`}
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : (
-            <p>
-              Marqué {found.hits.length} por palabras del brief:{" "}
-              {found.hits.map((f) => `${name(f.clave)} («${f.palabra}»)`).join(", ")}. Revisa y ajusta.
-            </p>
-          )}
-        </div>
+      {preview && !reading && (
+        <BriefApprove
+          key={JSON.stringify(preview.sections)}
+          result={preview}
+          typeName={typeName}
+          onTypeName={onTypeName}
+          selected={selected}
+          onToggle={onToggle}
+          onApprove={(text) => {
+            onBrief(text);
+            onApprove(text);
+            setPreview(null);
+          }}
+          onDiscard={() => setPreview(null)}
+        />
       )}
     </div>
   );
@@ -280,7 +286,11 @@ export function CustomBuilder({
   savedTypes,
   printable,
   onPrint,
+  approved,
+  onApprove,
 }: {
+  approved: boolean;
+  onApprove: (brief: string) => void;
   printable: ReadonlySet<string>;
   onPrint: (key: string) => void;
   typeName: string;
@@ -315,7 +325,17 @@ export function CustomBuilder({
           </span>
         </span>
       </label>
-      <BriefReader brief={brief} onBrief={onBrief} onSuggest={onAdd} typeName={typeName} onTypeName={onTypeName} />
+      <BriefReader
+        brief={brief}
+        onBrief={onBrief}
+        onSuggest={onAdd}
+        typeName={typeName}
+        onTypeName={onTypeName}
+        selected={selected}
+        onToggle={onToggle}
+        approved={approved}
+        onApprove={onApprove}
+      />
       <BriefReview typeName={typeName} brief={brief} selected={selected} onBrief={onBrief} onAdd={onAdd} onRemove={onRemove} />
       <p className="imprimir-nota">
         <strong>Imprimir</strong>, a la derecha de cada componente: tú decides antes de dar el mando quién se lleva qué. «Privado» (así
