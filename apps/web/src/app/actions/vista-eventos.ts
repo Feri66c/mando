@@ -38,3 +38,24 @@ export async function setBlock(eventId: string, reason: "crisis" | "actualizacio
 export async function setArchived(eventId: string, reason: string | null) {
   return call("set_event_archived", { p_event: eventId, p_reason: reason });
 }
+
+/**
+ * Decisión 129: borra para siempre eventos que ya están en la papelera. La base exige que quien borra sea el
+ * backend de cada evento, que todos estén en la papelera y que se escriba ELIMINAR; deja una constancia que no se borra.
+ */
+export async function purgeEvents(eventIds: string[], confirm: string): Promise<VistaState & { count?: number }> {
+  const ids = Array.from(new Set((Array.isArray(eventIds) ? eventIds : []).map(String).filter((id) => UUID.test(id))));
+  if (ids.length === 0) return { ok: false, error: "Elige al menos un evento." };
+  if (String(confirm ?? "").trim().toUpperCase() !== "ELIMINAR") return { ok: false, error: "Para borrar para siempre escribe ELIMINAR." };
+  const supabase = await createClient();
+  if (!supabase) return { ok: false, error: "La app aún no está conectada a Supabase." };
+  const { data, error } = await supabase.rpc("purge_events", { p_events: ids, p_confirm: "ELIMINAR" });
+  if (error) {
+    const m = error.message ?? "";
+    if (/purge_events|schema cache|function .* does not exist/i.test(m))
+      return { ok: false, error: "Falta instalar la pieza 37 en la base de datos (borrar para siempre). Te la dejé lista en Supabase: solo pulsa Run." };
+    return { ok: false, error: /permission denied|row-level/i.test(m) ? "No tienes permiso para hacer eso." : m || "Algo falló. Intenta de nuevo." };
+  }
+  refresh();
+  return { ok: true, error: null, count: Number(data ?? ids.length) };
+}
