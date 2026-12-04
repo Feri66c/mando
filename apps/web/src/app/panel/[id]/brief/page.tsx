@@ -15,6 +15,7 @@ import {
 } from "@mando/core/event-sheet";
 import { formatDate, formatTime, zoneLabel } from "@mando/core/time";
 import { PrintBar } from "./print-bar";
+import { BriefText } from "@/components/operacion/brief-text";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -26,41 +27,6 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const sheet = event ? await getEventSheet(id) : null;
   // El nombre del PDF sale del título de la página.
   return { title: event ? `Brief ${event.name}${sheet?.serviceCode ? ` ${sheet.serviceCode}` : ""}` : "Brief" };
-}
-
-/** El brief se escribe con «## » para las secciones y «- » para las listas. Aquí se vuelve papel. */
-function BriefText({ text }: { text: string }) {
-  const blocks: React.ReactNode[] = [];
-  let list: string[] = [];
-  const flush = () => {
-    if (!list.length) return;
-    blocks.push(
-      <ul key={`l${blocks.length}`}>
-        {list.map((li, i) => (
-          <li key={i}>{li}</li>
-        ))}
-      </ul>,
-    );
-    list = [];
-  };
-  for (const raw of text.split("\n")) {
-    const line = raw.trim();
-    if (!line) {
-      flush();
-      continue;
-    }
-    if (/^#{1,3}\s/.test(line)) {
-      flush();
-      blocks.push(<h3 key={`h${blocks.length}`}>{line.replace(/^#{1,3}\s+/, "")}</h3>);
-    } else if (/^[-•*]\s/.test(line)) {
-      list.push(line.replace(/^[-•*]\s+/, ""));
-    } else {
-      flush();
-      blocks.push(<p key={`p${blocks.length}`}>{line}</p>);
-    }
-  }
-  flush();
-  return <div className="hoja-brief">{blocks}</div>;
 }
 
 /** Brief en PDF con logo de MANDO (decisión 126): todo en una hoja para mandar o imprimir. */
