@@ -162,3 +162,28 @@
 .pill { max-width: 100%; }
 .pulso-ficha-titulo { color: #fff; }
 .vivo-b .pulso-toca { border-color: rgba(255, 62, 165, 0.9); animation: vitrina-aparece 1.1s ease both, borde-late 2s ease-in-out infinite; }
+
+/* Sello MANDO (decisión 149): la vitrina es pieza de marketing; MANDO grande y latiendo. */
+.mando-sello { position: relative; display: flex; flex-direction: column; align-items: center; margin: 2.2rem auto 0.4rem; text-align: center; }
+.mando-halo { position: absolute; top: 50%; left: 50%; width: 120%; height: 180%; transform: translate(-50%, -58%); border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 214, 10, 0.35), rgba(255, 43, 176, 0.18) 55%, transparent 75%); filter: blur(18px); animation: halo-late 2.4s ease-in-out infinite; z-index: -1; }
+.mando-sello-logo { width: min(82vw, 420px); height: auto; animation: logo-late 2.4s ease-in-out infinite; }
+.mando-sello-lema { margin-top: 0.6rem; display: inline-flex; align-items: center; gap: 0.5rem; font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.24em; text-transform: uppercase; color: #ffe27a; }
+@keyframes logo-late { 0%, 100% { transform: scale(1); filter: drop-shadow(0 0 10px rgba(255, 214, 10, 0.35)); } 50% { transform: scale(1.035); filter: drop-shadow(0 0 28px rgba(255, 214, 10, 0.8)) drop-shadow(0 0 60px rgba(255, 43, 176, 0.35)); } }
+@keyframes halo-late { 0%, 100% { opacity: 0.55; transform: translate(-50%, -58%) scale(0.92); } 50% { opacity: 1; transform: translate(-50%, -58%) scale(1.08); } }
+
+/* Firma al pie: de qué está hecho MANDO. */
+.mando-firma { margin-top: 3rem; padding-top: 2rem; padding-bottom: 1rem; text-align: center; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+.mando-firma-kicker { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.22em; text-transform: uppercase; color: #d6c8ff; }
+.mando-firma-logo { width: min(60vw, 280px); height: auto; margin: 0.8rem auto 1.4rem; animation: logo-late 2.4s ease-in-out infinite; }
+.mando-firma-hechos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; text-align: left; }
+.mando-firma-hechos li { border-radius: 18px; padding: 0.85rem; background: var(--vidrio, rgba(18, 16, 34, 0.55)); border: 1px solid rgba(255, 214, 10, 0.25); backdrop-filter: blur(14px); }
+.mando-firma-hechos span { display: block; font-size: 1.3rem; color: #ffd60a; text-shadow: 0 0 12px rgba(255, 214, 10, 0.7); }
+.mando-firma-hechos strong { display: block; margin-top: 0.3rem; font-size: 0.98rem; }
+.mando-firma-hechos small { display: block; margin-top: 0.2rem; font-size: 0.82rem; line-height: 1.3; color: var(--ink-muted); }
+/* Logo del cliente arriba, en su placa blanca y grande; debajo, «con» y MANDO latiendo. */
+.cliente-marcas { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.6rem; }
+.cliente-marca-logo { height: 4.2rem; width: auto; max-width: 13rem; object-fit: contain; border-radius: 16px; background: #fff; padding: 0.5rem 0.9rem; box-shadow: 0 10px 34px -10px rgba(255, 255, 255, 0.45); }
+.cliente-marca-nombre { display: inline-flex; align-items: center; min-height: 4.2rem; padding: 0 1.2rem; border-radius: 16px; background: #fff; color: #120a1c; font-weight: 800; font-size: 1.5rem; letter-spacing: -0.01em; }
+.cliente-con { display: flex; align-items: center; gap: 0.6rem; margin: 0.9rem 0 0.3rem; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.3em; text-transform: uppercase; color: #d6c8ff; }
+.cliente-con i { display: block; width: 2.4rem; height: 1px; background: linear-gradient(90deg, transparent, #ffd60a); }
+.cliente-con i:last-child { transform: scaleX(-1); }
