@@ -1631,6 +1631,26 @@ html[data-modo="sobrio"] body.tema-operacion::before { background: #121620; }
 .hoja-logos { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
 .hoja-logos img { height: 2.75rem; width: auto; max-width: 150px; object-fit: contain; }
 
+/* ---- Documentos máster (decisión 146): la hoja del cargo, las actas y los derechos de imagen ---- */
+.doc-hoja { overflow: hidden; }
+.doc-cuerpo { margin-top: 1.1rem; font-size: 0.98rem; line-height: 1.6; }
+.doc-cuerpo p + p { margin-top: 0.75rem; }
+.doc-tabla { width: 100%; margin-top: 1.1rem; border-collapse: collapse; font-size: 0.88rem; }
+.doc-tabla th { padding: 0.4rem 0.5rem; text-align: left; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: #fff; background: #0b1b3a; }
+.doc-tabla td { height: 2rem; padding: 0.3rem 0.5rem; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+.doc-firmas { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 2rem 2.5rem; margin-top: 2.5rem; break-inside: avoid; }
+.doc-firma-espacio { display: flex; align-items: flex-end; justify-content: center; height: 6rem; }
+.doc-firma-espacio img { max-height: 5.75rem; max-width: 100%; object-fit: contain; }
+.doc-firma-linea { display: flex; flex-direction: column; gap: 0.1rem; padding-top: 0.35rem; border-top: 1.5px solid #0b1220; font-size: 0.85rem; }
+.doc-firma-linea span { color: #475569; }
+.doc-firma-hora { font-family: var(--font-mono); font-size: 0.7rem; }
+.doc-pie { margin-top: 2rem; padding-top: 0.6rem; border-top: 1px solid #e2e8f0; font-family: var(--font-mono); font-size: 0.66rem; line-height: 1.5; color: #64748b; overflow-wrap: anywhere; }
+.doc-anulado { position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%) rotate(-24deg); padding: 0.2rem 1.5rem; border: 6px solid rgba(225, 29, 72, 0.55); border-radius: 0.75rem; font-family: var(--font-display); font-size: 4.5rem; font-weight: 800; letter-spacing: 0.12em; color: rgba(225, 29, 72, 0.55); pointer-events: none; }
+.doc-nota-anulado { margin-top: 1rem; padding: 0.6rem 0.8rem; border-radius: 0.6rem; font-size: 0.88rem; color: #9f1239; background: #ffe4e6; }
+@media print {
+  .hoja-fondo { padding: 0; background: #fff; }
+  .doc-hoja { max-width: none; padding: 0; border-radius: 0; box-shadow: none; }
+}
 /* ---------------------------------------------------------------------------
    Canales de color y botones con vida (decisión 142).
    Cada categoría tiene su canal, como las pistas de una consola. Son neón pastel,

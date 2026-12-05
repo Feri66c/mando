@@ -5,7 +5,7 @@ import "server-only";
 // MANDO sabe con exactitud qué se quitó y qué cambió.
 
 import ExcelJS from "exceljs";
-import { AlignmentType, Document, HeadingLevel, ImageRun, Packer, Paragraph, TextRun } from "docx";
+import { AlignmentType, BorderStyle, Document, HeadingLevel, ImageRun, Packer, Paragraph, Table, TableCell, TableRow, TextRun, WidthType } from "docx";
 import { COUNTRIES, RUBROS, rubroName, type BreakdownItem, type Country } from "@mando/core/breakdown";
 
 const NAVY = "FF0B1B3A";
@@ -593,4 +593,156 @@ export async function buildEstimateXlsx(d: {
     r.getCell(7).fill = { type: "pattern", pattern: "solid", fgColor: { argb: GOLD } };
   }
   return Buffer.from(await wb.xlsx.writeBuffer());
+}
+
+/** Documentos máster (decisión 146): un cargo, acta o derecho de imagen en Word editable, con sus firmas. */
+export type MasterDocInput = {
+  logo: DocLogo | null;
+  orgName: string;
+  eventName: string;
+  serviceCode: string | null;
+  title: string;
+  number: string;
+  dateLabel: string;
+  body: string;
+  items: { cantidad: string; descripcion: string; serie: string; estado: string }[] | null;
+  signers: { label: string; name: string; image: DocLogo | null; signedAt: string | null }[];
+  footer: string;
+  annulled: string | null;
+};
+
+export async function buildMasterDocx(d: MasterDocInput): Promise<Buffer> {
+  const none = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
+  const noBorders = { top: none, bottom: none, left: none, right: none };
+  const cellText = (text: string, opts: { bold?: boolean; color?: string; size?: number } = {}) =>
+    new Paragraph({ children: [new TextRun({ text, bold: opts.bold, color: opts.color, size: opts.size })] });
+
+  const header = new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    borders: { ...noBorders, insideHorizontal: none, insideVertical: none },
+    rows: [
+      new TableRow({
+        children: [
+          new TableCell({
+            borders: noBorders,
+            width: { size: 60, type: WidthType.PERCENTAGE },
+            children: [
+              ...(d.logo
+                ? [new Paragraph({ children: [new ImageRun({ type: d.logo.type, data: d.logo.data, transformation: { width: d.logo.width, height: d.logo.height } })] })]
+                : []),
+              cellText(d.orgName, { bold: true, size: 26 }),
+              cellText(d.eventName, { color: "64748B", size: 18 }),
+            ],
+          }),
+          new TableCell({
+            borders: noBorders,
+            width: { size: 40, type: WidthType.PERCENTAGE },
+            children: [
+              new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: d.number, bold: true, size: 26, font: "Consolas" })] }),
+              ...(d.serviceCode ? [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: d.serviceCode, size: 16, color: "64748B", font: "Consolas" })] })] : []),
+              new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: d.dateLabel, size: 16, color: "64748B" })] }),
+            ],
+          }),
+        ],
+      }),
+    ],
+  });
+
+  const children: (Paragraph | Table)[] = [
+    header,
+    new Paragraph({ border: { bottom: { style: BorderStyle.SINGLE, size: 18, color: "FFD60A", space: 4 } }, spacing: { after: 240 } }),
+    new Paragraph({ text: d.title, heading: HeadingLevel.TITLE }),
+  ];
+  if (d.annulled) children.push(new Paragraph({ children: [new TextRun({ text: `ANULADO. ${d.annulled}`, bold: true, color: "BE123C" })], spacing: { after: 200 } }));
+  for (const block of d.body.split(/\n{2,}/)) {
+    const lines = block.split("\n");
+    children.push(
+      new Paragraph({
+        spacing: { after: 160, line: 300 },
+        children: lines.flatMap((line, i) => [new TextRun({ text: line, break: i ? 1 : 0 })]),
+      }),
+    );
+  }
+
+  if (d.items) {
+    const rows = d.items.length ? d.items : Array.from({ length: 8 }, () => ({ cantidad: "", descripcion: "", serie: "", estado: "" }));
+    const head = ["#", "Cant.", "Descripción", "Serie o código", "Estado"];
+    const widths = [6, 10, 48, 20, 16];
+    children.push(
+      new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        rows: [
+          new TableRow({
+            tableHeader: true,
+            children: head.map(
+              (h, i) =>
+                new TableCell({
+                  width: { size: widths[i], type: WidthType.PERCENTAGE },
+                  shading: { fill: "0B1B3A" },
+                  children: [cellText(h, { bold: true, color: "FFFFFF", size: 18 })],
+                }),
+            ),
+          }),
+          ...rows.map(
+            (it, n) =>
+              new TableRow({
+                children: [String(n + 1), it.cantidad, it.descripcion, it.serie, it.estado].map(
+                  (v, i) => new TableCell({ width: { size: widths[i], type: WidthType.PERCENTAGE }, children: [cellText(v, { size: 20 })] }),
+                ),
+              }),
+          ),
+        ],
+      }),
+    );
+  }
+
+  children.push(new Paragraph({ spacing: { before: 480 } }));
+  children.push(
+    new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      borders: { ...noBorders, insideHorizontal: none, insideVertical: none },
+      rows: [
+        new TableRow({
+          children: d.signers.map(
+            (s) =>
+              new TableCell({
+                borders: noBorders,
+                width: { size: Math.floor(100 / Math.max(1, d.signers.length)), type: WidthType.PERCENTAGE },
+                children: [
+                  new Paragraph({
+                    alignment: AlignmentType.CENTER,
+                    children: s.image
+                      ? [new ImageRun({ type: s.image.type, data: s.image.data, transformation: { width: s.image.width, height: s.image.height } })]
+                      : [new TextRun({ text: " ", size: 72 })],
+                  }),
+                  new Paragraph({
+                    alignment: AlignmentType.CENTER,
+                    border: { top: { style: BorderStyle.SINGLE, size: 8, color: "0B1220", space: 4 } },
+                    children: [new TextRun({ text: s.name || "Nombre:", bold: true, size: 20 })],
+                  }),
+                  new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: s.label, color: "475569", size: 18 })] }),
+                  ...(s.signedAt
+                    ? [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: `Firmó el ${s.signedAt}`, color: "64748B", size: 14 })] })]
+                    : []),
+                ],
+              }),
+          ),
+        }),
+      ],
+    }),
+  );
+  children.push(
+    new Paragraph({
+      spacing: { before: 480 },
+      border: { top: { style: BorderStyle.SINGLE, size: 4, color: "E2E8F0", space: 4 } },
+      children: [new TextRun({ text: d.footer, color: "64748B", size: 14 })],
+    }),
+  );
+  const doc = new Document({
+    creator: "MANDO",
+    title: `${d.number} ${d.title}`,
+    styles: { default: { document: { run: { font: "Calibri", size: 22 } } } },
+    sections: [{ properties: { page: { margin: { top: 1000, bottom: 1000, left: 1100, right: 1100 } } }, children }],
+  });
+  return Buffer.from(await Packer.toBuffer(doc));
 }

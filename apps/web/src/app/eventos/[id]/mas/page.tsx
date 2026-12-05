@@ -40,6 +40,7 @@ export default async function MorePage({ params }: { params: Promise<{ id: strin
           { href: `${base}/brief`, label: "Brief", hint: "El brief completo, sus referencias y tus dudas. El backend lo edita desde aquí." },
           { href: `${base}/tiempos`, label: "Tiempos", hint: "Estima cuánto toma cada actividad. MANDO avisa lo que no cuadra y recomienda márgenes." },
           { href: `${base}/expediente`, label: "Expediente", hint: "Documentos por subir: seguros, permisos, contratos, facturas. Con plazo y aviso." },
+          { href: `${base}/documentos`, label: "Documentos máster", hint: "Cargos, actas y derechos de imagen listos para llenar y firmar con el dedo, con número. Y el archivo del evento." },
           { href: `${base}/locacion`, label: "Locación", hint: "Punto de encuentro, mapa, transporte y antecedentes del lugar." },
         ]
       : []),
@@ -58,6 +59,7 @@ export default async function MorePage({ params }: { params: Promise<{ id: strin
     { href: `${base}/locacion`, label: "Locación", hint: "Punto de encuentro, mapa, transporte y antecedentes del lugar." },
     { href: `${base}/tecnico`, label: "Lista técnica", hint: "Los equipos y documentos técnicos del evento." },
     { href: `${base}/expediente`, label: "Mis documentos", hint: "Los documentos que te toca subir." },
+    { href: `${base}/documentos`, label: "Documentos máster", hint: "Cargos, actas y derechos de imagen para llenar y firmar con el dedo." },
     { href: `${base}/evidencias`, label: "Evidencias", hint: "Tus fotos, audios y videos, y los de tus actividades." },
     { href: `${base}/momentos`, label: "Momentos críticos", hint: "Prueba de sonido, montaje, puertas: prometido contra entregado." },
     { href: `${base}/bitacora`, label: "Bitácora", hint: "Lo que pasó en tu mando. No se edita ni se borra." },
