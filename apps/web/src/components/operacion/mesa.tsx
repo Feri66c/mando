@@ -2,9 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
 import { Logo } from "@/components/brand";
-import { playTap } from "./pieza";
 import { canalDePieza } from "@/lib/canales";
 
 /** Flecha de la cabecera: dentro del evento vuelve a «Hoy»; solo desde «Hoy» sale a Mis eventos. */
@@ -59,30 +57,3 @@ export function Mesa({ eventId, pieces }: { eventId: string; pieces: MesaPiece[]
   );
 }
 
-/** Sonido de tablero en todos los botones del evento: sube al presionar, baja al soltar. */
-export function TapSounds() {
-  useEffect(() => {
-    const SELECTOR = "button, a.rounded-full, a.mesa-pieza, summary";
-    let pressed = false;
-    const down = (e: PointerEvent) => {
-      const el = (e.target as Element | null)?.closest?.(SELECTOR);
-      if (!el || el.closest(".pieza") || (el as HTMLButtonElement).disabled) return;
-      pressed = true;
-      playTap("up");
-    };
-    const up = () => {
-      if (!pressed) return;
-      pressed = false;
-      playTap("down");
-    };
-    document.addEventListener("pointerdown", down);
-    document.addEventListener("pointerup", up);
-    document.addEventListener("pointercancel", up);
-    return () => {
-      document.removeEventListener("pointerdown", down);
-      document.removeEventListener("pointerup", up);
-      document.removeEventListener("pointercancel", up);
-    };
-  }, []);
-  return null;
-}

@@ -5,6 +5,7 @@ import { Card } from "@/components/operacion/ui";
 import { Cara } from "@/components/perfil/cara";
 import { AvatarMaker, ModePicker, PhotoUpload } from "@/components/perfil/editar";
 import { ModoSync } from "@/components/perfil/modo-sync";
+import { SonidoPicker } from "@/components/perfil/sonidos";
 import { getCurrentUser, getMyLook, getMyOrgBrand } from "@/lib/data";
 import { avatarReady } from "@/lib/avatar";
 
@@ -12,7 +13,7 @@ export const metadata: Metadata = { title: "Mi perfil" };
 // Dibujar el avatar con IA puede tardar hasta un minuto.
 export const maxDuration = 180;
 
-/** Mi perfil (decisión 96): foto, avatar con IA y modo de pantalla. */
+/** Mi perfil (decisión 96): foto, avatar con IA y modo de pantalla y sonido de los botones. */
 export default async function ProfilePage() {
   const user = await getCurrentUser();
   const [look, brand] = await Promise.all([getMyLook(user.id), getMyOrgBrand(user.id)]);
@@ -73,6 +74,14 @@ export default async function ProfilePage() {
           <p className="mt-1 text-sm text-ink-muted">En los tres modos los números, letras y botones son grandes. Cambia al instante.</p>
           <div className="mt-4">
             <ModePicker mode={look.mode} />
+          </div>
+        </Card>
+
+        <Card>
+          <h2 id="sonidos" className="scroll-mt-6 font-display text-xl font-bold uppercase tracking-wide">Sonido de los botones</h2>
+          <p className="mt-1 text-sm text-ink-muted">Cada nivel de botón suena distinto, para que también se sienta qué tan importante es lo que tocas.</p>
+          <div className="mt-4">
+            <SonidoPicker />
           </div>
         </Card>
       </main>

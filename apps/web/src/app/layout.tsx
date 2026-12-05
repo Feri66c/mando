@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import "./globals.css";
 import { MODE_COOKIE } from "@/lib/modo";
+import { SonidoGlobal } from "@/components/sonido-global";
 
 export const metadata: Metadata = {
   title: { default: "MANDO · Event Control", template: "%s · MANDO" },
@@ -23,7 +24,10 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const mode = saved === "sol" || saved === "sobrio" ? saved : "neon";
   return (
     <html lang="es-PE" data-modo={mode} suppressHydrationWarning>
-      <body className="tema-operacion min-h-dvh antialiased">{children}</body>
+      <body className="tema-operacion min-h-dvh antialiased">
+        {children}
+        <SonidoGlobal />
+      </body>
     </html>
   );
 }

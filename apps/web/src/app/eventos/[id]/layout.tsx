@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ClockRules, LiveClock, RealtimeRefresh } from "@/components/operacion/live";
-import { EventBack, Mesa, TapSounds, type MesaPiece } from "@/components/operacion/mesa";
+import { EventBack, Mesa, type MesaPiece } from "@/components/operacion/mesa";
 import { BottomNav, PlusButton } from "@/components/operacion/nav";
 import { ROLE_LABEL } from "@mando/core/labels";
 import { formatEventRange, zoneLabel } from "@mando/core/time";
@@ -122,7 +122,6 @@ export default async function EventLayout({ children, params }: { children: Reac
         <Mesa eventId={id} pieces={pieces} />
       </div>
       <main className="mx-auto max-w-2xl px-5 pt-3">{children}</main>
-      <TapSounds />
       <ModoSync mode={look.mode} />
       {isTeam && (
         <ModoAvatar
