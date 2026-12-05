@@ -1,0 +1,1218 @@
+{
+  "_nota": "Ayuda profesional de cada ítem técnico y de cada documento del expediente (decisión 143). Se busca por el título exacto; si no está, por palabras clave; si tampoco, por la categoría. Referencias para Perú: el productor general confirma con la entidad lo que aplique. Para sumar ayuda a un ítem nuevo, agrega su título aquí.",
+  "items": {
+    "Toldos o carpas": {
+      "claves": [
+        "toldo",
+        "carpa",
+        "techo",
+        "cobertura"
+      ],
+      "que_es": "Cobertura temporal que protege al público, al equipo y a los equipos del sol y la lluvia.",
+      "adjunta": "La cotización o contrato del proveedor con medidas, cantidad, material (lona ignífuga), anclaje o lastre y hora de montaje. Si pasa de 3 m de alto, suma la constancia del instalador.",
+      "ejemplo": "3 carpas de 10 × 10 m, lona blanca ignífuga, anclaje con lastres de 200 kg, montaje 6:00 a. m. — Carpas del Sur SAC."
+    },
+    "Estructuras (escenario, truss, tarimas)": {
+      "claves": [
+        "estructura",
+        "truss",
+        "tarima",
+        "andamio",
+        "rigging"
+      ],
+      "que_es": "Todo lo que se arma para sostener personas o equipos: escenario, truss de luces, tarimas, torres y andamios.",
+      "adjunta": "La cotización o contrato con medidas, altura, carga que soporta (kg/m²) y plano o render del armado. El ingeniero responsable y su colegiatura (CIP) van aquí o en Seguridad.",
+      "ejemplo": "Escenario 8 × 6 m a 1,20 m de alto, truss cuadrado 30 cm en arco de 10 m, carga 500 kg/m². Ing. Pérez, CIP 12345."
+    },
+    "Inspección de estructuras": {
+      "claves": [
+        "inspeccion",
+        "inspección",
+        "revision de estructura"
+      ],
+      "que_es": "Revisión final de lo armado, antes de abrir puertas, para confirmar que está firme, anclado y como dice el plano.",
+      "adjunta": "El acta o checklist de inspección firmado por el ingeniero o jefe de montaje, con fecha, hora y fotos de anclajes, uniones y arriostres.",
+      "ejemplo": "Acta del 10/01, 2:00 p. m.: escenario, truss y torre de sonido conformes. Firma Ing. Pérez (CIP 12345) y 6 fotos."
+    },
+    "Módulos y mobiliario liviano": {
+      "claves": [
+        "modulo",
+        "módulo",
+        "mobiliario",
+        "mueble",
+        "counter",
+        "stand"
+      ],
+      "que_es": "Mobiliario que se mueve con facilidad: counters, mesas, sillas, puffs, exhibidores y módulos de activación.",
+      "adjunta": "La cotización o lista con cada pieza, cantidad, medidas y foto o render de referencia. Si se fabrica, el diseño aprobado por el cliente.",
+      "ejemplo": "2 counters de 1,20 m con vinil de marca, 10 puffs blancos, 1 exhibidor de 3 niveles. Fabricado por Taller Andino."
+    },
+    "Módulo o stand": {
+      "claves": [
+        "modulo",
+        "módulo",
+        "stand",
+        "isla"
+      ],
+      "que_es": "El espacio de marca donde ocurre la activación: el stand o módulo en feria, centro comercial o punto de sampling.",
+      "adjunta": "El render o plano aprobado por el cliente y la cotización del fabricante con medidas, materiales, fecha de entrega y montaje.",
+      "ejemplo": "Stand 3 × 3 m en melamina y vinil, con almacén y counter; entrega el 9/01 a las 8:00 p. m. — render v3 aprobado."
+    },
+    "Escenario": {
+      "claves": [
+        "escenario",
+        "tarima"
+      ],
+      "que_es": "La plataforma donde ocurre el show: artistas, conductores o discursos.",
+      "adjunta": "La cotización con medidas, altura, escaleras, faldón, techo si lleva, y la carga que soporta. Adjunta el plano o render.",
+      "ejemplo": "Escenario 10 × 8 m a 1,50 m, faldón negro, 2 escaleras con baranda, techo de truss. Soporta 500 kg/m²."
+    },
+    "Set o escenografía": {
+      "claves": [
+        "set",
+        "escenografia",
+        "escenografía",
+        "fondo"
+      ],
+      "que_es": "Lo que se ve detrás y alrededor de los protagonistas en cámara o en vivo: fondos, muebles, paneles y decoración.",
+      "adjunta": "El render o moodboard aprobado y la cotización con materiales, medidas y tiempos de armado.",
+      "ejemplo": "Set de podcast: 2 sillones, mesa redonda, panel de listones con logo retroiluminado de 2 × 2,5 m."
+    },
+    "Luces": {
+      "claves": [
+        "luz",
+        "luces",
+        "iluminacion",
+        "iluminación"
+      ],
+      "que_es": "La iluminación del evento: la que permite ver (general) y la que crea ambiente o show (efectos).",
+      "adjunta": "La cotización del proveedor con la lista de equipos (cantidad y tipo), consola, operador y plano o rider de luces, si lo hay.",
+      "ejemplo": "12 cabezas móviles, 16 PAR LED, 2 seguidores, consola GrandMA y 1 operador. Montaje 8:00 a. m."
+    },
+    "Iluminación del módulo": {
+      "claves": [
+        "iluminacion",
+        "iluminación",
+        "luz"
+      ],
+      "que_es": "Las luces que hacen ver bien el stand o módulo y el producto.",
+      "adjunta": "La cotización o lista con tipo de luminaria, cantidad, potencia y dónde va cada una.",
+      "ejemplo": "4 reflectores LED de 50 W en truss frontal y una tira LED en el counter."
+    },
+    "Iluminación del set": {
+      "claves": [
+        "iluminacion",
+        "iluminación",
+        "luz"
+      ],
+      "que_es": "Las luces que se usan para que los protagonistas se vean bien en cámara.",
+      "adjunta": "La cotización con los equipos (paneles, fresneles, softbox), temperatura de color y el operador.",
+      "ejemplo": "3 paneles LED bicolor de 60 W, 1 contraluz y un softbox de relleno, 5600 K."
+    },
+    "Sonido": {
+      "claves": [
+        "sonido",
+        "audio",
+        "parlante",
+        "pa"
+      ],
+      "que_es": "El sistema que hace que todos escuchen bien: parlantes, consola, monitores y el sonidista.",
+      "adjunta": "La cotización con la lista de equipos (parlantes, potencia, consola, monitores), cantidad de operadores y horario de prueba de sonido.",
+      "ejemplo": "Sistema line array 4 + 4, 2 subwoofers, consola digital de 32 canales, 4 monitores y 2 técnicos. Prueba de sonido 3:00 p. m."
+    },
+    "Parlante portátil": {
+      "claves": [
+        "parlante",
+        "bocina",
+        "altavoz"
+      ],
+      "que_es": "Un parlante pequeño con batería para música de fondo o anuncios en una activación.",
+      "adjunta": "La foto o ficha del equipo, su autonomía de batería y quién lo carga y lo opera.",
+      "ejemplo": "Parlante JBL con batería de 8 h y micrófono de mano; lo carga la anfitriona líder."
+    },
+    "Audio de grabación": {
+      "claves": [
+        "audio",
+        "grabacion",
+        "grabación"
+      ],
+      "que_es": "El audio que queda grabado para la pieza final (podcast, video), con calidad profesional.",
+      "adjunta": "La lista de equipos (grabadora, interfaz, micrófonos), formato de archivo y quién respalda los archivos.",
+      "ejemplo": "Grabadora Zoom de 4 canales, WAV 48 kHz, respaldo en 2 discos al terminar."
+    },
+    "Micrófonos": {
+      "claves": [
+        "microfono",
+        "micrófono",
+        "mic"
+      ],
+      "que_es": "Los micrófonos para conductores, invitados o artistas.",
+      "adjunta": "La lista con cantidad y tipo (de mano, solapa, vincha, alámbrico o inalámbrico) y las pilas o baterías de repuesto.",
+      "ejemplo": "4 inalámbricos de mano, 2 de solapa y pilas para 2 cambios completos."
+    },
+    "Micrófono para animación": {
+      "claves": [
+        "microfono",
+        "micrófono",
+        "mic"
+      ],
+      "que_es": "El micrófono que usa el animador o conductor durante la activación.",
+      "adjunta": "El tipo (de mano o vincha), si es inalámbrico y las pilas de repuesto.",
+      "ejemplo": "1 micrófono de vincha inalámbrico con 2 juegos de pilas."
+    },
+    "Micrófono inalámbrico para el host": {
+      "claves": [
+        "microfono",
+        "micrófono",
+        "mic",
+        "host"
+      ],
+      "que_es": "El micrófono sin cable del conductor o host principal.",
+      "adjunta": "El modelo, la frecuencia asignada y el plan de pilas o baterías.",
+      "ejemplo": "Shure de mano, canal 3, pilas nuevas antes de cada bloque."
+    },
+    "Pantallas": {
+      "claves": [
+        "pantalla",
+        "led",
+        "tv",
+        "proyector"
+      ],
+      "que_es": "Las pantallas o televisores donde se muestra el contenido del evento.",
+      "adjunta": "La cotización con tamaño, resolución, tipo (LED, TV o proyector), soporte y quién opera la reproducción.",
+      "ejemplo": "2 TV de 65\" en pedestal con USB; contenido en loop de 30 segundos."
+    },
+    "Pantallas LED": {
+      "claves": [
+        "pantalla",
+        "led"
+      ],
+      "que_es": "Pantallas de módulos LED que se arman al tamaño que necesita el escenario.",
+      "adjunta": "La cotización con medidas (m × m), pitch (por ejemplo P3.9), procesador, estructura y operador de video.",
+      "ejemplo": "Pantalla LED 6 × 3 m, P3.9, colgada del truss, con procesador y operador de Resolume."
+    },
+    "Contenidos para pantalla": {
+      "claves": [
+        "contenido",
+        "video",
+        "loop",
+        "grafica",
+        "gráfica"
+      ],
+      "que_es": "Los videos, gráficas y presentaciones que se proyectan en las pantallas.",
+      "adjunta": "La lista de piezas con duración, resolución exacta de la pantalla y quién aprueba. Sube el link o archivo final.",
+      "ejemplo": "Loop de marca de 30 s a 1920 × 960, intro de 10 s y 12 diapositivas del gerente. Aprobado por el cliente el 8/01."
+    },
+    "Cámaras": {
+      "claves": [
+        "camara",
+        "cámara",
+        "filmacion",
+        "filmación",
+        "video"
+      ],
+      "que_es": "Las cámaras que graban o transmiten el evento.",
+      "adjunta": "La cotización con cantidad de cámaras, operadores, tipo de entrega (bruto, editado, en vivo) y fecha de entrega.",
+      "ejemplo": "3 cámaras 4K con operador, switcher en vivo y entrega de video editado de 3 min en 48 h."
+    },
+    "Drones": {
+      "claves": [
+        "dron",
+        "drone"
+      ],
+      "que_es": "Tomas aéreas con drone. En Perú, volar requiere piloto y equipo registrados ante el MTC.",
+      "adjunta": "La cotización del operador con su registro y autorización del MTC (DGAC), el seguro y el permiso del dueño del espacio.",
+      "ejemplo": "Drone DJI con piloto acreditado, registro MTC vigente y póliza; vuelo de 15 min a las 7:00 p. m."
+    },
+    "Internet dedicado para transmisión": {
+      "claves": [
+        "internet",
+        "wifi",
+        "streaming",
+        "transmision",
+        "transmisión"
+      ],
+      "que_es": "Una conexión exclusiva y estable para transmitir en vivo o para sistemas que no pueden caerse.",
+      "adjunta": "La cotización con velocidad de subida garantizada, tipo de conexión (fibra o 4G con respaldo) y el técnico de guardia.",
+      "ejemplo": "Fibra dedicada de 100 Mbps simétricos y respaldo 4G; técnico en sitio desde las 2:00 p. m."
+    },
+    "Energía": {
+      "claves": [
+        "energia",
+        "energía",
+        "electricidad",
+        "tablero",
+        "punto de luz"
+      ],
+      "que_es": "La electricidad que alimenta luces, sonido y equipos: de dónde sale y cuánta carga soporta.",
+      "adjunta": "La confirmación del local o proveedor con la potencia disponible (kW), los puntos de conexión y el tablero, y la suma de lo que se va a enchufar.",
+      "ejemplo": "Tablero trifásico de 60 A en el escenario; carga total estimada 35 kW. Lo confirma el área de mantenimiento del local."
+    },
+    "Energía de respaldo": {
+      "claves": [
+        "respaldo",
+        "ups",
+        "generador",
+        "electrogeno"
+      ],
+      "que_es": "Una fuente que entra si se corta la luz, para que lo crítico no se apague.",
+      "adjunta": "La cotización del grupo electrógeno o UPS con potencia, autonomía, combustible y operador.",
+      "ejemplo": "Grupo electrógeno insonorizado de 60 kVA con 8 h de combustible y técnico de guardia."
+    },
+    "Grupo electrógeno": {
+      "claves": [
+        "generador",
+        "electrogeno",
+        "electrógeno"
+      ],
+      "que_es": "Generador a combustible que da electricidad donde no hay o como respaldo.",
+      "adjunta": "La cotización con potencia (kVA), si es insonorizado, combustible incluido, cableado y operador.",
+      "ejemplo": "Grupo de 100 kVA insonorizado, 12 h de diésel incluidas, cableado hasta el escenario y operador."
+    },
+    "Extensiones, cinta y repuestos": {
+      "claves": [
+        "extension",
+        "extensión",
+        "cinta",
+        "repuesto",
+        "cable"
+      ],
+      "que_es": "La caja de herramientas del evento: extensiones, cinta, pilas, cables y repuestos para resolver imprevistos.",
+      "adjunta": "La lista de lo que se lleva y quién lo carga.",
+      "ejemplo": "4 extensiones de 10 m, 2 regletas, cinta gaffer, pilas AA y AAA, precintos. Lo lleva el coordinador."
+    },
+    "Efectos especiales": {
+      "claves": [
+        "efecto",
+        "humo",
+        "confeti",
+        "chispa",
+        "co2",
+        "pirotecnia fria"
+      ],
+      "que_es": "Humo, confeti, chisperos fríos, CO2 y similares que dan impacto al show.",
+      "adjunta": "La cotización con el tipo de efecto, cantidad de disparos, operador certificado y la ficha de seguridad. Si es pirotecnia, también el permiso SUCAMEC.",
+      "ejemplo": "2 cañones de confeti metálico y 4 chisperos fríos, 3 disparos; operador con ficha técnica."
+    },
+    "Rider técnico del artista": {
+      "claves": [
+        "rider"
+      ],
+      "que_es": "El documento donde el artista pide lo que necesita en escenario: sonido, luces, backline y camerino.",
+      "adjunta": "El rider que envió el artista y la confirmación del proveedor de que se cumple punto por punto (o lo que se negoció).",
+      "ejemplo": "Rider v2 de la banda: 6 monitores, batería DW, 2 amplis; proveedor confirma todo menos el piano (cambiado por teclado)."
+    },
+    "Plan de seguridad y evacuación": {
+      "claves": [
+        "evacuacion",
+        "evacuación",
+        "plan de seguridad"
+      ],
+      "que_es": "Documento que dice cómo se protege a las personas: rutas de salida, extintores, zonas seguras, brigadas y qué hacer en una emergencia.",
+      "adjunta": "El plan en PDF con plano de rutas, aforo, ubicación de extintores y botiquín, brigadistas con nombre y teléfonos de emergencia. Lo suele pedir la municipalidad.",
+      "ejemplo": "Plan v2: aforo 800, 3 salidas señalizadas, 6 extintores PQS, 4 brigadistas y punto de reunión en el estacionamiento."
+    },
+    "Plan de contingencia por lluvia, viento o sol": {
+      "claves": [
+        "contingencia",
+        "lluvia",
+        "clima"
+      ],
+      "que_es": "Qué se hará si el clima cambia: dónde se resguarda la gente y los equipos y quién decide.",
+      "adjunta": "Un documento corto con el pronóstico, el plan B (carpas, cambio de horario o de zona) y quién da la orden.",
+      "ejemplo": "Si llueve: público a la carpa B, equipos cubiertos con plástico; decide el productor general."
+    },
+    "EPP: equipos de protección personal": {
+      "claves": [
+        "epp",
+        "casco",
+        "arnes",
+        "arnés",
+        "chaleco",
+        "proteccion personal"
+      ],
+      "que_es": "El equipo que protege al personal que trabaja: casco, chaleco, guantes, botas, arnés para altura.",
+      "adjunta": "La lista de EPP por puesto y la foto o acta de entrega firmada por cada trabajador.",
+      "ejemplo": "12 cascos, 12 chalecos y 4 arneses entregados al equipo de montaje; acta firmada el 10/01."
+    },
+    "SCTR del personal de montaje": {
+      "claves": [
+        "sctr"
+      ],
+      "que_es": "Seguro Complementario de Trabajo de Riesgo: obligatorio en Perú para quien hace trabajo de riesgo, como montaje y altura.",
+      "adjunta": "La constancia de la póliza vigente (salud y pensión) con la lista de trabajadores cubiertos y las fechas del evento.",
+      "ejemplo": "Póliza SCTR Rímac del 8 al 12/01 con 14 trabajadores del proveedor de estructuras."
+    },
+    "SCTR o seguro de vida del equipo": {
+      "claves": [
+        "sctr",
+        "seguro de vida",
+        "vida ley"
+      ],
+      "que_es": "El seguro que cubre al equipo si sufre un accidente durante el trabajo.",
+      "adjunta": "La constancia de la póliza (SCTR, Vida Ley o seguro de accidentes) con nombres y fechas que cubren el evento.",
+      "ejemplo": "Seguro de accidentes personales para 20 anfitriones, vigente del 9 al 11/01."
+    },
+    "Memoria de cálculo de estructuras firmada por ingeniero": {
+      "claves": [
+        "memoria de calculo",
+        "memoria de cálculo",
+        "calculo estructural"
+      ],
+      "que_es": "El estudio técnico que demuestra que la estructura resiste el peso, el viento y las personas. Lo firma un ingeniero civil colegiado.",
+      "adjunta": "El PDF firmado y sellado por el ingeniero con su número CIP vigente, con planos y cargas.",
+      "ejemplo": "Memoria de cálculo del escenario y torres, Ing. Ruiz CIP 54321, habilidad vigente a enero 2027."
+    },
+    "Certificado de montaje y anclaje de estructuras": {
+      "claves": [
+        "certificado de montaje",
+        "anclaje"
+      ],
+      "que_es": "Constancia de que la estructura se armó como dice el diseño y quedó bien anclada.",
+      "adjunta": "El certificado firmado por el ingeniero o jefe de montaje, con fecha y fotos del armado terminado.",
+      "ejemplo": "Certificado de montaje del 10/01, 1:00 p. m., firmado por Ing. Ruiz CIP 54321, con 8 fotos."
+    },
+    "Protocolo de pozo a tierra y conformidad del electricista": {
+      "claves": [
+        "pozo a tierra",
+        "electricista",
+        "electrico",
+        "eléctrico"
+      ],
+      "que_es": "Medición que asegura que la instalación eléctrica descarga a tierra y no da choques. Lo firma un electricista colegiado.",
+      "adjunta": "El protocolo de medición (en ohmios) y la conformidad firmada por el ingeniero o técnico electricista, con fecha.",
+      "ejemplo": "Pozo a tierra: 4,8 Ω (menor a 25 Ω). Conformidad firmada por Ing. Mecánico Electricista Soto, CIP 67890."
+    },
+    "Pólizas de responsabilidad civil de los proveedores": {
+      "claves": [
+        "responsabilidad civil",
+        "poliza",
+        "póliza"
+      ],
+      "que_es": "Seguro que paga si el proveedor causa un daño a terceros (personas o bienes) durante el evento.",
+      "adjunta": "La póliza o certificado vigente de cada proveedor crítico, con monto asegurado y fechas.",
+      "ejemplo": "RC de Estructuras SAC por USD 100 000, vigente hasta 31/12/2027."
+    },
+    "Ambulancia y equipo médico contratados": {
+      "claves": [
+        "ambulancia",
+        "medico",
+        "médico",
+        "topico",
+        "tópico",
+        "paramedico"
+      ],
+      "que_es": "Atención médica en el lugar: ambulancia, paramédicos o tópico para emergencias.",
+      "adjunta": "El contrato o constancia del servicio con tipo de ambulancia, personal, horario y ubicación en el plano.",
+      "ejemplo": "Ambulancia tipo II con médico y paramédico de 4:00 p. m. a 1:00 a. m., ubicada en la puerta 2."
+    },
+    "Coordinación con PNP y serenazgo": {
+      "claves": [
+        "pnp",
+        "policia",
+        "policía",
+        "serenazgo"
+      ],
+      "que_es": "Aviso y apoyo de la policía y del serenazgo del distrito para el orden y el tránsito.",
+      "adjunta": "El cargo de la carta presentada a la comisaría y a la municipalidad, o el acta de coordinación.",
+      "ejemplo": "Carta a la Comisaría de Miraflores recibida el 3/01; 4 efectivos y 2 serenos confirmados."
+    },
+    "Operador de pirotecnia certificado": {
+      "claves": [
+        "pirotecnia",
+        "pirotecnico",
+        "pirotécnico"
+      ],
+      "que_es": "La persona o empresa autorizada por SUCAMEC para manipular y disparar pirotecnia.",
+      "adjunta": "La licencia o autorización vigente de SUCAMEC del operador y su ficha de seguridad.",
+      "ejemplo": "Pirotecnia Andina SAC, licencia SUCAMEC vigente; operador certificado Juan Díaz."
+    },
+    "Carné de sanidad del personal que manipula": {
+      "claves": [
+        "carne de sanidad",
+        "carné de sanidad",
+        "sanidad",
+        "alimentos"
+      ],
+      "que_es": "Certificado municipal de salud que exige quien manipula alimentos o bebidas.",
+      "adjunta": "Foto o PDF del carné vigente de cada persona que sirve, prepara o reparte alimentos.",
+      "ejemplo": "6 carnés de sanidad de la Municipalidad de Lima vigentes hasta junio 2027."
+    },
+    "Seguro de bienes en custodia": {
+      "claves": [
+        "bienes en custodia",
+        "seguro de equipos"
+      ],
+      "que_es": "Seguro que cubre equipos o productos ajenos mientras están a tu cargo.",
+      "adjunta": "La póliza con la lista de bienes, valor declarado y fechas.",
+      "ejemplo": "Póliza multirriesgo por USD 50 000 que cubre los equipos del cliente del 8 al 12/01."
+    },
+    "Seguro de la carga": {
+      "claves": [
+        "seguro de carga",
+        "seguro de la carga"
+      ],
+      "que_es": "Seguro de lo que viaja (importado o trasladado) contra robo, daño o pérdida.",
+      "adjunta": "La póliza o certificado con el valor de la carga, origen, destino y fechas.",
+      "ejemplo": "Seguro de transporte por USD 30 000, Miami-Lima, embarque del 2/01."
+    },
+    "Seguro de viaje del artista y su equipo": {
+      "claves": [
+        "seguro de viaje",
+        "asistencia"
+      ],
+      "que_es": "Seguro médico y de asistencia para el artista y su equipo mientras viajan.",
+      "adjunta": "La póliza o voucher de cada viajero con nombre, fechas y cobertura.",
+      "ejemplo": "Asistencia en viaje para 6 personas del 9 al 12/01, cobertura USD 60 000."
+    },
+    "Permiso municipal": {
+      "claves": [
+        "municipal",
+        "licencia",
+        "autorizacion municipal"
+      ],
+      "que_es": "La autorización de la municipalidad del distrito para realizar el evento en ese lugar y horario.",
+      "adjunta": "La resolución o autorización municipal, o el cargo de la solicitud con número de expediente si aún está en trámite.",
+      "ejemplo": "Autorización de espectáculo de la Municipalidad de San Isidro N.º 123-2027, 10/01 de 6:00 p. m. a 11:00 p. m."
+    },
+    "Permiso municipal de uso de vía pública": {
+      "claves": [
+        "via publica",
+        "vía pública",
+        "calle",
+        "vereda"
+      ],
+      "que_es": "Autorización para usar calles, veredas o parques para el evento, carga o estacionamiento.",
+      "adjunta": "La autorización municipal con el área, el horario y el plano, o el cargo del trámite.",
+      "ejemplo": "Uso de vía en Av. Larco cuadra 3 para camión de carga, 10/01 de 5:00 a 8:00 a. m."
+    },
+    "Certificado ITSE vigente del local": {
+      "claves": [
+        "itse",
+        "defensa civil",
+        "inspeccion tecnica"
+      ],
+      "que_es": "Certificado de Inspección Técnica de Seguridad en Edificaciones: demuestra que el local es seguro. Lo emite la municipalidad.",
+      "adjunta": "Copia del certificado ITSE del local (pídelo al dueño), revisando que esté vigente y que el aforo cubra tu evento.",
+      "ejemplo": "ITSE N.º 456-2026 del Centro de Convenciones, aforo 1 200, vigente hasta 2028."
+    },
+    "ITSE o visto bueno de Defensa Civil para el espectáculo": {
+      "claves": [
+        "itse",
+        "ecse",
+        "defensa civil",
+        "espectaculo",
+        "espectáculo"
+      ],
+      "que_es": "Evaluación de seguridad del espectáculo en sí (ECSE) que hace la municipalidad antes de autorizar eventos con público.",
+      "adjunta": "La constancia o informe favorable de la municipalidad, o el cargo del trámite con fecha de inspección.",
+      "ejemplo": "ECSE favorable de la Municipalidad de Surco para concierto de 3 000 personas, 15/01."
+    },
+    "Carta o autorización de la locación": {
+      "claves": [
+        "locacion",
+        "locación",
+        "local",
+        "autorizacion del lugar"
+      ],
+      "que_es": "La confirmación escrita del dueño del lugar de que puedes usarlo en esas fechas y condiciones.",
+      "adjunta": "La carta, contrato o correo firmado con fechas, horarios de montaje y desmontaje y reglas del lugar.",
+      "ejemplo": "Carta del Parque de la Exposición: uso del 9/01 7:00 a. m. al 11/01 2:00 a. m., aforo máximo 2 000."
+    },
+    "Reglamento del centro comercial firmado": {
+      "claves": [
+        "centro comercial",
+        "mall",
+        "reglamento"
+      ],
+      "que_es": "Las reglas del centro comercial para activaciones: horarios, ruido, carga, seguridad, uniforme.",
+      "adjunta": "El reglamento con la firma del responsable de la producción y el permiso del mall.",
+      "ejemplo": "Reglamento de Jockey Plaza firmado; montaje solo de 11:00 p. m. a 9:00 a. m."
+    },
+    "Autorización de la autoridad de la zona (municipio, capitanía o área protegida)": {
+      "claves": [
+        "capitania",
+        "capitanía",
+        "area protegida",
+        "sernanp",
+        "playa"
+      ],
+      "que_es": "Permiso de quien manda en esa zona especial: municipalidad, capitanía de puerto (playa o mar) o SERNANP (área natural protegida).",
+      "adjunta": "La autorización de la entidad que corresponda, o el cargo de solicitud con número de expediente.",
+      "ejemplo": "Autorización de la Capitanía de Puerto del Callao para activación en playa, 20/01."
+    },
+    "Autorización de promoción comercial o sorteo (Ministerio del Interior)": {
+      "claves": [
+        "sorteo",
+        "promocion",
+        "promoción",
+        "onagi",
+        "rifa"
+      ],
+      "que_es": "Los sorteos y promociones con premio en Perú necesitan autorización del Ministerio del Interior (ONAGI).",
+      "adjunta": "La resolución de autorización, o el cargo del trámite con el número de expediente.",
+      "ejemplo": "Resolución ONAGI N.º 789-2027 para el sorteo «Gana un auto», del 1 al 31/01."
+    },
+    "Bases del sorteo publicadas": {
+      "claves": [
+        "bases"
+      ],
+      "que_es": "Las reglas del sorteo que el público puede leer: quién participa, cómo, premios, fechas y cómo se entrega.",
+      "adjunta": "Las bases en PDF y el link o foto de donde se publicaron.",
+      "ejemplo": "Bases publicadas en la web de la marca el 28/12, con los premios y la fecha del sorteo."
+    },
+    "Licencia de derechos de autor (APDAYC)": {
+      "claves": [
+        "apdayc",
+        "derechos de autor",
+        "musica",
+        "música"
+      ],
+      "que_es": "Pago a los autores por la música que suena en el evento. Lo cobra APDAYC.",
+      "adjunta": "La licencia o constancia de pago de APDAYC para la fecha y el lugar del evento.",
+      "ejemplo": "Licencia APDAYC N.º 1234 para el 10/01, evento con aforo 500."
+    },
+    "Licencia de derechos conexos (UNIMPRO)": {
+      "claves": [
+        "unimpro",
+        "derechos conexos"
+      ],
+      "que_es": "Pago a intérpretes y productores de las grabaciones que se reproducen. Lo cobra UNIMPRO.",
+      "adjunta": "La licencia o constancia de pago de UNIMPRO para el evento.",
+      "ejemplo": "Licencia UNIMPRO para música grabada en la fiesta del 10/01."
+    },
+    "Autorización para bebidas alcohólicas, si aplica": {
+      "claves": [
+        "alcohol",
+        "bebidas",
+        "licor"
+      ],
+      "que_es": "Permiso municipal para vender o servir alcohol en el evento.",
+      "adjunta": "La autorización municipal o la del local que la incluya, con horario permitido.",
+      "ejemplo": "Autorización de expendio de bebidas de 7:00 p. m. a 1:00 a. m., Municipalidad de Barranco."
+    },
+    "Autorización de uso de imagen del talento": {
+      "claves": [
+        "uso de imagen",
+        "imagen",
+        "derechos de imagen"
+      ],
+      "que_es": "Permiso firmado de cada persona que aparece en fotos o videos para que la marca los use.",
+      "adjunta": "El formato de cesión firmado por cada talento, con alcance (dónde se usa) y plazo.",
+      "ejemplo": "Cesión de imagen de 4 modelos para redes de la marca por 12 meses."
+    },
+    "Autorización de uso de imagen de hosts e invitados": {
+      "claves": [
+        "uso de imagen",
+        "imagen",
+        "invitados"
+      ],
+      "que_es": "Permiso firmado de conductores e invitados para usar su imagen y voz en la pieza.",
+      "adjunta": "El formato firmado por cada uno, con alcance y plazo.",
+      "ejemplo": "Cesión firmada de 2 hosts y 3 invitados para el episodio 5, uso indefinido en YouTube."
+    },
+    "Aviso de grabación al público y uso de imagen": {
+      "claves": [
+        "aviso",
+        "grabacion",
+        "grabación",
+        "cartel"
+      ],
+      "que_es": "El cartel o aviso que informa al público que se está grabando y que su imagen puede usarse.",
+      "adjunta": "La foto del aviso puesto en el ingreso, con el texto completo legible.",
+      "ejemplo": "Banner de 1 × 0,6 m en la puerta: «Este evento está siendo grabado…»."
+    },
+    "Autorización notarial de padres o tutores": {
+      "claves": [
+        "menor",
+        "menores",
+        "padres",
+        "tutor",
+        "notarial"
+      ],
+      "que_es": "Si participa un menor de edad, sus padres o tutores lo autorizan por escrito ante notario.",
+      "adjunta": "La autorización notarial con DNI del menor y de quien autoriza.",
+      "ejemplo": "Autorización notarial de la madre de Ana (12 años) para participar en el spot del 15/01."
+    },
+    "Permiso de trabajo de menores (Ministerio de Trabajo)": {
+      "claves": [
+        "menor",
+        "menores",
+        "adolescente",
+        "trabajo infantil"
+      ],
+      "que_es": "Para que un adolescente trabaje se necesita autorización de la autoridad de trabajo.",
+      "adjunta": "La autorización o constancia del Ministerio de Trabajo o la municipalidad, según corresponda.",
+      "ejemplo": "Autorización de trabajo adolescente para Luis (16 años), jornada de 4 h."
+    },
+    "Visa o calidad migratoria del artista (Migraciones)": {
+      "claves": [
+        "visa",
+        "migraciones",
+        "migratoria",
+        "extranjero"
+      ],
+      "que_es": "Los artistas extranjeros que vienen a trabajar necesitan la calidad migratoria correcta.",
+      "adjunta": "La visa o constancia de Migraciones de cada extranjero, o el cargo del trámite.",
+      "ejemplo": "Calidad migratoria de artista para 5 integrantes de la banda, del 8 al 13/01."
+    },
+    "Permisos sectoriales del producto (DIGESA, SENASA, MTC o DIGEMID)": {
+      "claves": [
+        "digesa",
+        "senasa",
+        "digemid",
+        "sectorial"
+      ],
+      "que_es": "Algunos productos necesitan permiso del sector: alimentos (DIGESA), agro (SENASA), medicamentos o cosméticos (DIGEMID), equipos de telecomunicación (MTC).",
+      "adjunta": "El registro o autorización vigente del producto que se muestra, regala o vende.",
+      "ejemplo": "Registro sanitario DIGESA de la bebida que se da en sampling, vigente hasta 2029."
+    },
+    "Registro sanitario del producto (DIGESA)": {
+      "claves": [
+        "digesa",
+        "registro sanitario"
+      ],
+      "que_es": "El registro que autoriza a vender o repartir un alimento o bebida en Perú.",
+      "adjunta": "Copia del registro sanitario vigente del producto (la pide la marca).",
+      "ejemplo": "Registro sanitario N.º A1234567N de la galleta que se reparte en sampling."
+    },
+    "Registro y autorización de drones (MTC)": {
+      "claves": [
+        "dron",
+        "drone",
+        "mtc",
+        "dgac"
+      ],
+      "que_es": "En Perú los drones y sus pilotos se registran ante el MTC (DGAC) para volar legalmente.",
+      "adjunta": "El registro del equipo, la acreditación del piloto y el permiso para la zona de vuelo.",
+      "ejemplo": "Registro MTC del drone y carné del piloto vigente; vuelo autorizado en Costa Verde."
+    },
+    "Autorización de SUCAMEC para pirotecnia": {
+      "claves": [
+        "sucamec",
+        "pirotecnia",
+        "fuegos"
+      ],
+      "que_es": "Permiso de SUCAMEC para usar fuegos artificiales en un evento.",
+      "adjunta": "La autorización de SUCAMEC para la fecha y el lugar, o el cargo del trámite.",
+      "ejemplo": "Autorización SUCAMEC para espectáculo pirotécnico del 31/12 en el Club X."
+    },
+    "Autorización de transporte de personal (MTC)": {
+      "claves": [
+        "transporte",
+        "mtc",
+        "bus",
+        "movilidad"
+      ],
+      "que_es": "Las empresas que trasladan personas deben estar autorizadas por el MTC.",
+      "adjunta": "La autorización de la empresa de transporte y la tarjeta de cada vehículo.",
+      "ejemplo": "Transportes Lima SAC con autorización MTC para transporte de personal; 2 buses."
+    },
+    "Contratos con proveedores": {
+      "claves": [
+        "contrato",
+        "proveedor"
+      ],
+      "que_es": "El acuerdo firmado con cada proveedor: qué entrega, cuándo, cuánto cuesta y qué pasa si falla.",
+      "adjunta": "El contrato u orden de servicio firmada por ambos, con alcance, fechas, pagos y penalidades.",
+      "ejemplo": "Contrato con Sonido Pro SAC: S/ 8 500, 50 % adelanto, penalidad de 10 % por retraso."
+    },
+    "Ficha RUC y vigencia de poder de cada proveedor": {
+      "claves": [
+        "ruc",
+        "vigencia de poder",
+        "sunat"
+      ],
+      "que_es": "Prueba de que el proveedor existe, está activo en SUNAT y quien firma puede representarlo.",
+      "adjunta": "La ficha RUC (activo y habido) y la vigencia de poder de SUNARP de quien firma.",
+      "ejemplo": "Ficha RUC 20123456789 activa y habida; vigencia de poder del gerente de diciembre 2026."
+    },
+    "Recibos por honorarios": {
+      "claves": [
+        "recibo por honorarios",
+        "rh"
+      ],
+      "que_es": "El comprobante electrónico que emite una persona independiente por su trabajo.",
+      "adjunta": "El recibo por honorarios electrónico de SUNAT de cada persona contratada.",
+      "ejemplo": "RH E001-45 de María López por S/ 350, animación del 10/01."
+    },
+    "Contratos y recibos del talento": {
+      "claves": [
+        "talento",
+        "modelo",
+        "anfitrion",
+        "anfitrión"
+      ],
+      "que_es": "El acuerdo con cada talento (modelos, anfitriones, actores) y su comprobante de pago.",
+      "adjunta": "El contrato o carta de servicio firmada y el recibo por honorarios de cada uno.",
+      "ejemplo": "Contrato y RH de 6 anfitrionas por S/ 250 cada una por jornada de 8 h."
+    },
+    "Contrato del artista y rider técnico": {
+      "claves": [
+        "artista",
+        "rider"
+      ],
+      "que_es": "El acuerdo con el artista: show, duración, pago, viajes, y lo que pide técnicamente.",
+      "adjunta": "El contrato firmado y el rider técnico y de hospitalidad que se acordó.",
+      "ejemplo": "Contrato con la banda: 75 min de show, USD 15 000, rider v2 adjunto."
+    },
+    "Orden de fabricación firmada": {
+      "claves": [
+        "fabricacion",
+        "fabricación",
+        "produccion"
+      ],
+      "que_es": "La orden que autoriza al proveedor a fabricar algo a medida (stand, merchandising, escenografía).",
+      "adjunta": "La orden firmada con diseño final, medidas, materiales, cantidad, precio y fecha de entrega.",
+      "ejemplo": "OF 0032: 500 tomatodos con logo, entrega 5/01, S/ 4 750."
+    },
+    "Proforma y orden de compra al proveedor extranjero": {
+      "claves": [
+        "proforma",
+        "orden de compra",
+        "importacion"
+      ],
+      "que_es": "Lo que se compra fuera del país: la cotización del proveedor y la orden que confirma la compra.",
+      "adjunta": "La proforma (proforma invoice) y la orden de compra con Incoterm, precio y fecha de embarque.",
+      "ejemplo": "Proforma de pantallas LED de Shenzhen, FOB, USD 22 000, embarque 15/12."
+    },
+    "Agente de aduanas contratado": {
+      "claves": [
+        "aduana",
+        "agente de aduanas"
+      ],
+      "que_es": "La empresa autorizada por SUNAT que hace el trámite de aduanas de lo importado.",
+      "adjunta": "El contrato o carta de encargo del agente de aduanas y su autorización vigente.",
+      "ejemplo": "Agencia de Aduanas Pacífico, encargo para la DAM de las pantallas LED."
+    },
+    "Plano de la locación": {
+      "claves": [
+        "plano",
+        "layout",
+        "croquis"
+      ],
+      "que_es": "El dibujo del lugar con medidas, accesos, tomas de corriente y dónde va cada cosa.",
+      "adjunta": "El plano en PDF o imagen, con escala o medidas, ingresos, salidas y zonas marcadas.",
+      "ejemplo": "Plano del salón 30 × 20 m con escenario, barra, ingreso de público y carga marcados."
+    },
+    "Plano de distribución": {
+      "claves": [
+        "plano",
+        "distribucion",
+        "distribución",
+        "layout"
+      ],
+      "que_es": "El plano de cómo se acomoda todo: escenario, stands, zonas de público, servicios y rutas.",
+      "adjunta": "El plano final aprobado por el cliente y el local.",
+      "ejemplo": "Distribución v4: 20 stands, escenario al fondo, 2 baterías de baños y zona VIP."
+    },
+    "Datos del transporte (placa y conductor)": {
+      "claves": [
+        "placa",
+        "conductor",
+        "transporte"
+      ],
+      "que_es": "Quién y en qué vehículo llega la carga o el equipo, para que lo dejen entrar.",
+      "adjunta": "La lista con placa, marca, conductor y DNI de cada vehículo y la hora de llegada.",
+      "ejemplo": "Camión ABC-123, conductor Pedro Ruiz DNI 12345678, llegada 6:00 a. m. por puerta 4."
+    },
+    "Placa, licencia y SOAT de los vehículos": {
+      "claves": [
+        "soat",
+        "licencia",
+        "placa"
+      ],
+      "que_es": "Los papeles al día de cada vehículo y su conductor.",
+      "adjunta": "Foto de la tarjeta de propiedad, el SOAT vigente y la licencia del conductor.",
+      "ejemplo": "Van BCD-456: SOAT vigente hasta 08/2027; licencia A-IIb de Carlos Díaz."
+    },
+    "Lista de acceso con documento de identidad": {
+      "claves": [
+        "lista de acceso",
+        "acreditacion",
+        "acreditación",
+        "dni"
+      ],
+      "que_es": "La lista que usa seguridad para dejar entrar al equipo y proveedores.",
+      "adjunta": "La lista en Excel o PDF con nombre, DNI o CE, empresa, rol y horario de ingreso.",
+      "ejemplo": "48 personas: equipo de montaje 6:00 a. m., anfitriones 2:00 p. m., artistas 7:00 p. m."
+    },
+    "Lista de pasajeros por unidad": {
+      "claves": [
+        "pasajeros",
+        "bus",
+        "traslado"
+      ],
+      "que_es": "Quién va en cada vehículo de traslado, para controlar que nadie se quede.",
+      "adjunta": "La lista por unidad con nombre, DNI y punto de recojo.",
+      "ejemplo": "Bus 1: 30 pasajeros, recojo Ovalo Gutiérrez 5:00 a. m.; Bus 2: 25 pasajeros."
+    },
+    "Guías de remisión de la carga": {
+      "claves": [
+        "guia de remision",
+        "guía de remisión"
+      ],
+      "que_es": "El comprobante de SUNAT que acompaña a la mercadería cuando se traslada.",
+      "adjunta": "La guía de remisión electrónica de cada envío, con origen, destino y lo que se lleva.",
+      "ejemplo": "Guía T001-120: 20 cajas de producto del almacén de Ate al centro comercial."
+    },
+    "Ventanas de montaje y desmontaje aprobadas": {
+      "claves": [
+        "montaje",
+        "desmontaje",
+        "horario"
+      ],
+      "que_es": "Los horarios en que el lugar deja armar y desarmar.",
+      "adjunta": "El correo o carta del local que confirma los horarios de montaje y desmontaje.",
+      "ejemplo": "Montaje 9/01 de 10:00 p. m. a 6:00 a. m.; desmontaje 11/01 de 11:00 p. m. a 5:00 a. m."
+    },
+    "Plan de manejo de residuos": {
+      "claves": [
+        "residuos",
+        "basura",
+        "reciclaje"
+      ],
+      "que_es": "Cómo se recoge, separa y retira la basura del evento.",
+      "adjunta": "El plan con puntos de acopio, tachos por tipo, empresa que retira y horario.",
+      "ejemplo": "10 puntos de reciclaje; retiro por EcoLimpio al cierre; reporte de kg al día siguiente."
+    },
+    "Guion o pauta de conducción": {
+      "claves": [
+        "guion",
+        "guión",
+        "pauta",
+        "escaleta"
+      ],
+      "que_es": "Lo que dice y hace el conductor minuto a minuto.",
+      "adjunta": "El guion o escaleta aprobado por el cliente, con tiempos y bloques.",
+      "ejemplo": "Escaleta v3: bienvenida 2 min, palabras del gerente 5 min, sorteo 10 min."
+    },
+    "Guion o pauta del episodio": {
+      "claves": [
+        "guion",
+        "guión",
+        "pauta",
+        "episodio"
+      ],
+      "que_es": "La estructura del episodio: temas, preguntas y tiempos.",
+      "adjunta": "El guion o pauta aprobado, con duración de cada bloque.",
+      "ejemplo": "Ep. 5: intro 1 min, 3 bloques de 12 min, cierre con llamado a la acción."
+    },
+    "Pasajes, hospedaje y traslados del artista": {
+      "claves": [
+        "pasaje",
+        "hotel",
+        "hospedaje",
+        "traslado"
+      ],
+      "que_es": "Cómo llega, dónde duerme y cómo se mueve el artista y su equipo.",
+      "adjunta": "Los pasajes emitidos, la reserva de hotel y el plan de traslados con horarios.",
+      "ejemplo": "Vuelos LA2471 del 9/01, Hotel Westin 2 noches, van con chofer todo el día."
+    },
+    "Ruta de viajes, pasajes y hospedajes": {
+      "claves": [
+        "ruta",
+        "viaje",
+        "pasaje",
+        "hospedaje"
+      ],
+      "que_es": "El plan de viaje del equipo cuando el evento es en otra ciudad.",
+      "adjunta": "La ruta con fechas, pasajes, hoteles y traslados por persona.",
+      "ejemplo": "Lima-Arequipa 8/01, Hotel Casa Andina 3 noches, retorno 11/01, 6 personas."
+    },
+    "Inventario de activos con números de serie": {
+      "claves": [
+        "inventario",
+        "serie",
+        "activos"
+      ],
+      "que_es": "La lista detallada de equipos y bienes, con su número de serie, para controlar que todo vuelva.",
+      "adjunta": "La lista con descripción, cantidad, número de serie y estado de cada activo.",
+      "ejemplo": "15 tablets Samsung con sus números de serie, en buen estado."
+    },
+    "Acta de recepción en almacén": {
+      "claves": [
+        "acta",
+        "recepcion",
+        "recepción",
+        "almacen",
+        "almacén"
+      ],
+      "que_es": "Constancia de que llegó todo al almacén, completo y en buen estado.",
+      "adjunta": "El acta firmada por quien recibe, con la lista y observaciones.",
+      "ejemplo": "Acta del 5/01: 20 cajas recibidas, 1 caja con golpe anotado."
+    },
+    "Acta de entrega de lo importado": {
+      "claves": [
+        "acta de entrega",
+        "importado"
+      ],
+      "que_es": "Constancia de que lo importado se entregó al responsable o al cliente.",
+      "adjunta": "El acta firmada por ambas partes con la lista y el estado.",
+      "ejemplo": "Acta de entrega de 2 pantallas LED al cliente, 8/01, sin observaciones."
+    },
+    "DAM de importación numerada": {
+      "claves": [
+        "dam",
+        "importacion",
+        "importación",
+        "aduana"
+      ],
+      "que_es": "La Declaración Aduanera de Mercancías: el documento con que SUNAT registra lo que entra al país.",
+      "adjunta": "La DAM numerada que entrega el agente de aduanas.",
+      "ejemplo": "DAM 118-2026-10-012345, pantallas LED, canal verde."
+    },
+    "Declaración de admisión temporal para reexportación": {
+      "claves": [
+        "admision temporal",
+        "admisión temporal"
+      ],
+      "que_es": "Régimen de aduanas para traer equipos por un tiempo sin pagar todos los impuestos, porque luego salen del país.",
+      "adjunta": "La declaración de admisión temporal numerada y la garantía presentada.",
+      "ejemplo": "Admisión temporal de equipos de sonido por 3 meses, DAM 20-…, garantía de USD 8 000."
+    },
+    "DAM de reexportación de los activos": {
+      "claves": [
+        "reexportacion",
+        "reexportación"
+      ],
+      "que_es": "La declaración con la que salen del país los equipos que entraron temporalmente.",
+      "adjunta": "La DAM de reexportación numerada.",
+      "ejemplo": "DAM de reexportación de 2 pantallas LED, 20/01."
+    },
+    "Certificado de origen": {
+      "claves": [
+        "origen"
+      ],
+      "que_es": "Documento que dice en qué país se fabricó la mercadería; puede bajar aranceles por tratados.",
+      "adjunta": "El certificado de origen emitido en el país del proveedor.",
+      "ejemplo": "Certificado de origen China-Perú (TLC) de las pantallas LED."
+    },
+    "Carné ATA, si el país de origen lo usa": {
+      "claves": [
+        "ata",
+        "carnet",
+        "carné ata"
+      ],
+      "que_es": "Un «pasaporte» de aduanas para equipos que entran y salen temporalmente sin pagar impuestos.",
+      "adjunta": "El carné ATA con la lista de equipos, sellado por aduanas.",
+      "ejemplo": "Carné ATA de la banda con 40 ítems de backline."
+    },
+    "Constancia de nacionalización del importador": {
+      "claves": [
+        "nacionalizacion",
+        "nacionalización"
+      ],
+      "que_es": "Prueba de que la mercadería importada pagó sus impuestos y ya es libre de usar en Perú.",
+      "adjunta": "La DAM cancelada o la constancia del agente de aduanas.",
+      "ejemplo": "DAM cancelada y levante autorizado el 3/01."
+    },
+    "Embalaje tratado (NIMF-15) y fumigación": {
+      "claves": [
+        "nimf",
+        "fumigacion",
+        "fumigación",
+        "pallet"
+      ],
+      "que_es": "La madera de embalaje que viaja entre países debe estar tratada y sellada (NIMF-15).",
+      "adjunta": "El certificado de tratamiento o fumigación y una foto del sello en el pallet.",
+      "ejemplo": "Certificado de fumigación de 4 pallets, sello IPPC visible."
+    },
+    "Guía del courier y declaración de valor": {
+      "claves": [
+        "courier",
+        "dhl",
+        "fedex"
+      ],
+      "que_es": "El comprobante de envío por courier y el valor que se declara a aduanas.",
+      "adjunta": "La guía aérea del courier y la factura o declaración de valor.",
+      "ejemplo": "Guía DHL 1234567890, valor declarado USD 1 200."
+    },
+    "Orden de compra o aprobación del cliente": {
+      "claves": [
+        "orden de compra",
+        "oc",
+        "aprobacion",
+        "aprobación"
+      ],
+      "que_es": "La confirmación formal del cliente de que acepta el presupuesto y el servicio.",
+      "adjunta": "La orden de compra o el correo de aprobación con monto, alcance y fecha.",
+      "ejemplo": "OC 4500123 de la marca por S/ 85 000, aprobada el 2/12."
+    },
+    "Presupuesto desglosado aprobado por el cliente": {
+      "claves": [
+        "presupuesto",
+        "cotizacion",
+        "cotización"
+      ],
+      "que_es": "El presupuesto partida por partida que el cliente aceptó.",
+      "adjunta": "El presupuesto firmado o el correo del cliente que lo aprueba.",
+      "ejemplo": "Presupuesto v3 de 42 partidas, S/ 85 000 + IGV, aprobado por correo el 2/12."
+    },
+    "Facturas (PDF y XML de SUNAT)": {
+      "claves": [
+        "factura",
+        "xml"
+      ],
+      "que_es": "El comprobante electrónico de venta; el XML es el archivo oficial que valida SUNAT.",
+      "adjunta": "El PDF y el XML de cada factura emitida o recibida.",
+      "ejemplo": "Factura F001-890 por S/ 100 300 (con IGV), PDF y XML."
+    },
+    "Factura y DAM de exportación": {
+      "claves": [
+        "exportacion",
+        "exportación"
+      ],
+      "que_es": "Los documentos de una venta al exterior: factura sin IGV y declaración de exportación.",
+      "adjunta": "La factura de exportación y la DAM de exportación numerada.",
+      "ejemplo": "Factura E001-12 a cliente en Chile y DAM de exportación 40-…"
+    },
+    "Documento de cobranza (conformidad del servicio)": {
+      "claves": [
+        "conformidad",
+        "cobranza",
+        "acta de conformidad"
+      ],
+      "que_es": "La constancia del cliente de que el servicio se entregó bien; con ella se puede cobrar.",
+      "adjunta": "El acta o correo de conformidad del cliente, con fecha.",
+      "ejemplo": "Acta de conformidad firmada por la marca el 12/01, sin observaciones."
+    },
+    "Vouchers de adelantos a proveedores": {
+      "claves": [
+        "voucher",
+        "adelanto",
+        "pago",
+        "transferencia"
+      ],
+      "que_es": "La prueba de cada pago adelantado a un proveedor.",
+      "adjunta": "El voucher o constancia de transferencia con monto, fecha y beneficiario.",
+      "ejemplo": "Transferencia BCP del 20/12 por S/ 4 250 a Sonido Pro (50 % de adelanto)."
+    },
+    "Contratos o planilla del staff": {
+      "claves": [
+        "planilla",
+        "staff",
+        "contrato"
+      ],
+      "que_es": "Cómo está contratado el personal del evento: planilla o servicio independiente.",
+      "adjunta": "Los contratos o la constancia de planilla del staff del evento.",
+      "ejemplo": "Contratos por servicio de 20 anfitriones con sus RH; 4 coordinadores en planilla."
+    },
+    "RUC habilitado para importar": {
+      "claves": [
+        "ruc",
+        "importar"
+      ],
+      "que_es": "Para importar, el RUC debe estar activo, habido y con la actividad de importador.",
+      "adjunta": "La ficha RUC que muestre la condición activo y habido.",
+      "ejemplo": "Ficha RUC 20123456789, activo y habido, importador habilitado."
+    },
+    "Pago de aranceles e IGV de importación": {
+      "claves": [
+        "arancel",
+        "igv",
+        "importacion"
+      ],
+      "que_es": "Los impuestos que se pagan a SUNAT para que la mercadería importada pueda salir de aduanas.",
+      "adjunta": "La constancia de pago o la liquidación cancelada de la DAM.",
+      "ejemplo": "Liquidación cancelada por USD 4 200 (arancel + IGV + IPM)."
+    },
+    "Garantía o carta fianza ante SUNAT": {
+      "claves": [
+        "carta fianza",
+        "garantia",
+        "garantía"
+      ],
+      "que_es": "Respaldo bancario que exige aduanas en la admisión temporal por si los equipos no salen del país.",
+      "adjunta": "La carta fianza o garantía presentada y aceptada por SUNAT.",
+      "ejemplo": "Carta fianza BBVA por USD 8 000, vigente hasta el 30/04."
+    },
+    "Retención de impuesto a no domiciliados (SUNAT)": {
+      "claves": [
+        "no domiciliado",
+        "retencion",
+        "retención"
+      ],
+      "que_es": "Cuando pagas a un artista o proveedor extranjero, debes retener el impuesto a la renta y pagarlo a SUNAT. La tasa depende del caso: confírmala con tu contador.",
+      "adjunta": "La constancia de pago del formulario de retención a no domiciliados (PDT 617 o el que indique tu contador).",
+      "ejemplo": "Retención del pago a la banda, declarada y pagada en enero."
+    },
+    "Informe de eventualidades con fotos": {
+      "claves": [
+        "eventualidad",
+        "incidente",
+        "informe"
+      ],
+      "que_es": "El reporte de todo lo que salió distinto a lo planeado: qué pasó, cómo se resolvió y su impacto.",
+      "adjunta": "El informe con hora, descripción, fotos y la solución de cada eventualidad.",
+      "ejemplo": "21:10 corte de luz en zona B, 4 min, entró el grupo electrógeno. 2 fotos."
+    }
+  },
+  "categorias": {
+    "escenario": {
+      "que_es": "Lo que se arma para el evento: escenario, estructuras, módulos o mobiliario.",
+      "adjunta": "La cotización o contrato del proveedor con medidas, cantidad, materiales y hora de montaje; si tiene altura o carga, el ingeniero responsable.",
+      "ejemplo": "Tarima 4 × 3 m a 0,60 m, alfombra roja, montaje 7:00 a. m. — Proveedor X."
+    },
+    "luces": {
+      "que_es": "Iluminación del evento.",
+      "adjunta": "La cotización con equipos, cantidad, consola y operador.",
+      "ejemplo": "8 PAR LED y 1 operador, montaje 9:00 a. m."
+    },
+    "sonido": {
+      "que_es": "El audio del evento: parlantes, consola, operador.",
+      "adjunta": "La cotización con equipos, potencia y horario de prueba de sonido.",
+      "ejemplo": "2 parlantes de 15\" y consola de 12 canales con sonidista."
+    },
+    "microfonos": {
+      "que_es": "Micrófonos para quienes hablan o cantan.",
+      "adjunta": "Cantidad, tipo (de mano, solapa o vincha) y pilas de repuesto.",
+      "ejemplo": "2 inalámbricos de mano con pilas para 2 cambios."
+    },
+    "video": {
+      "que_es": "Pantallas, cámaras y contenidos de video.",
+      "adjunta": "La cotización con tamaño o cantidad, resolución, operador y fecha de entrega.",
+      "ejemplo": "1 pantalla LED 3 × 2 m con operador."
+    },
+    "energia": {
+      "que_es": "La electricidad que necesita el evento.",
+      "adjunta": "La potencia disponible o del generador (kW o kVA), puntos de conexión y responsable.",
+      "ejemplo": "Tablero de 32 A en el stand, carga estimada 6 kW."
+    },
+    "otros": {
+      "que_es": "Un concepto técnico adicional del evento.",
+      "adjunta": "La cotización, ficha o foto que muestre qué es, cuánto y quién lo provee.",
+      "ejemplo": "20 vallas separadoras de 2 m — Proveedor X, entrega 8:00 a. m."
+    },
+    "seguridad": {
+      "que_es": "Un documento que protege a las personas del evento.",
+      "adjunta": "El documento vigente y firmado por el responsable, con fechas que cubran el evento.",
+      "ejemplo": "Póliza vigente del 9 al 11/01 con la lista de cubiertos."
+    },
+    "permisos": {
+      "que_es": "Una autorización que pide una entidad para hacer el evento.",
+      "adjunta": "La autorización emitida o, si está en trámite, el cargo con número de expediente y fecha.",
+      "ejemplo": "Cargo de solicitud N.º 2027-0045 presentado el 2/01."
+    },
+    "proveedores": {
+      "que_es": "Un documento que formaliza la relación con un proveedor.",
+      "adjunta": "El contrato, orden o comprobante firmado, con montos y fechas.",
+      "ejemplo": "Orden de servicio firmada por S/ 3 000, 50 % adelanto."
+    },
+    "logistica": {
+      "que_es": "Un documento para mover y ubicar personas y cosas.",
+      "adjunta": "La lista, plano o guía con fechas, horarios y responsables.",
+      "ejemplo": "Lista de 12 personas con DNI y hora de ingreso."
+    },
+    "administracion": {
+      "que_es": "Un documento de compra, pago o cobranza.",
+      "adjunta": "El comprobante o aprobación con monto, fecha y partes.",
+      "ejemplo": "Voucher del 20/12 por S/ 2 000 al proveedor."
+    },
+    "eventualidades": {
+      "que_es": "El registro de lo que no salió como estaba planeado.",
+      "adjunta": "Hora, qué pasó, cómo se resolvió y fotos.",
+      "ejemplo": "19:40 lluvia ligera, público a la carpa, 10 min."
+    }
+  }
+}
