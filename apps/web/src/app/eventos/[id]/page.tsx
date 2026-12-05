@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { canalDePieza } from "@/lib/canales";
 import { DesignModeBanner } from "@/components/operacion/modo-diseno";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -221,7 +222,7 @@ export default async function TodayPage({ params }: { params: Promise<{ id: stri
               const open = e.clave !== "presupuesto" || (event.level !== null && event.level <= 2);
               return (
                 <li key={e.clave}>
-                  <Pieza href={open ? `${base}/${e.ruta}` : undefined} label={`${e.nombre}: ${done ? "completo" : "pendiente"}`} done={done}>
+                  <Pieza href={open ? `${base}/${e.ruta}` : undefined} label={`${e.nombre}: ${done ? "completo" : "pendiente"}`} done={done} canal={canalDePieza(e.clave)}>
                     <div className="flex items-center gap-3.5">
                       <span aria-hidden className="pieza-numero">
                         {done ? "✓" : i + 1}
