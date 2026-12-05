@@ -842,6 +842,44 @@ function totalsOf(lines: Line[]) {
  * Rango de inversión con asteriscos (decisiones 136, 137 y 140). Doble clic en una partida para editarla; «Guardar» la deja
  * guardada para exportar o imprimir después. El Excel y la impresión usan lo que está en pantalla.
  */
+/** Tipos de partida que elige el productor general (decisión 141). «Otro» deja escribirlo libre. */
+const UNIT_KINDS = [
+  { value: "servicio", label: "Servicio" },
+  { value: "arquitectura", label: "Arquitectura" },
+  { value: "paquete", label: "Paquete" },
+] as const;
+
+function UnitPicker({ value, onChange }: { value: string; onChange: (unit: string) => void }) {
+  const known = UNIT_KINDS.some((k) => k.value === value.trim().toLowerCase());
+  return (
+    <>
+      <select
+        aria-label="Tipo de partida"
+        value={known ? value.trim().toLowerCase() : "otro"}
+        onChange={(e) => onChange(e.target.value === "otro" ? "" : e.target.value)}
+        className={inputClass}
+      >
+        {UNIT_KINDS.map((k) => (
+          <option key={k.value} value={k.value}>
+            {k.label}
+          </option>
+        ))}
+        <option value="otro">Otro…</option>
+      </select>
+      {!known && (
+        <input
+          aria-label="Escribe la unidad"
+          autoFocus={value === ""}
+          placeholder="Escribe cuál (ej.: día, kit)"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className={`${inputClass} mt-1`}
+        />
+      )}
+    </>
+  );
+}
+
 export function InvestmentEstimate({ eventId, eventName, initial }: { eventId: string; eventName: string; initial: Extract<EstimateResult, { ok: true }> | null }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -979,7 +1017,7 @@ ${res.notes ? `<p>Supuestos: ${esc(res.notes)}</p>` : ""}
                       </label>
                       <label className="text-xs sm:col-span-3">
                         Unidad
-                        <input value={l.unit} onChange={(e) => change(i, { unit: e.target.value })} className={inputClass} />
+                        <UnitPicker value={l.unit} onChange={(unit) => change(i, { unit })} />
                       </label>
                       <label className="text-xs sm:col-span-2">
                         Días
