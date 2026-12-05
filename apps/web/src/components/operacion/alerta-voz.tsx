@@ -92,11 +92,12 @@ export function VoiceAlertForm({ eventId, levels, items, firstName }: { eventId:
           <button
             type="button"
             className="cuentame-boton"
+            data-sonido="no"
             data-escucha={dictation.listening ? "" : undefined}
             aria-pressed={dictation.listening}
             disabled={thinking}
             onClick={() => {
-              playTap(dictation.listening ? "down" : "up");
+              playTap(dictation.listening ? "down" : "up", 1);
               if (dictation.listening) send(dictation.stop());
               else dictation.start();
             }}
@@ -238,11 +239,12 @@ export function AlertVoiceNote({ alertId, eventId, level }: { alertId: string; e
           <button
             type="button"
             className="nota-voz"
+            data-sonido="no"
             data-escucha={dictation.listening ? "" : undefined}
             aria-pressed={dictation.listening}
             disabled={busy}
             onClick={() => {
-              playTap(dictation.listening ? "down" : "up");
+              playTap(dictation.listening ? "down" : "up", 1);
               if (dictation.listening) save(dictation.stop());
               else {
                 setMsg(null);

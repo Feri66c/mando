@@ -29,7 +29,6 @@ export function TrashList({ items }: { items: TrashItem[] }) {
       return next;
     });
   const ask = (ids: string[]) => {
-    playTap("up");
     setError(null);
     setDone(null);
     setTyped("");
@@ -108,7 +107,7 @@ export function TrashList({ items }: { items: TrashItem[] }) {
                   const ids = asking;
                   const r = await purgeEvents(ids, typed);
                   if (!r.ok) return setError(r.error);
-                  playTap("down");
+                  playTap("down", 1);
                   setPicked((prev) => new Set([...prev].filter((id) => !ids.includes(id))));
                   setAsking(null);
                   setDone(r.count === 1 ? "Evento borrado para siempre. Quedó la constancia." : `${r.count} eventos borrados para siempre. Quedó la constancia.`);
