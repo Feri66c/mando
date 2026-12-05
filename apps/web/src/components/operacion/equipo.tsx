@@ -4,7 +4,7 @@ import { Cara } from "@/components/perfil/cara";
 import type { ChainNode } from "@mando/core/command";
 import { cargoOf } from "@mando/core/credits";
 
-// Colores de área (decisión 144): los mismos canales neón pastel de las categorías, lejos del semáforo.
+// Colores de área (decisión 145): los mismos canales neón pastel de las categorías, lejos del semáforo.
 // Algunas áreas tienen su canal por nombre; las demás reciben siempre el mismo por su nombre.
 const TONOS = ["#c48aff", "#ff8fe0", "#5fd8ff", "#6a90ff", "#c4cddc"] as const;
 const POR_NOMBRE: [RegExp, string][] = [

@@ -99,7 +99,7 @@ export default async function ClosingPage({ params }: { params: Promise<{ id: st
       <ScoreCard score={score} />
 
       {isTeam && (
-        // Decisión 143: al cierre, los créditos del equipo como el final de una película.
+        // Decisión 145: al cierre, los créditos del equipo como el final de una película.
         <Link
           href={`/eventos/${id}/creditos`}
           className={`no-imprimir mt-4 flex items-center gap-4 rounded-card p-4 ${closed ? "border border-gold-300/60 bg-surface-100" : "bg-surface-100"}`}

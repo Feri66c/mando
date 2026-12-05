@@ -5,7 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { revokeInvitation } from "@/app/actions/panel";
 import { Eyebrow, LevelBadge, PanelShell, PieceChain, TierMeter } from "@/components/panel/kit";
 import { Card, Empty, buttonGhost, buttonSecondary } from "@/components/operacion/ui";
-import { getAreas, getBrief, getBriefDocuments, getBriefDoubts, getCampaignTags, getCurrentUser, getEventSheet, getEventZone, getExportLogos, getMyLook, getMyOrgBrand, getEventTemplate, getFaces, getMyEvent, getPendingInvitations, getPrintSettings, getTeam } from "@/lib/data";
+import { getAreas, getBrief, getBriefDocuments, getBriefDoubts, getCampaignTags, getCurrentUser, getEventLook, getEventSheet, getEventZone, getExportLogos, getMyLook, getMyOrgBrand, getEventTemplate, getFaces, getMyEvent, getPendingInvitations, getPrintSettings, getTeam } from "@/lib/data";
 import { Cara } from "@/components/perfil/cara";
 import { PhotoUpload } from "@/components/perfil/editar";
 import { SUGGESTED_AREAS } from "@mando/core/command";
@@ -13,6 +13,7 @@ import { DEFAULT_CARGOS, LEVEL_LABEL, TIERS, invitationMessage, type TierKey } f
 import { formatDate, formatTime } from "@mando/core/time";
 import { BriefForm, DoubtAnswer } from "./brief-panel";
 import { SheetForm } from "./ficha-panel";
+import { LookForm } from "@/components/panel/look";
 import { PrintablesForm } from "./imprimir-panel";
 import { clientTime } from "@mando/core/event-sheet";
 import { normalizeZoneSheet } from "@mando/core/zone-sheet";
@@ -41,7 +42,7 @@ export default async function EventTeamPage({
   if (!event) notFound();
   if (event.role !== "backend") redirect(`/eventos/${id}`); // solo el productor general arma el equipo
 
-  const [areas, { template }, team, invitations, brief, doubts, briefDocuments, headerList, sheet, print, campaignOf, zoneRow] = await Promise.all([
+  const [areas, { template }, team, invitations, brief, doubts, briefDocuments, headerList, sheet, print, campaignOf, zoneRow, look] = await Promise.all([
     getAreas(id).catch(() => []),
     getEventTemplate(id),
     getTeam(id),
@@ -54,6 +55,7 @@ export default async function EventTeamPage({
     getPrintSettings(id).catch(() => ({ modules: [] as string[], printable: [] as string[] })),
     getCampaignTags([id]),
     getEventZone(id).catch(() => ({ installed: false, sheet: null, savedAt: null })),
+    getEventLook(id),
   ]);
   const campaign = campaignOf[id] ?? null;
   const forClient = event.startsAt && sheet.clientTimezone ? clientTime(event.startsAt, event.timezone, sheet.clientTimezone) : null;
@@ -136,6 +138,14 @@ export default async function EventTeamPage({
         </p>
         <Card>
           <SheetForm eventId={id} sheet={sheet} keyIso={event.startsAt} eventZone={event.timezone} venue={event.venueName} zone={normalizeZoneSheet(zoneRow.sheet)} />
+        </Card>
+      </section>
+
+      <section className="mt-10">
+        <h2 className="mb-1 font-display text-lg font-semibold">Color y portada del evento</h2>
+        <p className="mb-3 text-sm text-ink-muted">Dale al evento su propio look: un color de la cartilla y, si quieres, una foto o el logo de la marca en la cabecera.</p>
+        <Card>
+          <LookForm eventId={id} eventName={event.name} accent={look.accent.clave} coverUrl={look.coverUrl} installed={look.installed} />
         </Card>
       </section>
 

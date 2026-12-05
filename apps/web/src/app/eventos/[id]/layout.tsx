@@ -7,12 +7,13 @@ import { ROLE_LABEL } from "@mando/core/labels";
 import { formatEventRange, zoneLabel } from "@mando/core/time";
 import { modalityBadge } from "@mando/core/command";
 import { PLANNING_ELEMENTS } from "@mando/core/planning";
-import { getAlerts, getBrands, getCommandChain, getEventContext, getMyLook, getPlanning, getRouteItems } from "@/lib/data";
+import { getAlerts, getBrands, getCommandChain, getEventContext, getEventLook, getMyLook, getPlanning, getRouteItems } from "@/lib/data";
 import "@/components/operacion/equipo.css";
 import { Cara } from "@/components/perfil/cara";
 import { ModoSync } from "@/components/perfil/modo-sync";
 import { ModoAvatar } from "@/components/perfil/modo-avatar";
 import { formatTime } from "@mando/core/time";
+import { Portada } from "@/components/panel/look";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -43,12 +44,13 @@ export default async function EventLayout({ children, params }: { children: Reac
     );
   }
   if (!event.welcomedAt) redirect(`/bienvenida/${id}`); // primero la bienvenida: ahí toma el mando
-  const [alerts, brands, planning, look, items, chain] = await Promise.all([
+  const [alerts, brands, planning, look, items, eventLook, chain] = await Promise.all([
     getAlerts(id),
     getBrands(id),
     getPlanning(id),
     getMyLook(user.id),
     isTeam ? getRouteItems(id).catch(() => []) : Promise.resolve([]),
+    getEventLook(id),
     isTeam ? getCommandChain(id).catch(() => null) : Promise.resolve(null),
   ]);
   // La mesa: las cinco piezas a la mano. El presupuesto solo lo abren los niveles 1 y 2 y el cliente.
@@ -73,8 +75,9 @@ export default async function EventLayout({ children, params }: { children: Reac
   const when = formatEventRange(event.startsAt, event.endsAt, event.timezone).split(" · ");
 
   return (
-    <div className="tema-operacion min-h-dvh pb-44">
-      <header className="mx-auto max-w-2xl px-5 pb-2 pt-[max(1.1rem,env(safe-area-inset-top))]">
+    <div className="tema-operacion min-h-dvh pb-44" style={{ "--acento": eventLook.accent.color } as React.CSSProperties}>
+      <header className="cabecera-evento mx-auto max-w-2xl px-5 pb-3 pt-[max(1.1rem,env(safe-area-inset-top))]">
+        <Portada color={eventLook.accent.color} url={eventLook.coverUrl} />
         <div className="flex items-center justify-between gap-3">
           <EventBack eventId={id} />
           <RealtimeRefresh eventId={id} />
@@ -87,7 +90,7 @@ export default async function EventLayout({ children, params }: { children: Reac
             Hola, {firstName} · {event.title ?? ROLE_LABEL[event.role]}
           </p>
         </div>
-        <p className="mt-1 font-display text-[26px] font-bold leading-tight">{event.name}</p>
+        <p className="nombre-evento mt-1 font-display text-[26px] font-bold leading-tight">{event.name}</p>
         {badge && (
           <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full border border-gold-300/60 px-2.5 py-0.5 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-gold-300">
             <span aria-hidden className="size-1.5 rotate-45 bg-gold-300" />

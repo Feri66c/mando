@@ -57,7 +57,7 @@ export function Mesa({ eventId, pieces, team = null }: { eventId: string; pieces
         })}
       </ol>
       {team !== null && (
-        // Decisión 143: el equipo del evento, a un toque desde la mesa. Abre el organigrama vivo.
+        // Decisión 145: el equipo del evento, a un toque desde la mesa. Abre el organigrama vivo.
         <Link href={`${base}/equipo`} className="mesa-equipo" data-activa={onTeam ? "" : undefined} aria-current={onTeam ? "page" : undefined}>
           <span aria-hidden className="mesa-equipo-rombo" />
           <span className="mesa-equipo-texto">Equipo · quién responde a quién</span>
