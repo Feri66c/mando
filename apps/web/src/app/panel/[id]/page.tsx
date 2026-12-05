@@ -201,9 +201,14 @@ export default async function EventTeamPage({
           <section>
             <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="font-display text-lg font-semibold">Equipo con el mando activo</h2>
-              <Link href={`/eventos/${id}/mando`} className="text-sm font-medium underline underline-offset-4">
-                Ver la cadena de mando
-              </Link>
+              <span className="flex flex-wrap gap-x-4 gap-y-1">
+                <Link href={`/eventos/${id}/mando`} className="text-sm font-medium underline underline-offset-4">
+                  Ver la cadena de mando
+                </Link>
+                <Link href={`/cliente/${id}`} className="text-sm font-semibold underline underline-offset-4">
+                  Ver como cliente
+                </Link>
+              </span>
             </div>
             <ul className="space-y-2" aria-label="Equipo">
               {team.map((m) => (

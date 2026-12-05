@@ -49,7 +49,18 @@ export function RouteRow({ item, eventId, timeZone, isTeam, showDay = false }: {
   );
 }
 
-export function LogList({ entries, timeZone, config }: { entries: LogEntry[]; timeZone: string; config: CriticalityConfig | null }) {
+export function LogList({
+  entries,
+  timeZone,
+  config,
+  extra,
+}: {
+  entries: LogEntry[];
+  timeZone: string;
+  config: CriticalityConfig | null;
+  /** Algo más bajo cada entrada (p. ej. el interruptor «Para el cliente» del productor general). */
+  extra?: (e: LogEntry) => React.ReactNode;
+}) {
   if (entries.length === 0) return <Empty>La bitácora está vacía.</Empty>;
   // Varias alertas automáticas del mismo minuto y nivel se muestran en una sola línea, para que no tapen lo demás.
   const rows: { e: LogEntry; more: LogEntry[] }[] = [];
@@ -84,6 +95,7 @@ export function LogList({ entries, timeZone, config }: { entries: LogEntry[]; ti
               {more.length === 0 ? e.summary : `${more.length + 1} alertas: ${e.summary} y ${more.length} más.`}
             </span>
             {e.actorName && e.kind !== "change_applied" && <span className="block text-xs text-ink-muted">{e.actorName}</span>}
+            {extra?.(e)}
           </div>
         </li>
       ))}
@@ -125,7 +137,18 @@ export function AlertCard({
   );
 }
 
-export function EvidenceGrid({ items, timeZone, isTeam }: { items: Evidence[]; timeZone: string; isTeam: boolean }) {
+export function EvidenceGrid({
+  items,
+  timeZone,
+  isTeam,
+  extra,
+}: {
+  items: Evidence[];
+  timeZone: string;
+  isTeam: boolean;
+  /** Algo más bajo cada evidencia (p. ej. el interruptor «Para el cliente» del productor general). */
+  extra?: (ev: Evidence) => React.ReactNode;
+}) {
   if (items.length === 0) return <Empty>Todavía no hay evidencias.</Empty>;
   return (
     <ul className="grid grid-cols-2 gap-2">
@@ -159,7 +182,8 @@ export function EvidenceGrid({ items, timeZone, isTeam }: { items: Evidence[]; t
               </span>
             </p>
             {ev.note && ev.kind !== "note" && <p className="line-clamp-2 text-ink-muted">{ev.note}</p>}
-            {isTeam && !ev.visibleToViewer && <p className="text-[#ffb19e]">Oculta al cliente</p>}
+            {isTeam && !extra && !ev.visibleToViewer && <p className="text-[#ffb19e]">Oculta al cliente</p>}
+            {extra?.(ev)}
             {isTeam && ev.sha256 && (
               <p className="truncate font-mono text-[10px] text-ink-muted" title={`SHA-256 ${ev.sha256}`}>
                 huella {ev.sha256.slice(0, 12)}…

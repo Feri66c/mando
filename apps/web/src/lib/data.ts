@@ -7,6 +7,7 @@ import type { ExportLogo } from "@mando/core/brief-export";
 import type { CostStat } from "@mando/core/cost-library";
 import { brandKindLabel } from "@mando/core/command";
 import { fetchEventLook, DEFAULT_ACCENT, type EventLook } from "@mando/core/look";
+import { fetchClientView } from "@mando/core/client-view";
 import {
   fetchAccessList,
   fetchAdminOrgs,
@@ -942,4 +943,19 @@ export async function getSavedEstimate(eventId: string): Promise<{ data: Record<
   const { data, error } = await (await requireClient()).from("cost_estimates").select("data, updated_at").eq("event_id", eventId).maybeSingle();
   if (error || !data) return null;
   return { data: data.data as Record<string, unknown>, updatedAt: data.updated_at as string };
+}
+
+/** Mando Cliente (decisión 147): lo que ve el cliente. Null si la persona no es el cliente ni el backend, o falta la pieza 46. */
+export async function getClientView(eventId: string) {
+  return fetchClientView(await requireClient(), eventId);
+}
+
+/** Marcas «Para el cliente» del evento (solo el productor general las lee). Clave «evidence:<id>» o «log:<id>». */
+export async function getClientPicks(eventId: string): Promise<Map<string, { shown: boolean; stage: "antes" | "despues" | null }>> {
+  const client = await requireClient();
+  const { data, error } = await client.from("client_picks").select("kind, ref, shown, stage").eq("event_id", eventId);
+  const map = new Map<string, { shown: boolean; stage: "antes" | "despues" | null }>();
+  if (error) return map; // sin la pieza 46 no hay marcas
+  for (const r of data ?? []) map.set(`${r.kind}:${r.ref}`, { shown: Boolean(r.shown), stage: (r.stage as "antes" | "despues" | null) ?? null });
+  return map;
 }
