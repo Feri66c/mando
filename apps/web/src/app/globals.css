@@ -1632,7 +1632,7 @@ html[data-modo="sobrio"] body.tema-operacion::before { background: #121620; }
 .hoja-logos img { height: 2.75rem; width: auto; max-width: 150px; object-fit: contain; }
 
 /* ---------------------------------------------------------------------------
-   Canales de color y botones con vida (decisión 141).
+   Canales de color y botones con vida (decisión 142).
    Cada categoría tiene su canal, como las pistas de una consola. Son neón pastel,
    lejos del rojo, amarillo, verde y naranja del semáforo, para no confundirse con estados.
    Todo el movimiento es lento y sale con prefers-reduced-motion.

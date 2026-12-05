@@ -1,5 +1,5 @@
 /**
- * Canales de color del tablero (decisión 141).
+ * Canales de color del tablero (decisión 142).
  * Cada categoría tiene su canal, como las pistas de una consola: violeta, orquídea, hielo, cobalto y plata.
  * Ninguno es rojo, amarillo, verde ni naranja: esos quedan reservados al semáforo y a los estados.
  */

@@ -45,7 +45,7 @@ export function Pieza({
   href?: string;
   label?: string;
   done?: boolean;
-  /** Canal de color de la pieza (decisión 141). */
+  /** Canal de color de la pieza (decisión 142). */
   canal?: string;
   children: React.ReactNode;
 }) {
