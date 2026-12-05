@@ -555,7 +555,7 @@ export async function estimateEventInvestment(eventId: string): Promise<Estimate
         [`Evento: ${event.name}`, event.eventType && `Tipo: ${event.eventType}`, event.venueName && `Lugar: ${event.venueName}`].filter(Boolean).join("\n") +
         `\n\n<brief>\n${briefText.slice(0, 12_000)}\n</brief>\n\n` +
         "Arma la lista de partidas que este evento necesita para estimar su inversión total (entre 10 y 60). Para cada una: «cantidad» y «dias» según el brief " +
-        "(aforo, duración, puntos), «unidad», «rubro» y «razon» corta. «clave»: si la partida está en la biblioteca, usa EXACTAMENTE su clave (MANDO pondrá el precio de la biblioteca). " +
+        "(aforo, duración, puntos), «unidad» («servicio» si es solo el servicio, p. ej. montaje; «arquitectura» si es estructura o escenografía; «paquete» si junta varias cosas, p. ej. backstage con instalación y desinstalación), «rubro» y «razon» corta. «clave»: si la partida está en la biblioteca, usa EXACTAMENTE su clave (MANDO pondrá el precio de la biblioteca). " +
         "Si no está, pon en «precio_usd» el precio unitario por día en dólares para el mercado peruano y en «confianza»: " +
         "«mercado» si es una partida común con precios de mercado conocidos (bases internacionales, tarifarios), «sui_generis» si es algo poco común y tu precio es solo una referencia sin confirmar, " +
         "o «desconocido» si no hay forma razonable de estimarlo (pon 0). Para las de la biblioteca usa «mercado». " +
@@ -573,7 +573,7 @@ export async function estimateEventInvestment(eventId: string): Promise<Estimate
                 clave: { type: "string" },
                 partida: { type: "string" },
                 rubro: { type: "string" },
-                unidad: { type: "string" },
+                unidad: { type: "string", enum: ["servicio", "arquitectura", "paquete"] },
                 cantidad: { type: "number" },
                 dias: { type: "number" },
                 precio_usd: { type: "number" },
