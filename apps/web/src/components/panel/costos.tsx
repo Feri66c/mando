@@ -13,6 +13,8 @@ import {
   deleteCostBudget,
   discardCostFile,
   estimateEventInvestment,
+  estimateExcel,
+  saveEventEstimate,
   processCostQueueNow,
   queueCostFiles,
   rereadCostFile,
@@ -20,15 +22,19 @@ import {
   resolveCostSuggestion,
   retryCostErrors,
   setCostItemCounts,
+  costSourceItems,
+  updateCostItem,
   suggestCostMerges,
+  type CostSourceItem,
   type EstimateResult,
+  type EstimateRow,
   type Progress,
   type QueueFile,
   type ReviewMeta,
 } from "@/app/actions/costos";
 import { buttonGhost, buttonPrimary, buttonSecondary, inputClass } from "@/components/operacion/ui";
 import { getBrowserClient } from "@/lib/supabase/browser";
-import { BULK_MAX_BYTES, ORIGINS, STAR_LABELS, cleanDraftItems, fileExtension, isBulkReadable, starMark, type CostDraftItem, type Origin } from "@mando/core/cost-library";
+import { BULK_MAX_BYTES, CEILING_MARGIN, ORIGINS, STAR_LABELS, cleanDraftItems, fileExtension, isBulkReadable, starMark, type CostDraftItem, type Origin, type Stars } from "@mando/core/cost-library";
 import { RUBROS } from "@mando/core/breakdown";
 import { formatMoney } from "@mando/core/planning";
 
@@ -563,6 +569,176 @@ export function OutlierToggle({ itemId, counts }: { itemId: string; counts: bool
   );
 }
 
+/**
+ * Un precio raro con «Editar» (decisión 139): corrige nombre, partida, unidad, cantidad, días o precio en la moneda
+ * del presupuesto. MANDO recalcula y vuelve a revisar si sigue siendo raro.
+ */
+export function OutlierRow({
+  item,
+  priceLabel,
+  normalLabel,
+  concepts,
+}: {
+  item: { id: string; concept: string; conceptKey: string; unit: string; quantity: number; days: number; unitCost: number; currency: string; counts: boolean; sourceTitle: string };
+  priceLabel: string;
+  normalLabel: string | null;
+  concepts: { key: string; name: string }[];
+}) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [f, setF] = useState({ concept: item.concept, conceptKey: item.conceptKey, unit: item.unit, quantity: String(item.quantity), days: String(item.days), unitCost: String(item.unitCost) });
+  const set = (x: Partial<typeof f>) => setF((v) => ({ ...v, ...x }));
+  const options = concepts.some((c) => c.key === item.conceptKey) ? concepts : [{ key: item.conceptKey, name: item.concept }, ...concepts];
+  return (
+    <li className="py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="text-sm">
+          <span className="font-semibold">{item.concept}</span> <span className="text-ink-muted">por {item.unit}</span>
+          <span className="ml-2 font-mono">{priceLabel}</span>
+          {normalLabel && <span className="ml-2 text-xs text-ink-muted">lo normal: {normalLabel}</span>}
+          {item.sourceTitle && <p className="text-xs text-ink-muted">{item.sourceTitle}</p>}
+        </div>
+        <div className="flex items-center gap-4">
+          <button type="button" className="text-sm underline" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+            <span aria-hidden>✎</span> {open ? "Cerrar" : "Editar"}
+          </button>
+          <OutlierToggle itemId={item.id} counts={item.counts} />
+        </div>
+      </div>
+      {open && (
+        <form
+          className="mt-3 grid gap-2 border border-line p-3 sm:grid-cols-6"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setBusy(true);
+            setMsg(null);
+            const r = await updateCostItem(item.id, {
+              concept: f.concept,
+              conceptKey: f.conceptKey,
+              unit: f.unit,
+              quantity: Number(f.quantity.replace(",", ".")),
+              days: Number(f.days.replace(",", ".")),
+              unitCost: Number(f.unitCost.replace(/,/g, "")),
+            });
+            setBusy(false);
+            if (!r.ok) return setMsg(r.error);
+            setMsg(r.outlier ? "Guardado. Sigue fuera de lo normal: usa «Sí cuenta» si es real." : "Guardado ✓ Ya entra al promedio.");
+            router.refresh();
+          }}
+        >
+          <label className="text-xs sm:col-span-3">
+            Nombre
+            <input value={f.concept} onChange={(e) => set({ concept: e.target.value })} className={inputClass} />
+          </label>
+          <label className="text-xs sm:col-span-3">
+            Partida de la biblioteca
+            <select value={f.conceptKey} onChange={(e) => set({ conceptKey: e.target.value })} className={inputClass}>
+              {options.map((c) => (
+                <option key={c.key} value={c.key}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-xs sm:col-span-2">
+            Unidad
+            <input value={f.unit} onChange={(e) => set({ unit: e.target.value })} className={inputClass} />
+          </label>
+          <label className="text-xs">
+            Cantidad
+            <input inputMode="decimal" value={f.quantity} onChange={(e) => set({ quantity: e.target.value })} className={inputClass} />
+          </label>
+          <label className="text-xs">
+            Días
+            <input inputMode="decimal" value={f.days} onChange={(e) => set({ days: e.target.value })} className={inputClass} />
+          </label>
+          <label className="text-xs sm:col-span-2">
+            Precio unitario por día ({item.currency})
+            <input inputMode="decimal" value={f.unitCost} onChange={(e) => set({ unitCost: e.target.value })} className={inputClass} />
+          </label>
+          <div className="flex flex-wrap items-center gap-3 sm:col-span-6">
+            <button type="submit" disabled={busy} className={buttonPrimary}>
+              {busy ? "Guardando…" : "Guardar cambio"}
+            </button>
+            {msg && (
+              <p role="status" className="text-sm">
+                {msg}
+              </p>
+            )}
+          </div>
+        </form>
+      )}
+    </li>
+  );
+}
+
+/** Las partidas de un presupuesto cargado: se leen al abrirlo. */
+export function SourceItems({ sourceId }: { sourceId: string }) {
+  const [items, setItems] = useState<CostSourceItem[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <details
+      className="mt-2"
+      onToggle={async (e) => {
+        if (!(e.currentTarget as HTMLDetailsElement).open || items) return;
+        const r = await costSourceItems(sourceId);
+        if (r.ok) setItems(r.items);
+        else setError(r.error);
+      }}
+    >
+      <summary className="cursor-pointer text-sm underline">Ver partidas</summary>
+      {error && <p className="mt-2 text-sm text-[#ff6f86]">{error}</p>}
+      {!items && !error && <p className="mt-2 text-sm text-ink-muted">Cargando…</p>}
+      {items && (
+        <div className="mt-2 overflow-x-auto">
+          <table className="w-full min-w-[520px] text-sm">
+            <thead>
+              <tr className="text-left font-mono text-xs uppercase tracking-wider text-ink-muted">
+                <th className="py-1 pr-2">Partida</th>
+                <th className="py-1 pr-2 text-right">Cant.</th>
+                <th className="py-1 pr-2 text-right">Días</th>
+                <th className="py-1 text-right">Precio unit.</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {items.map((i) => (
+                <tr key={i.id}>
+                  <td className="py-1 pr-2">
+                    {i.concept} <span className="text-xs text-ink-muted">por {i.unit}</span>
+                    {i.outlier && !i.counts && <span className="ml-1 text-xs text-gold-300">· raro</span>}
+                  </td>
+                  <td className="py-1 pr-2 text-right font-mono">{i.quantity}</td>
+                  <td className="py-1 pr-2 text-right font-mono">{i.days}</td>
+                  <td className="py-1 text-right font-mono">
+                    {i.currency} {i.unitCost.toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </details>
+  );
+}
+
+/** «Ampliar todo» / «Comprimir todo»: abre o cierra todas las secciones de la biblioteca. */
+export function FoldAll() {
+  const toggle = (open: boolean) => document.querySelectorAll<HTMLDetailsElement>("details[data-fold]").forEach((d) => (d.open = open));
+  return (
+    <div className="flex gap-2">
+      <button type="button" className={buttonGhost} onClick={() => toggle(true)}>
+        <span aria-hidden>▾</span> Ampliar todo
+      </button>
+      <button type="button" className={buttonGhost} onClick={() => toggle(false)}>
+        <span aria-hidden>▴</span> Comprimir todo
+      </button>
+    </div>
+  );
+}
+
 export function SuggestMergesButton() {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -649,21 +825,80 @@ export function DeleteCostSource({ id, title }: { id: string; title: string }) {
 const STAR_COLOR = { 3: "text-[#8fe0b8]", 2: "text-ice-300", 1: "text-gold-300", 0: "text-[#ff6f86]" } as const;
 
 /** «Estimar la inversión»: rango piso–techo del brief con la biblioteca. Privado: no se imprime. */
-export function InvestmentEstimate({ eventId }: { eventId: string }) {
-  const [busy, setBusy] = useState(false);
-  const [res, setRes] = useState<EstimateResult | null>(null);
-  const [open, setOpen] = useState(false);
+type Line = EstimateRow;
+const STAR_OPTIONS: Stars[] = [3, 2, 1, 0];
 
-  function download(r: Extract<EstimateResult, { ok: true }>) {
-    const bytes = Uint8Array.from(atob(r.excelBase64), (c) => c.charCodeAt(0));
+function totalsOf(lines: Line[]) {
+  const sub = (l: Line) => (l.stars === 0 ? 0 : Math.round(l.unitCost * l.quantity * l.days * 100) / 100);
+  const floor = Math.round(lines.reduce((a, l) => a + sub(l), 0) * 100) / 100;
+  const universes = STAR_OPTIONS.map((st) => {
+    const mine = lines.filter((l) => l.stars === st);
+    return { stars: st, count: mine.length, subtotal: Math.round(mine.reduce((a, l) => a + sub(l), 0) * 100) / 100 };
+  });
+  return { floor, ceiling: Math.round(floor * (1 + CEILING_MARGIN) * 100) / 100, universes, sub };
+}
+
+/**
+ * Rango de inversión con asteriscos (decisiones 136, 137 y 140). Doble clic en una partida para editarla; «Guardar» la deja
+ * guardada para exportar o imprimir después. El Excel y la impresión usan lo que está en pantalla.
+ */
+export function InvestmentEstimate({ eventId, eventName, initial }: { eventId: string; eventName: string; initial: Extract<EstimateResult, { ok: true }> | null }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [res, setRes] = useState<Extract<EstimateResult, { ok: true }> | null>(initial);
+  const [lines, setLines] = useState<Line[]>(initial?.lines ?? []);
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<number | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [savedAt, setSavedAt] = useState<string | null>(initial?.savedAt ?? null);
+  const [note, setNote] = useState<string | null>(null);
+
+  const change = (i: number, x: Partial<Line>) => {
+    setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...x, edited: true } : l)));
+    setDirty(true);
+  };
+  const draft = () => ({ currency: res!.currency, lines, notes: res!.notes, byType: res!.byType, rateSource: res!.rateSource });
+
+  async function download() {
+    if (!res) return;
+    const r = await estimateExcel(eventId, draft());
+    if (!r.ok) return setNote(r.error);
+    const bytes = Uint8Array.from(atob(r.base64), (c) => c.charCodeAt(0));
     const url = URL.createObjectURL(new Blob([bytes], { type: MIME.xlsx }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = r.excelName;
+    a.download = r.name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
   }
 
+  function print() {
+    if (!res) return;
+    const t = totalsOf(lines);
+    const esc = (v: string) => v.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+    const m = (v: number) => esc(formatMoney(v, res.currency));
+    const w = window.open("", "_blank");
+    if (!w) return setNote("Tu navegador bloqueó la ventana de impresión. Permite ventanas emergentes para MANDO.");
+    w.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Rango de inversión - ${esc(eventName)}</title>
+<style>body{font:13px/1.4 -apple-system,Segoe UI,Roboto,sans-serif;color:#111;margin:24px}h1{font-size:20px;margin:0 0 4px}p{margin:4px 0}
+table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border-bottom:1px solid #ddd;padding:5px 6px;text-align:left;vertical-align:top}
+th{font-size:11px;text-transform:uppercase;color:#555}.n{text-align:right;font-family:ui-monospace,Menlo,monospace;white-space:nowrap}.s{font-weight:700}tfoot td{font-weight:700}</style></head><body>
+<h1>Rango de inversión · ${esc(eventName)}</h1>
+<p><b>${m(t.floor)} a ${m(t.ceiling)}</b> (piso: precio promedio; techo: piso + ${Math.round(CEILING_MARGIN * 100)} % de imprevistos; sin impuestos ni fee)</p>
+<table><thead><tr><th>Partida</th><th class="n">Cant.</th><th>Unidad</th><th class="n">Días</th><th class="n">Precio unit.</th><th class="n">Subtotal</th><th>Valor</th></tr></thead><tbody>
+${lines.map((l) => `<tr><td>${esc(l.concept)}${l.edited ? " ✎" : ""}</td><td class="n">${l.quantity}</td><td>${esc(l.unit)}</td><td class="n">${l.days}</td><td class="n">${m(l.unitCost)}</td><td class="n">${m(t.sub(l))}</td><td class="s">${starMark(l.stars)}</td></tr>`).join("")}
+</tbody><tfoot>${t.universes.map((u) => `<tr><td colspan="5">${starMark(u.stars)} ${esc(STAR_LABELS[u.stars].name)} (${u.count})</td><td class="n">${m(u.subtotal)}</td><td></td></tr>`).join("")}
+<tr><td colspan="5">Total (piso)</td><td class="n">${m(t.floor)}</td><td></td></tr></tfoot></table>
+${res.notes ? `<p>Supuestos: ${esc(res.notes)}</p>` : ""}
+<p style="color:#666;font-size:11px">*** know-how (biblioteca) · ** mercado (IA) · * sui generis, sin confirmar · 0 por estudiar · ✎ editado a mano</p>
+</body></html>`);
+    w.document.close();
+    w.focus();
+    w.print();
+  }
+
+  const t = totalsOf(lines);
   return (
     <div className="print:hidden">
       <button
@@ -671,30 +906,38 @@ export function InvestmentEstimate({ eventId }: { eventId: string }) {
         disabled={busy}
         className={buttonSecondary}
         onClick={async () => {
+          if (dirty && !window.confirm("Tienes cambios sin guardar. ¿Estimar de nuevo y perderlos?")) return;
           setBusy(true);
-          setRes(await estimateEventInvestment(eventId));
+          setError(null);
+          const r = await estimateEventInvestment(eventId);
           setBusy(false);
+          if (!r.ok) return setError(r.error);
+          setRes(r);
+          setLines(r.lines);
+          setDirty(true);
+          setSavedAt(null);
+          setEditing(null);
         }}
       >
-        {busy ? "Estimando con tu biblioteca…" : res?.ok ? "Estimar de nuevo" : "Estimar la inversión"}
+        {busy ? "Estimando con tu biblioteca…" : res ? "Estimar de nuevo" : "Estimar la inversión"}
       </button>
-      {res && !res.ok && (
+      {error && (
         <p role="alert" className="mt-2 text-sm">
-          {res.error}
+          {error}
         </p>
       )}
-      {res?.ok && (
+      {res && (
         <div className="mt-3">
           <p className="font-mono text-xs uppercase tracking-[0.18em] text-ink-muted">Rango de inversión</p>
           <p className="mt-1 font-mono text-2xl font-semibold">
-            {formatMoney(res.floor, res.currency)} <span className="text-ink-muted">a</span> {formatMoney(res.ceiling, res.currency)}
+            {formatMoney(t.floor, res.currency)} <span className="text-ink-muted">a</span> {formatMoney(t.ceiling, res.currency)}
           </p>
           <p className="mt-1 text-sm text-ink-muted">
-            Piso: precio promedio. Techo: piso + 15 % de imprevistos. Sin impuestos ni fee.{" "}
+            Piso: precio promedio. Techo: piso + {Math.round(CEILING_MARGIN * 100)} % de imprevistos. Sin impuestos ni fee.{" "}
             {res.byType ? "Biblioteca de este tipo de evento." : "Toda tu biblioteca."}
           </p>
           <ul aria-label="Universos del presupuesto" className="mt-3 grid gap-1 text-sm">
-            {res.universes.map((u) => (
+            {t.universes.map((u) => (
               <li key={u.stars} className="flex items-baseline gap-2">
                 <span className={`w-8 shrink-0 font-mono font-bold ${STAR_COLOR[u.stars]}`}>{starMark(u.stars)}</span>
                 <span className="flex-1">
@@ -704,38 +947,143 @@ export function InvestmentEstimate({ eventId }: { eventId: string }) {
               </li>
             ))}
           </ul>
-          {res.universes.find((u) => u.stars === 0 && u.count > 0) && (
+          {t.universes.find((u) => u.stars === 0 && u.count > 0) && (
             <p className="mt-2 text-sm text-[#ff6f86]">Hay partidas en 0: prepara un estudio previo de su costo antes de darle el rango al cliente.</p>
           )}
           {res.notes && <p className="mt-2 text-sm">Supuestos: {res.notes}</p>}
           <div className="mt-3 flex flex-wrap gap-3">
-            <button type="button" className={buttonGhost} onClick={() => download(res)}>
+            <button type="button" className={buttonGhost} onClick={() => void download()}>
               Descargar en Excel
             </button>
+            <button type="button" className={buttonGhost} onClick={print}>
+              Imprimir
+            </button>
             <button type="button" className="text-sm underline" onClick={() => setOpen(!open)}>
-              {open ? "Ocultar partidas" : `Ver las ${res.lines.length} partidas`}
+              {open ? "Ocultar partidas" : `Ver y editar las ${lines.length} partidas`}
             </button>
           </div>
           {open && (
-            <ul className="mt-2 divide-y divide-line text-sm">
-              {res.lines.map((l, i) => (
-                <li key={i} className="flex items-start gap-3 py-1.5">
-                  <div className="min-w-0 flex-1">
-                    <p>{l.concept}</p>
-                    <p className="font-mono text-xs text-ink-muted">
-                      {l.quantity} {l.unit} × {l.days} día(s) × {formatMoney(l.unitCost, res.currency)}
-                    </p>
-                  </div>
-                  <p className="shrink-0 font-mono">{formatMoney(l.subtotal, res.currency)}</p>
-                  <p className={`w-10 shrink-0 text-right font-mono font-bold ${STAR_COLOR[l.stars]}`} title={STAR_LABELS[l.stars].note}>
-                    {starMark(l.stars)}
-                  </p>
-                </li>
-              ))}
-            </ul>
+            <>
+              <p className="mt-3 text-xs text-ink-muted">Doble clic en una partida (o ✎) para cambiar cantidad, días, precio o su valor. Los totales se recalculan solos.</p>
+              <ul className="mt-1 divide-y divide-line text-sm">
+                {lines.map((l, i) =>
+                  editing === i ? (
+                    <li key={i} className="grid gap-2 bg-surface-200/40 p-2 sm:grid-cols-12">
+                      <label className="text-xs sm:col-span-12">
+                        Partida
+                        <input value={l.concept} onChange={(e) => change(i, { concept: e.target.value })} className={inputClass} />
+                      </label>
+                      <label className="text-xs sm:col-span-2">
+                        Cantidad
+                        <input inputMode="decimal" defaultValue={l.quantity} onChange={(e) => change(i, { quantity: Number(e.target.value.replace(",", ".")) || 0 })} className={inputClass} />
+                      </label>
+                      <label className="text-xs sm:col-span-3">
+                        Unidad
+                        <input value={l.unit} onChange={(e) => change(i, { unit: e.target.value })} className={inputClass} />
+                      </label>
+                      <label className="text-xs sm:col-span-2">
+                        Días
+                        <input inputMode="decimal" defaultValue={l.days} onChange={(e) => change(i, { days: Number(e.target.value.replace(",", ".")) || 0 })} className={inputClass} />
+                      </label>
+                      <label className="text-xs sm:col-span-3">
+                        Precio unitario ({res.currency})
+                        <input inputMode="decimal" defaultValue={l.unitCost} onChange={(e) => change(i, { unitCost: Number(e.target.value.replace(/,/g, "")) || 0 })} className={inputClass} />
+                      </label>
+                      <label className="text-xs sm:col-span-2">
+                        Valor
+                        <select value={l.stars} onChange={(e) => change(i, { stars: Number(e.target.value) as Stars })} className={inputClass}>
+                          {STAR_OPTIONS.map((st) => (
+                            <option key={st} value={st}>
+                              {starMark(st)} {STAR_LABELS[st].name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <div className="flex flex-wrap items-center gap-3 sm:col-span-12">
+                        <button type="button" className={buttonSecondary} onClick={() => setEditing(null)}>
+                          Listo
+                        </button>
+                        <span className="font-mono">= {formatMoney(t.sub(l), res.currency)}</span>
+                        {l.stars === 0 && <span className="text-xs text-[#ff6f86]">Una partida «0» vale 0 hasta que tenga su estudio de costo.</span>}
+                        <button
+                          type="button"
+                          className="ml-auto text-sm text-[#ff6f86] underline"
+                          onClick={() => {
+                            setLines((ls) => ls.filter((_, j) => j !== i));
+                            setEditing(null);
+                            setDirty(true);
+                          }}
+                        >
+                          Quitar partida
+                        </button>
+                      </div>
+                    </li>
+                  ) : (
+                    <li key={i} className="flex cursor-pointer items-start gap-3 py-1.5 hover:bg-surface-200/30" onDoubleClick={() => setEditing(i)} title="Doble clic para editar">
+                      <div className="min-w-0 flex-1">
+                        <p>
+                          {l.concept}
+                          {l.edited && <span className="ml-1 text-xs text-gold-300">✎ editado</span>}
+                        </p>
+                        <p className="font-mono text-xs text-ink-muted">
+                          {l.quantity} {l.unit} × {l.days} día(s) × {formatMoney(l.unitCost, res.currency)}
+                        </p>
+                      </div>
+                      <p className="shrink-0 font-mono">{formatMoney(t.sub(l), res.currency)}</p>
+                      <p className={`w-10 shrink-0 text-right font-mono font-bold ${STAR_COLOR[l.stars]}`} title={STAR_LABELS[l.stars].note}>
+                        {starMark(l.stars)}
+                      </p>
+                      <button type="button" aria-label={`Editar ${l.concept}`} className="shrink-0 text-ink-muted" onClick={() => setEditing(i)}>
+                        ✎
+                      </button>
+                    </li>
+                  ),
+                )}
+              </ul>
+              <button
+                type="button"
+                className="mt-2 text-sm underline"
+                onClick={() => {
+                  setLines((ls) => [...ls, { concept: "Partida nueva", rubro: "PRD", unit: "servicio", quantity: 1, days: 1, unitCost: 0, subtotal: 0, stars: 1, samples: 0, reason: "", edited: true }]);
+                  setEditing(lines.length);
+                  setDirty(true);
+                }}
+              >
+                ＋ Agregar partida
+              </button>
+            </>
           )}
+          <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-3">
+            <button
+              type="button"
+              disabled={saving || !dirty}
+              className={buttonPrimary}
+              onClick={async () => {
+                setSaving(true);
+                setNote(null);
+                const r = await saveEventEstimate(eventId, draft());
+                setSaving(false);
+                if (!r.ok) return setNote(r.error);
+                setRes(r);
+                setLines(r.lines);
+                setSavedAt(r.savedAt);
+                setDirty(false);
+                setEditing(null);
+              }}
+            >
+              {saving ? "Guardando…" : "Guardar"}
+            </button>
+            <p role="status" className={`text-sm ${dirty ? "text-gold-300" : "text-[#8fe0b8]"}`}>
+              {dirty
+                ? "Cambios sin guardar"
+                : savedAt
+                  ? `✓ Guardado el ${new Date(savedAt).toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short", timeZone: "America/Lima" })}`
+                  : ""}
+            </p>
+            {note && <p role="alert" className="text-sm text-[#ff6f86]">{note}</p>}
+          </div>
           <p className="mt-2 text-xs text-ink-muted">
-            *** know-how (tu biblioteca) · ** mercado internacional (IA) · * sui generis, sin confirmar · 0 por estudiar. Tipo de cambio: {res.rateSource}. Privado: no se imprime ni lo ve el cliente.
+            *** know-how (tu biblioteca) · ** mercado internacional (IA) · * sui generis, sin confirmar · 0 por estudiar. Tipo de cambio: {res.rateSource}. Privado: el cliente no lo ve; solo se imprime si tú lo pides.
           </p>
         </div>
       )}

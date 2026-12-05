@@ -11,6 +11,7 @@ import { getAdminOrgs, getBudget, getCostStatsForEvent, getCurrentUser, getEvent
 import { usdRates } from "@/lib/fx";
 import { marketChecks, statInCurrency } from "@mando/core/cost-library";
 import { InvestmentEstimate } from "@/components/panel/costos";
+import { savedEventEstimate } from "@/app/actions/costos";
 import { budgetPartsWithPrint, canPrintBudget } from "@mando/core/custom-event";
 import { PrintButton } from "@/components/panel/imprimir";
 
@@ -43,6 +44,7 @@ export default async function BudgetPage({ params }: { params: Promise<{ id: str
   // Decisión 136: la biblioteca de costos es privada del productor general (administrador de la organización).
   const libraryOrg = isBackend ? await libraryOrgFor(id) : null;
   const [library, fx] = libraryOrg ? await Promise.all([getCostStatsForEvent(libraryOrg, event.eventType), usdRates()]) : [null, null];
+  const savedEstimate = libraryOrg ? await savedEventEstimate(id) : null;
   const libraryRate = budget && fx ? (budget.currency === "USD" ? 1 : (fx.rates[budget.currency] ?? 0)) : 0;
   const market = library && libraryRate > 0 ? marketChecks(budget?.lines ?? [], library.stats, libraryRate) : [];
   const marketBy = new Map(market.map((m) => [m.title, m]));
@@ -236,7 +238,7 @@ export default async function BudgetPage({ params }: { params: Promise<{ id: str
                   La IA lee el brief, arma las partidas y MANDO les pone precio con tu biblioteca de costos. Te da el piso y el techo para responderle al
                   cliente cuánto va a invertir. Privado: solo tú lo ves.
                 </p>
-                <InvestmentEstimate eventId={id} />
+                <InvestmentEstimate eventId={id} eventName={event.name} initial={savedEstimate} />
                 {library && library.stats.length === 0 && (
                   <p className="mt-2 text-xs text-ink-muted">
                     Tu biblioteca está vacía: todo lo va a estimar la IA. Carga presupuestos en Panel → Biblioteca de costos.

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Eyebrow, PanelShell } from "@/components/panel/kit";
@@ -6,10 +7,12 @@ import { Card, Empty, buttonGhost } from "@/components/operacion/ui";
 import {
   BulkUploader,
   DeleteCostSource,
-  OutlierToggle,
+  FoldAll,
+  OutlierRow,
   QueueProgress,
   RereadCostFile,
   ReviewItem,
+  SourceItems,
   SuggestMergesButton,
   SuggestionActions,
   type DraftItemDb,
@@ -38,6 +41,28 @@ import { formatDate } from "@mando/core/time";
 export const metadata: Metadata = { title: "Biblioteca de costos" };
 // Con la página abierta, el navegador ayuda a leer la cola: cada lectura con IA puede tardar.
 export const maxDuration = 300;
+
+/** Una sección que se amplía o comprime (decisión 139). Las listas largas empiezan comprimidas. */
+function Fold({ title, count, open, id, children }: { title: string; count?: number; open: boolean; id?: string; children: ReactNode }) {
+  return (
+    <details id={id} open={open} data-fold className="group mt-10 scroll-mt-6">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 border-b border-line pb-2 [&::-webkit-details-marker]:hidden">
+        <h2 className="font-display text-lg font-semibold">
+          {title}
+          {count != null ? ` · ${count}` : ""}
+        </h2>
+        <span className="flex items-center gap-1 text-sm text-ink-muted">
+          <span className="group-open:hidden">Ampliar</span>
+          <span className="hidden group-open:inline">Comprimir</span>
+          <span aria-hidden className="inline-block transition-transform group-open:rotate-180">
+            ▾
+          </span>
+        </span>
+      </summary>
+      <div className="mt-3">{children}</div>
+    </details>
+  );
+}
 
 type Search = { tipo?: string; ciudad?: string; anio?: string; partida?: string };
 
@@ -93,6 +118,8 @@ export default async function CostLibraryPage({ searchParams }: { searchParams: 
   const years = uniq(sources.map((s) => s.budgetYear)).map(Number).sort((a, b) => b - a);
   const concept = filters.partida ? market.find((m) => m.conceptKey === filters.partida) : null;
   const nameOf = new Map(market.map((m) => [m.conceptKey, m.concept]));
+  const avgOf = new Map(market.map((m) => [m.conceptKey, m.avgUsd]));
+  const conceptOptions = market.map((m) => ({ key: m.conceptKey, name: m.concept })).sort((a, b) => a.name.localeCompare(b.name, "es"));
 
   return (
     <PanelShell userName={user.fullName} brand={brand} face={look.faceUrl}>
@@ -105,6 +132,10 @@ export default async function CostLibraryPage({ searchParams }: { searchParams: 
         Tu know-how de costos. Sube cientos de presupuestos a la vez (archivos, una carpeta o un ZIP): la IA los lee en segundo plano, une las partidas que
         son la misma, aparta los precios raros y te pregunta solo lo que no tiene claro. Solo tú lo ves: ni productores, ni el cliente, ni las exportaciones.
       </p>
+
+      <div className="mt-4">
+        <FoldAll />
+      </div>
 
       {missing && (
         <div role="alert" className="mt-6 border border-[#e8b84a] bg-[#e8b84a]/10 p-4 text-sm">
@@ -121,8 +152,7 @@ export default async function CostLibraryPage({ searchParams }: { searchParams: 
       </div>
 
       {review.length > 0 && (
-        <>
-          <h2 className="mb-1 mt-10 font-display text-lg font-semibold">Dudas · {review.length}</h2>
+        <Fold title="Dudas" count={review.length} open={review.length <= 5}>
           <p className="mb-3 text-sm text-ink-muted">La IA leyó estos archivos pero quiere tu ojo antes de sumarlos. Revisa, corrige y guarda, o descarta.</p>
           <div className="grid gap-3">
             {review.map((f) => (
@@ -136,12 +166,11 @@ export default async function CostLibraryPage({ searchParams }: { searchParams: 
               />
             ))}
           </div>
-        </>
+        </Fold>
       )}
 
       {leftOut.length > 0 && (
-        <section id="no-entraron" className="scroll-mt-6">
-          <h2 className="mb-1 mt-10 font-display text-lg font-semibold">No entraron · {leftOut.length}</h2>
+        <Fold id="no-entraron" title="No entraron" count={leftOut.length} open={leftOut.length <= 5}>
           <p className="mb-3 text-sm text-ink-muted">
             Estos archivos no están en tu biblioteca. «Volver a leer» los manda otra vez a la IA sin subirlos de nuevo; si vuelve a dudar, aparecen en
             «Dudas» para que corrijas los precios a mano.
@@ -163,10 +192,10 @@ export default async function CostLibraryPage({ searchParams }: { searchParams: 
               ))}
             </ul>
           </Card>
-        </section>
+        </Fold>
       )}
 
-      <h2 className="mb-3 mt-10 font-display text-lg font-semibold">Tablero de cruces</h2>
+      <Fold title="Tablero de cruces" open>
       <div className="mb-3 grid gap-2">
         {[
           { label: "Tipo", key: "tipo" as const, values: types.map((t) => ({ v: t, l: t })) },
@@ -284,7 +313,9 @@ export default async function CostLibraryPage({ searchParams }: { searchParams: 
         </div>
       )}
 
-      <h2 className="mb-1 mt-10 font-display text-lg font-semibold">Unificar partidas</h2>
+      </Fold>
+
+      <Fold title="Unificar partidas" count={suggestions.length || undefined} open>
       <p className="mb-3 text-sm text-ink-muted">
         Cada presupuesto llama distinto a lo mismo («sonido», «audio», «equipo de sonido»). La IA propone unirlas; tú decides.
       </p>
@@ -306,31 +337,34 @@ export default async function CostLibraryPage({ searchParams }: { searchParams: 
           </ul>
         )}
       </Card>
+      </Fold>
 
       {outliers.length > 0 && (
-        <>
-          <h2 className="mb-1 mt-10 font-display text-lg font-semibold">Precios raros · {outliers.length}</h2>
+        <Fold title="Precios raros" count={outliers.length} open={outliers.length <= 8}>
           <p className="mb-3 text-sm text-ink-muted">
-            Más del triple o menos de un tercio de lo normal para esa partida. No entran al promedio, salvo que digas que sí cuentan.
+            Más del triple o menos de un tercio de lo normal para esa partida. No entran al promedio, salvo que digas que sí cuentan. Si el dato está mal
+            leído, tócalo con «Editar» y corrígelo: MANDO lo vuelve a revisar.
           </p>
           <Card>
             <ul className="divide-y divide-line">
-              {outliers.map((o) => (
-                <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                  <div className="text-sm">
-                    <span className="font-semibold">{o.concept}</span> <span className="text-ink-muted">por {o.unit}</span>
-                    <span className="ml-2 font-mono">{money(o.unitCostUsd)}</span>
-                    {o.sourceTitle && <p className="text-xs text-ink-muted">{o.sourceTitle}</p>}
-                  </div>
-                  <OutlierToggle itemId={o.id} counts={o.counts} />
-                </li>
-              ))}
+              {outliers.map((o) => {
+                const normal = avgOf.get(o.conceptKey);
+                return (
+                  <OutlierRow
+                    key={o.id}
+                    item={o}
+                    priceLabel={money(o.unitCostUsd)}
+                    normalLabel={normal != null ? money(normal) : null}
+                    concepts={conceptOptions}
+                  />
+                );
+              })}
             </ul>
           </Card>
-        </>
+        </Fold>
       )}
 
-      <h2 className="mb-3 mt-10 font-display text-lg font-semibold">Presupuestos cargados · {sources.length}</h2>
+      <Fold title="Presupuestos cargados" count={sources.length} open={sources.length <= 8}>
       {sources.length === 0 ? (
         <Empty>Ninguno todavía.</Empty>
       ) : (
@@ -354,11 +388,13 @@ export default async function CostLibraryPage({ searchParams }: { searchParams: 
                   </div>
                   <DeleteCostSource id={s.id} title={s.title} />
                 </div>
+                <SourceItems sourceId={s.id} />
               </Card>
             </li>
           ))}
         </ul>
       )}
+      </Fold>
     </PanelShell>
   );
 }

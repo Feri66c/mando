@@ -181,6 +181,51 @@ describe("Carga masiva (pieza 42)", () => {
     });
   });
 
+  it("editar un precio raro lo recalcula y deja de ser raro (pieza 43)", async () => {
+    await scenario(async ({ asUser }) => {
+      const backend = asUser(USERS.backend);
+      for (const cost of [150, 160, 140, 155, 2000]) {
+        await backend(SAVE, [ORG, JSON.stringify(SOURCE), JSON.stringify([{ ...ITEMS[0], unit_cost: cost }])]);
+      }
+      const odd = (await backend("select id, source_id from cost_items where outlier")).rows[0];
+      const r = (await backend("select public.update_cost_item($1, $2::jsonb) as r", [odd.id, JSON.stringify({ unit_cost: 200, unit: "día" })])).rows[0].r;
+      expect(r.outlier).toBe(false);
+      const item = (await backend("select unit_cost, unit_cost_usd, unit, outlier from cost_items where id = $1", [odd.id])).rows[0];
+      expect(Number(item.unit_cost)).toBe(200);
+      expect(Number(item.unit_cost_usd)).toBeCloseTo(200 / 3.75, 3);
+      expect(item.unit).toBe("día");
+      expect(Number((await backend("select total from cost_sources where id = $1", [odd.source_id])).rows[0].total)).toBe(6 * 2 * 200);
+      // Mover a otra partida
+      await backend("select public.update_cost_item($1, $2::jsonb)", [odd.id, JSON.stringify({ concept_key: "coordinadora", concept: "Coordinadora" })]);
+      expect((await backend("select concept_key from cost_items where id = $1", [odd.id])).rows[0].concept_key).toBe("coordinadora");
+      expect(await errorOf(backend, "select public.update_cost_item($1, $2::jsonb)", [odd.id, JSON.stringify({ unit_cost: -1 })])).toMatch(/negativo/);
+      expect(await errorOf(backend, "select public.update_cost_item($1, $2::jsonb)", [odd.id, JSON.stringify({ concept_key: "Mal Clave!" })])).toMatch(/no es válida/);
+      for (const user of [USERS.producer, USERS.viewer, USERS.outsider]) {
+        expect(await errorOf(asUser(user), "select public.update_cost_item($1, $2::jsonb)", [odd.id, JSON.stringify({ unit_cost: 1 })])).toMatch(/solo del productor general/);
+      }
+    });
+  });
+
+  it("guarda el rango de inversión editado, solo el productor general (pieza 43)", async () => {
+    await scenario(async ({ asUser }) => {
+      const EVENT = "00000000-0000-0000-0000-0000000000e1";
+      const SAVE_EST = "select public.save_cost_estimate($1, $2::jsonb) as at";
+      const data = { currency: "PEN", lines: [{ concept: "Escenario", quantity: 1, days: 1, unitCost: 1800, stars: 3 }], notes: "" };
+      const backend = asUser(USERS.backend);
+      await backend(SAVE_EST, [EVENT, JSON.stringify(data)]);
+      await backend(SAVE_EST, [EVENT, JSON.stringify({ ...data, notes: "editado" })]);
+      const rows = (await backend("select data from cost_estimates where event_id = $1", [EVENT])).rows;
+      expect(rows).toHaveLength(1);
+      expect(rows[0].data.notes).toBe("editado");
+      expect(await errorOf(backend, SAVE_EST, [EVENT, JSON.stringify({ lines: "x" })])).toMatch(/no es válido/);
+      for (const user of [USERS.producer, USERS.viewer, USERS.outsider]) {
+        const q = asUser(user);
+        expect((await q("select count(*)::int as n from cost_estimates")).rows[0].n).toBe(0);
+        expect(await errorOf(q, SAVE_EST, [EVENT, JSON.stringify(data)])).toMatch(/solo del productor general/);
+      }
+    });
+  });
+
   it("nadie más ve la cola ni la usa", async () => {
     await scenario(async ({ asUser, anon }) => {
       await asUser(USERS.backend)(CREATE, [ORG, "{}", JSON.stringify(files(1))]);
