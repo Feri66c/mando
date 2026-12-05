@@ -6,6 +6,7 @@ import type { EventStatus } from "@mando/core/labels";
 import type { ExportLogo } from "@mando/core/brief-export";
 import type { CostStat } from "@mando/core/cost-library";
 import { brandKindLabel } from "@mando/core/command";
+import { fetchEventLook, DEFAULT_ACCENT, type EventLook } from "@mando/core/look";
 import {
   fetchAccessList,
   fetchAdminOrgs,
@@ -339,6 +340,15 @@ export const getBrands = cache(async function getBrands(eventId: string) {
     return await fetchBrands(await requireClient(), eventId);
   } catch {
     return [];
+  }
+});
+
+/** Color y portada del evento (decisión 144). Si algo falla, el evento se ve como siempre. */
+export const getEventLook = cache(async function getEventLook(eventId: string): Promise<EventLook> {
+  try {
+    return await fetchEventLook(await requireClient(), eventId);
+  } catch {
+    return { installed: false, accent: DEFAULT_ACCENT, coverUrl: null };
   }
 });
 

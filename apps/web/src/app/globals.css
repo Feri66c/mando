@@ -1744,3 +1744,66 @@ html[data-modo="sobrio"] body.tema-operacion::before { background: #121620; }
 @media print {
   .canal-ficha { animation: none; box-shadow: inset 3px 0 0 var(--canal); background: none; color: inherit; }
 }
+
+/* ---------------------------------------------------------------------------
+   Color y portada del evento (decisión 144). --acento llega del evento; sin elegir, es el amarillo de MANDO.
+   --------------------------------------------------------------------------- */
+.cabecera-evento,
+.cabecera-muestra { position: relative; isolation: isolate; }
+.cabecera-evento > :not(.portada),
+.cabecera-muestra > :not(.portada) { position: relative; }
+.cabecera-muestra { padding: 1.1rem 1rem 1.25rem; overflow: hidden; clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); background: #0d0f17; }
+.portada {
+  position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+  /* Sin foto: un resplandor muy bajo del color del evento desde arriba. */
+  background: radial-gradient(120% 90% at 85% -10%, color-mix(in srgb, var(--acento) 16%, transparent) 0%, transparent 60%);
+}
+.cabecera-evento > .portada { left: 50%; width: 100vw; max-width: 100vw; transform: translateX(-50%); }
+.portada > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.72; }
+/* Velo: oscuro abajo para que el nombre, la hora y los logos se lean siempre; tinte del color arriba. */
+.portada[data-con-foto]::after {
+  content: ""; position: absolute; inset: 0;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--acento) 20%, rgba(7, 8, 12, 0.35)) 0%, rgba(7, 8, 12, 0.7) 55%, #07080c 100%);
+}
+/* La línea del color del evento al pie de la cabecera. */
+.portada::before {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; z-index: 1;
+  background: linear-gradient(90deg, transparent, var(--acento) 20%, var(--acento) 80%, transparent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--acento) 70%, transparent);
+}
+.nombre-evento { text-shadow: 0 0 18px color-mix(in srgb, var(--acento, #ffd60a) 45%, transparent); }
+.nombre-evento::after {
+  content: ""; display: block; width: 3.25rem; height: 3px; margin-top: 0.4rem;
+  background: var(--acento, #ffd60a); box-shadow: 0 0 10px color-mix(in srgb, var(--acento, #ffd60a) 70%, transparent);
+  clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%);
+}
+/* La mesa del evento lleva una franja fina con su color. */
+.tema-operacion[style*="--acento"] .mesa { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--acento) 35%, transparent); }
+
+/* Cartilla de colores: fichas que se encienden al elegirlas. */
+.cartilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.5rem; }
+.cartilla-color {
+  display: flex; align-items: center; gap: 0.6rem; min-height: 3rem; padding: 0.4rem 0.75rem; cursor: pointer;
+  background: #12141c; color: var(--ink);
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acento) 25%, transparent);
+  transition: box-shadow 0.25s ease, background 0.25s ease, transform 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.cartilla-color > i {
+  width: 1.4rem; height: 1.4rem; flex: none; background: var(--acento);
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+}
+.cartilla-color:hover { background: color-mix(in srgb, var(--acento) 10%, #12141c); }
+.cartilla-color:active { transform: scale(0.98); }
+.cartilla-color:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: -3px; }
+.cartilla-color[data-elegido] {
+  background: color-mix(in srgb, var(--acento) 16%, #12141c);
+  box-shadow: inset 0 0 0 2px var(--acento), inset 0 0 18px color-mix(in srgb, var(--acento) 25%, transparent);
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cartilla-color[data-elegido] > i { animation: canal-led 3.5s ease-in-out infinite; }
+}
+html:has(.cabecera-evento) body { overflow-x: clip; }
