@@ -186,3 +186,15 @@ describe("Archivo del evento", () => {
     });
   });
 });
+
+describe("Volver al texto de MANDO", () => {
+  it("un molde de MANDO vuelve a sus cláusulas y uno propio se oculta", async () => {
+    await scenario(async ({ asUser }) => {
+      const backend = asUser(USERS.backend);
+      await backend("select public.save_doc_template($1, 'cargo-recepcion', $2::jsonb)", [ORG, JSON.stringify({ title: "Cargo", prefix: "CARGO", clauses: "Otro texto" })]);
+      await backend("select public.reset_doc_template($1, 'cargo-recepcion')", [ORG]);
+      const row = (await backend("select clauses, active from doc_templates where key = 'cargo-recepcion'")).rows[0];
+      expect(row).toEqual({ clauses: "", active: true });
+    });
+  });
+});

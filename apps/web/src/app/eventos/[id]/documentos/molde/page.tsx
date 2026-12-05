@@ -34,7 +34,7 @@ export default async function TemplateEditPage({ params, searchParams }: { param
         orgId={event.orgId}
         templateKey={t?.key ?? null}
         builtin={Boolean(builtin)}
-        customized={Boolean(row)}
+        customized={Boolean(row && (row.clauses || row.file_path || row.summary || !row.active))}
         initial={{
           title: t?.title ?? "",
           prefix: t?.prefix ?? "",

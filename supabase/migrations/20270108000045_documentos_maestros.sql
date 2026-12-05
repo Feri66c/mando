@@ -42,8 +42,11 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 alter table doc_templates enable row level security;
-drop policy if exists doc_templates_read on doc_templates;
-create policy doc_templates_read on doc_templates for select to authenticated using (public.can_read_org_templates(organization_id));
+do $$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'doc_templates' and policyname = 'doc_templates_read') then
+    create policy doc_templates_read on doc_templates for select to authenticated using (public.can_read_org_templates(organization_id));
+  end if;
+end $$;
 
 -- Contador de números por organización y prefijo. Solo lo tocan las funciones.
 create table if not exists doc_counters (
@@ -87,8 +90,11 @@ create index if not exists event_documents_event on event_documents (event_id, c
 create index if not exists event_documents_rights on event_documents (valid_until) where valid_until is not null and status = 'vigente';
 
 alter table event_documents enable row level security;
-drop policy if exists event_documents_read on event_documents;
-create policy event_documents_read on event_documents for select to authenticated using (public.is_event_team(event_id));
+do $$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'event_documents' and policyname = 'event_documents_read') then
+    create policy event_documents_read on event_documents for select to authenticated using (public.is_event_team(event_id));
+  end if;
+end $$;
 
 -- No se editan ni se borran: solo se firma un espacio vacío o se anula, y eso lo hacen las funciones.
 create or replace function public._event_documents_guard() returns trigger
@@ -109,9 +115,12 @@ begin
   end if;
   return new;
 end $$;
-drop trigger if exists event_documents_guard on event_documents;
-create trigger event_documents_guard before update or delete on event_documents
-  for each row execute function public._event_documents_guard();
+do $$ begin
+  if not exists (select 1 from pg_trigger where tgname = 'event_documents_guard') then
+    create trigger event_documents_guard before update or delete on event_documents
+      for each row execute function public._event_documents_guard();
+  end if;
+end $$;
 
 -- Quién puede generar o firmar: el equipo del evento, fuera de la papelera; con el evento bloqueado, solo el backend.
 -- Un evento cerrado sí acepta documentos: la devolución y la conformidad llegan al final.
@@ -372,10 +381,13 @@ begin
   if auth.uid() is null or not public.is_org_admin(p_org) then
     raise exception 'Los moldes los ajusta el productor general.' using errcode = '42501';
   end if;
+  -- Un molde propio se oculta; uno de MANDO vuelve a su texto (cláusulas vacías = las de MANDO).
   if p_key like 'propio-%' then
     update doc_templates set active = false, updated_by = auth.uid(), updated_at = now() where organization_id = p_org and key = p_key;
   else
-    delete from doc_templates where organization_id = p_org and key = p_key;
+    update doc_templates set clauses = '', summary = null, active = true, file_path = null, file_name = null,
+                             updated_by = auth.uid(), updated_at = now()
+     where organization_id = p_org and key = p_key;
   end if;
 end $$;
 
@@ -399,8 +411,11 @@ create table if not exists event_files (
 );
 create index if not exists event_files_event on event_files (event_id, category, uploaded_at desc);
 alter table event_files enable row level security;
-drop policy if exists event_files_read on event_files;
-create policy event_files_read on event_files for select to authenticated using (public.is_event_team(event_id));
+do $$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'event_files' and policyname = 'event_files_read') then
+    create policy event_files_read on event_files for select to authenticated using (public.is_event_team(event_id));
+  end if;
+end $$;
 
 create or replace function public.add_event_file(p_event uuid, p_file jsonb) returns uuid
 language plpgsql security definer set search_path = public as $$
