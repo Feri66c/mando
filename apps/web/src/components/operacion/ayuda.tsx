@@ -1,7 +1,7 @@
 import { helpFor } from "@mando/core/help";
 
 /**
- * Ayuda profesional debajo de cada ítem técnico o documento (decisión 141):
+ * Ayuda profesional debajo de cada ítem técnico o documento (decisión 143):
  * qué significa siempre a la vista; qué adjuntar y un ejemplo al tocar «Cómo llenarlo».
  */
 export function ItemAyuda({ title, category }: { title: string; category?: string | null }) {

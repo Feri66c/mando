@@ -1,4 +1,4 @@
-// Ayuda profesional de cada ítem técnico y documento del expediente (decisión 141).
+// Ayuda profesional de cada ítem técnico y documento del expediente (decisión 143).
 // El texto vive en config/ayuda.json: se busca por título exacto, luego por palabras clave y al final por categoría.
 import help from "../../../config/ayuda.json";
 
