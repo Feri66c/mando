@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { canalDePieza } from "@/lib/canales";
 import { DesignModeBanner } from "@/components/operacion/modo-diseno";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { AlertCard, EvidenceGrid, LogList } from "@/components/operacion/blocks";
 import { Pieza } from "@/components/operacion/pieza";
 import { Semaforo } from "@/components/operacion/semaforo";
@@ -16,7 +16,7 @@ import { nowAndNext } from "@mando/core/route";
 import { formatDate, formatDay, formatTime, zonedDate } from "@mando/core/time";
 import { Express } from "./express";
 import { DelegadoMarca } from "@/components/operacion/delegado-marca";
-import { delegationMarks, getDelegations, getAlerts, getBrief, getClientNotices, getEventContext, getPlanning, getEvidences, getLog, getRouteItems, type RouteItem } from "@/lib/data";
+import { delegationMarks, getDelegations, getAlerts, getBrief, getClientNotices, getClientView, getEventContext, getPlanning, getEvidences, getLog, getRouteItems, type RouteItem } from "@/lib/data";
 
 export const metadata: Metadata = { title: "Hoy" };
 
@@ -50,7 +50,8 @@ export default async function TodayPage({ params }: { params: Promise<{ id: stri
   if (!ctx) notFound();
   const { event, criticality, isTeam } = ctx;
   if (!isTeam) {
-    // El cliente no ve la operación: solo MANDO Express.
+    // El cliente no ve la operación: su Mando Cliente (decisión 147). Sin la pieza 46, el MANDO Express de siempre.
+    if (await getClientView(id)) redirect(`/cliente/${id}`);
     const [plan, notices] = await Promise.all([getPlanning(id), getClientNotices(id)]);
     const approvals = plan.elements.find((e) => e.key === "aprobaciones");
     return (

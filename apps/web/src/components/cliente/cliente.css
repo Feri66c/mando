@@ -1,0 +1,95 @@
+/* Mando Cliente (decisión 147): editorial, no técnico. Tarjetas redondeadas y suaves (no cortadas como el
+   mando de operación), texto grande para iPhone, movimiento lento y sutil. El color es el acento del evento. */
+.vitrina { --acento: #ffd60a; --suave: color-mix(in srgb, var(--acento) 14%, transparent); font-family: var(--font-body); }
+.vitrina .tarjeta {
+  border-radius: 22px; background: color-mix(in srgb, var(--surface-100) 88%, var(--acento) 4%);
+  border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); padding: 1.1rem 1.15rem;
+}
+.vitrina-titulo { font-family: var(--font-body); font-weight: 300; font-size: clamp(2.1rem, 9vw, 3.4rem); line-height: 1.02; letter-spacing: -0.02em; }
+.vitrina-seccion { margin-top: 2.25rem; margin-bottom: 0.85rem; display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; }
+.vitrina-seccion h2 { font-size: 1.45rem; font-weight: 600; letter-spacing: -0.01em; }
+.vitrina-seccion small { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-muted); }
+.vitrina-kicker { font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--acento); }
+
+/* Portada a todo el ancho con la foto del evento. */
+.vitrina-hero { position: relative; isolation: isolate; padding: max(1.25rem, env(safe-area-inset-top)) 1.25rem 1.75rem; min-height: 21rem; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
+.vitrina-hero > .fondo { position: absolute; inset: 0; z-index: -1; background: radial-gradient(110% 80% at 80% 0%, color-mix(in srgb, var(--acento) 26%, transparent), transparent 65%), var(--surface-000); }
+.vitrina-hero > .fondo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.8; animation: vitrina-respira 26s ease-in-out infinite alternate; }
+.vitrina-hero > .fondo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7, 8, 12, 0.15) 0%, rgba(7, 8, 12, 0.55) 50%, var(--surface-000) 100%); }
+.vitrina-logo { height: 2.6rem; width: auto; max-width: 9rem; object-fit: contain; border-radius: 10px; background: #fff; padding: 0.3rem 0.55rem; }
+
+/* Barra de avance: una sola línea del color del evento que se llena despacio. */
+.vitrina-avance { height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 12%, transparent); overflow: hidden; }
+.vitrina-avance > span { display: block; height: 100%; border-radius: inherit; background: var(--acento); box-shadow: 0 0 14px color-mix(in srgb, var(--acento) 60%, transparent); transform-origin: left; animation: vitrina-llena 1.8s cubic-bezier(.2, .7, .2, 1) both; }
+
+/* Tablero tipo Monday. En el teléfono, las columnas van una debajo de otra. */
+.tablero { display: grid; gap: 0.9rem; }
+@media (min-width: 720px) { .tablero { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.tablero-col h3 { display: flex; align-items: center; gap: 0.5rem; font-weight: 600; font-size: 1.05rem; margin-bottom: 0.55rem; }
+.tablero-col h3 em { font-style: normal; font-family: var(--font-mono); font-size: 0.85rem; color: var(--ink-muted); }
+.ficha { display: flex; gap: 0.75rem; align-items: flex-start; border-radius: 16px; padding: 0.8rem 0.9rem; background: var(--surface-200, #1d2130); border-left: 4px solid var(--luz); }
+.ficha + .ficha { margin-top: 0.5rem; }
+.ficha p { font-size: 1.05rem; line-height: 1.25; }
+.foco { flex: none; width: 0.8rem; height: 0.8rem; margin-top: 0.3rem; border-radius: 999px; background: var(--luz); box-shadow: 0 0 10px var(--luz); animation: vitrina-pulso 4.5s ease-in-out infinite; }
+.foco-verde { --luz: var(--ok); }
+.foco-ambar { --luz: #ffd60a; }
+.foco-naranja { --luz: var(--naranja, #ff8a1f); }
+.foco-hielo { --luz: var(--ice-300, #8fe6ff); }
+
+/* Galería viva. */
+.galeria { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+.galeria figure { position: relative; overflow: hidden; border-radius: 18px; background: var(--surface-200, #1d2130); }
+.galeria figure:first-child { grid-column: span 2; }
+.galeria img, .galeria video { width: 100%; aspect-ratio: 1; object-fit: cover; transition: transform 1.6s ease; }
+.galeria figure:first-child img, .galeria figure:first-child video { aspect-ratio: 16 / 10; }
+.galeria a:hover img { transform: scale(1.03); }
+.galeria figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 1.4rem 0.75rem 0.6rem; font-size: 0.9rem; background: linear-gradient(180deg, transparent, rgba(7, 8, 12, 0.85)); }
+.antes-despues { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.antes-despues figure { position: relative; overflow: hidden; border-radius: 18px; }
+.antes-despues img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
+.antes-despues span { position: absolute; top: 0.6rem; left: 0.6rem; border-radius: 999px; padding: 0.15rem 0.6rem; font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; background: rgba(7, 8, 12, 0.7); }
+
+/* Bitácora: una línea de tiempo tranquila. */
+.linea { position: relative; padding-left: 1.35rem; }
+.linea::before { content: ""; position: absolute; left: 0.32rem; top: 0.4rem; bottom: 0.4rem; width: 2px; background: color-mix(in srgb, var(--acento) 40%, var(--line)); }
+.linea li { position: relative; padding: 0.15rem 0 1.05rem; }
+.linea li::before { content: ""; position: absolute; left: -1.25rem; top: 0.5rem; width: 0.7rem; height: 0.7rem; border-radius: 999px; background: var(--surface-000); border: 2px solid var(--acento); }
+.linea li[data-tipo="observation"]::before { border-color: var(--naranja, #ff8a1f); }
+.linea li[data-tipo="ok"]::before { border-color: var(--ok); background: var(--ok); }
+
+/* La vitrina no lleva las esquinas cortadas del mando de operación: todo redondeado y en letra normal. */
+.vitrina :is(a, button, summary, span).rounded-full,
+.vitrina :is(a, button).rounded-chip,
+.vitrina .rounded-card { clip-path: none; border-radius: 999px; font-family: var(--font-body); letter-spacing: normal; text-transform: none; background-image: none; }
+.vitrina .rounded-card { border-radius: 18px; }
+.vitrina :is(input, textarea, select)[class*="rounded-"] { border-width: 1.5px; }
+.vitrina input.rounded-full { border-radius: 999px; }
+.vitrina :is(input, textarea).rounded-2xl { border-radius: 16px; }
+.vitrina :is(input, textarea) { color: var(--ink); }
+.vitrina :is(input, textarea)::placeholder { color: color-mix(in srgb, var(--ink-muted) 75%, transparent); }
+.hoja, .hoja button { color: var(--ink); }
+.hoja .pedir-boton[data-tipo="mensaje"] { color: #07080c; }
+.hoja-titulo { font-family: var(--font-body); font-size: 1.35rem; line-height: 1.2; letter-spacing: -0.01em; }
+
+/* Los dos botones del cliente, siempre a la mano. */
+.pedir-barra { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; padding: 0.75rem 1rem max(0.85rem, env(safe-area-inset-bottom)); background: linear-gradient(180deg, transparent, rgba(7, 8, 12, 0.92) 35%); }
+.pedir-barra > div { max-width: 42rem; margin: 0 auto; display: grid; grid-template-columns: 0.85fr 1.15fr; gap: 0.6rem; }
+.pedir-boton { min-height: 3.4rem; padding: 0 0.9rem; white-space: nowrap; border-radius: 999px; font-weight: 600; font-size: 0.98rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; }
+.pedir-boton[data-tipo="mensaje"] { background: var(--acento); color: #07080c; }
+.pedir-boton[data-tipo="referencia"] { border: 1.5px solid color-mix(in srgb, var(--acento) 70%, var(--line)); background: rgba(7, 8, 12, 0.6); }
+.pedir-boton:disabled { opacity: 0.55; }
+.hoja { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; background: rgba(0, 0, 0, 0.6); animation: vitrina-aparece 0.35s ease both; }
+.hoja > div { width: 100%; max-width: 42rem; border-radius: 26px 26px 0 0; background: var(--surface-100); padding: 1.25rem 1.15rem max(1.25rem, env(safe-area-inset-bottom)); animation: vitrina-sube 0.45s cubic-bezier(.2, .8, .2, 1) both; }
+
+.aparece { animation: vitrina-aparece 1.1s ease both; }
+.aparece:nth-child(2) { animation-delay: 0.08s; }
+.aparece:nth-child(3) { animation-delay: 0.16s; }
+
+@keyframes vitrina-aparece { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes vitrina-sube { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes vitrina-llena { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes vitrina-pulso { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+@keyframes vitrina-respira { from { transform: scale(1); } to { transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) {
+  .vitrina *, .vitrina *::before, .vitrina *::after, .hoja, .hoja > div { animation: none !important; transition: none !important; }
+}
