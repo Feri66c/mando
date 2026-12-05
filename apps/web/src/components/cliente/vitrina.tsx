@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Logo } from "@/components/brand";
 import "./cliente.css";
 import { Cuenta, VitrinaViva } from "./vivo";
 import { PedirBarra } from "./pedir";
@@ -22,6 +23,14 @@ const PILL: Record<Luz, string> = { hielo: "TE TOCA", pedido: "LO VEMOS", naranj
 const ORDER: Luz[] = ["hielo", "pedido", "naranja", "ambar", "verde"];
 /** Lo que el cliente pidió no le «toca» a él: va con su propia luz. */
 const luzDe = (c: { id: string; light: BoardLight }): Luz => (c.id.startsWith("r-") ? "pedido" : c.light);
+
+/** De qué está hecho MANDO: lo que el cliente gana sin llamar a nadie. */
+const HECHOS = [
+  { i: "◉", t: "En vivo", d: "Cada avance llega solo, minuto a minuto." },
+  { i: "⏱", t: "Hora del servidor", d: "Nada se edita: la bitácora queda sellada." },
+  { i: "▣", t: "Evidencia con huella", d: "Fotos y videos con fecha, hora y firma digital." },
+  { i: "⚡", t: "Alertas al instante", d: "Lo que pides le llega al equipo en segundos." },
+];
 
 /** La vitrina del cliente (decisión 147). Solo dibuja: los datos llegan de la página. */
 export function Vitrina({ id, view, brands, accent, coverUrl }: { id: string; view: ClientView; brands: EventBrand[]; accent: string; coverUrl: string | null }) {
@@ -71,25 +80,37 @@ export function Vitrina({ id, view, brands, accent, coverUrl }: { id: string; vi
             </Link>
             <span className="font-mono text-xs uppercase tracking-[0.16em] text-ink-muted">Mando Cliente</span>
           </div>
-          {logos.length > 0 && (
-            <ul aria-label="Marcas" className="mt-10 flex flex-wrap items-center gap-2">
-              {logos.slice(0, 4).map((b) => (
-                <li key={b.id} title={b.name}>
-                  {b.logoUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={b.logoUrl} alt={b.name} className="vitrina-logo" />
-                  ) : (
-                    <span className="inline-flex h-10 items-center rounded-[10px] border border-line px-3 text-sm font-semibold">{b.name}</span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
+          <div className="mando-sello" aria-label="MANDO · Event Control">
+            {logos.length > 0 && (
+              <>
+                <ul aria-label="Marcas" className="cliente-marcas">
+                  {logos.slice(0, 3).map((b) => (
+                    <li key={b.id} title={b.name}>
+                      {b.logoUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={b.logoUrl} alt={b.name} className="cliente-marca-logo" />
+                      ) : (
+                        <span className="cliente-marca-nombre">{b.name}</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                <p className="cliente-con" aria-hidden>
+                  <i /> con <i />
+                </p>
+              </>
+            )}
+            <span className="mando-halo" aria-hidden />
+            <Logo variant="oscuro" className="mando-sello-logo" />
+            <p className="mando-sello-lema">
+              <span className="punto-vivo" aria-hidden /> Tu evento, en vivo
+            </p>
+          </div>
           <p className="vitrina-kicker mt-6">{formatEventRange(view.event.startsAt, view.event.endsAt, tz)}</p>
           <p className="vitrina-titulo mt-2">{view.event.name}</p>
           <div className="pulso-hero mt-5">
             <p className="pulso-etiqueta">
-              <span className="punto-vivo" aria-hidden /> Mando Cliente · en vivo
+              Faltan
             </p>
             <Cuenta startsAt={view.event.startsAt} status={view.event.status} />
             <p className="mt-3 text-lg leading-snug">{shownHeadline}</p>
@@ -300,6 +321,20 @@ export function Vitrina({ id, view, brands, accent, coverUrl }: { id: string; vi
           )}
         </nav>
       </main>
+
+      <footer className="mando-firma mx-auto max-w-2xl px-5" aria-label="Hecho con MANDO">
+        <p className="mando-firma-kicker">Este evento se controla con</p>
+        <Logo variant="oscuro" className="mando-firma-logo" />
+        <ul className="mando-firma-hechos">
+          {HECHOS.map((h) => (
+            <li key={h.t}>
+              <span aria-hidden>{h.i}</span>
+              <strong>{h.t}</strong>
+              <small>{h.d}</small>
+            </li>
+          ))}
+        </ul>
+      </footer>
 
       <PedirBarra eventId={id} preview={view.preview} />
     </div>
