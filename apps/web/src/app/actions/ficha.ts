@@ -133,3 +133,25 @@ export async function saveEventPrintables(eventId: string, keys: string[]): Prom
   refresh();
   return { ok: true, error: null, message: "Listo. Quedó en la bitácora." };
 }
+
+/** Decisión 144: color acento y portada del evento. La foto ya está subida al cubo; aquí solo se guarda su ruta. */
+export async function saveEventLook(eventId: string, input: { accent: string; coverPath: string | null; clearCover: boolean }): Promise<SheetState> {
+  try {
+    const supabase = await createClient();
+    if (!supabase) throw new Error("La app aún no está conectada a Supabase.");
+    const { error } = await supabase.rpc("set_event_look", {
+      p_event: eventId,
+      p_accent: String(input.accent ?? "").slice(0, 40),
+      p_cover_path: input.coverPath,
+      p_clear_cover: Boolean(input.clearCover),
+    });
+    if (error) throw error;
+  } catch (e) {
+    const message = e instanceof Error ? e.message : String((e as { message?: string })?.message ?? e);
+    if (/set_event_look|schema cache|function .* does not exist/i.test(message))
+      return { ok: false, error: "Falta instalar la pieza 44 en la base de datos (color y portada). Te la dejé lista en Supabase: solo pulsa Run." };
+    return { ok: false, error: friendly(e) };
+  }
+  refresh();
+  return { ok: true, error: null, message: "Look guardado. Ya se ve en la cabecera del evento." };
+}

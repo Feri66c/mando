@@ -1,0 +1,13 @@
+{
+  "_nota": "Cartilla de colores acento del evento (decisión 144). El productor general elige uno; tiñe la cabecera, el nombre y la línea del evento. Ninguno es rojo, verde ni naranja: esos son del semáforo. El amarillo es el de MANDO y es el que viene por defecto. Las claves deben coincidir con la lista de la función set_event_look (pieza 44).",
+  "acentos": [
+    { "clave": "mando", "nombre": "Amarillo MANDO", "color": "#ffd60a" },
+    { "clave": "hielo", "nombre": "Hielo", "color": "#5fd8ff" },
+    { "clave": "turquesa", "nombre": "Turquesa", "color": "#3fe3e0" },
+    { "clave": "cobalto", "nombre": "Cobalto", "color": "#6a90ff" },
+    { "clave": "violeta", "nombre": "Violeta", "color": "#c48aff" },
+    { "clave": "orquidea", "nombre": "Orquídea", "color": "#ff8fe0" },
+    { "clave": "magenta", "nombre": "Magenta", "color": "#ff4fd2" },
+    { "clave": "plata", "nombre": "Plata", "color": "#c4cddc" }
+  ]
+}
