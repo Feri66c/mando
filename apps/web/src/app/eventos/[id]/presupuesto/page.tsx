@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { agruparPorCanal } from "@/lib/canales";
 import { notFound } from "next/navigation";
 import { BudgetDecision, BudgetForm, BudgetLineForm, RemoveBudgetLine } from "@/components/operacion/planificacion";
 import { BudgetExtraDecision, BudgetExtrasRequest, BudgetExtrasToggle } from "@/components/operacion/ajustes";
@@ -98,16 +99,28 @@ export default async function BudgetPage({ params }: { params: Promise<{ id: str
       {customParts.length > 0 && (
         <section aria-label="Partidas del armado" className="mt-4">
           <p className="font-mono text-sm font-bold uppercase tracking-[0.14em] text-gold-300">Partidas que pide tu armado</p>
-          <ul className="mt-2 flex flex-wrap gap-2">
-            {customParts.map((p) => (
-              <li
-                key={p.part}
-                className={`bg-surface-100 px-3 py-1.5 text-base shadow-[inset_0_0_0_1px_var(--surface-200)]${p.printable ? "" : " no-imprimir-otros"}`}
-              >
-                {p.part}
-              </li>
+          <div className="canales mt-3">
+            {agruparPorCanal(customParts, (p) => p.part).map((g) => (
+              <div key={g.canal} data-canal={g.canal}>
+                <p className="canal-rotulo">
+                  <i aria-hidden />
+                  {g.nombre}
+                  <span>{g.items.length}</span>
+                </p>
+                <ul className="mt-2 flex flex-wrap gap-2">
+                  {g.items.map((p, i) => (
+                    <li
+                      key={p.part}
+                      className={`canal-ficha${p.printable ? "" : " no-imprimir-otros"}`}
+                      style={{ "--i": i } as React.CSSProperties}
+                    >
+                      {p.part}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ))}
-          </ul>
+          </div>
         </section>
       )}
 

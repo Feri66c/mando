@@ -58,7 +58,7 @@ type Props = {
 };
 
 /**
- * Créditos de cierre (decisión 143): la rueda sube lenta como al final de una película. Tocar la pantalla pausa
+ * Créditos de cierre (decisión 144): la rueda sube lenta como al final de una película. Tocar la pantalla pausa
  * o sigue; «Desde el inicio» la vuelve a correr. «Guardar como PDF» imprime la hoja quieta y «Compartir por
  * WhatsApp» manda el texto. Con «reducir movimiento» se lee quieta, deslizando.
  */

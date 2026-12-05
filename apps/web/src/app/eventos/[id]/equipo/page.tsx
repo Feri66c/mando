@@ -9,7 +9,7 @@ import { getCommandChain, getEventContext, getFaces } from "@/lib/data";
 export const metadata: Metadata = { title: "Equipo" };
 
 /**
- * Equipo (decisión 143): el organigrama vivo del evento. Quién responde a quién, con cara, cargo y área.
+ * Equipo (decisión 144): el organigrama vivo del evento. Quién responde a quién, con cara, cargo y área.
  * Se arma con la cadena de mando que la base ya filtró: un submando solo ve a su mando, a sí mismo y a los suyos.
  * Dos vistas: por jerarquía (el árbol) y por área.
  */

@@ -1,4 +1,4 @@
-// Equipo y créditos del evento (decisión 143): el organigrama por área y los créditos de cierre, como el final
+// Equipo y créditos del evento (decisión 144): el organigrama por área y los créditos de cierre, como el final
 // de una película. Todo sale de la cadena de mando que la base ya filtró por visibilidad: un submando solo
 // recibe su línea, así que sus créditos son solo los de su línea.
 import type { ChainMember } from "./command";

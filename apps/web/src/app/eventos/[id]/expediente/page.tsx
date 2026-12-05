@@ -9,6 +9,7 @@ import { REQUIREMENT_CATEGORIES, dueLabel, dueState, requirementCap, requirement
 import { formatDate, formatTime, zonedDate } from "@mando/core/time";
 import { delegationMarks, getDelegations, getEventContext, getRequirements, getTeam } from "@/lib/data";
 import { DelegadoMarca } from "@/components/operacion/delegado-marca";
+import { ItemAyuda } from "@/components/operacion/ayuda";
 
 export const metadata: Metadata = { title: "Expediente" };
 
@@ -123,6 +124,7 @@ export default async function RequirementsPage({ params }: { params: Promise<{ i
                           "Responsable: quien lo suba"
                         )}
                       </p>
+                      {r.status === "pending" && <ItemAyuda title={r.title} category={r.category} />}
                       {r.status === "pending" && <DelegadoMarca mark={marks.get(r.id)} timeZone={event.timezone} />}
                       {r.status === "done" && r.swornAt && (
                         <p className="mt-1 font-mono text-xs font-semibold uppercase tracking-wider text-ok">

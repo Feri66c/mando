@@ -12,7 +12,7 @@ import { getBrands, getCommandChain, getEventContext } from "@/lib/data";
 export const metadata: Metadata = { title: "Créditos" };
 
 /**
- * Créditos del evento (decisión 143): cada persona por jerarquía y área, como el final de una película.
+ * Créditos del evento (decisión 144): cada persona por jerarquía y área, como el final de una película.
  * Se pueden ver en cualquier momento; al cierre aparecen en «Estrellas y cierre». Salen de la cadena de mando
  * que la base ya filtró: un submando ve los créditos de su línea, nunca más de lo que su visibilidad deja.
  */

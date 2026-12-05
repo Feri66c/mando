@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { canalDePieza } from "@/lib/canales";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Pieza } from "@/components/operacion/pieza";
@@ -39,7 +40,7 @@ export default async function PlanningPage({ params }: { params: Promise<{ id: s
           const done = Boolean(s?.ready);
           return (
             <li key={e.clave}>
-              <Pieza href={canOpen(e.clave) ? `/eventos/${id}/${e.ruta}` : undefined} label={`${e.nombre}: ${done ? "completo" : "pendiente"}`} done={done}>
+              <Pieza href={canOpen(e.clave) ? `/eventos/${id}/${e.ruta}` : undefined} label={`${e.nombre}: ${done ? "completo" : "pendiente"}`} done={done} canal={canalDePieza(e.clave)}>
                 <div className="flex items-start gap-3.5">
                   <span aria-hidden="true" className="pieza-numero">
                     {done ? "✓" : i + 1}
