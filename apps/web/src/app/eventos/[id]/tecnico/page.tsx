@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { TechDocUpload, TechNaButton, TechNaReview } from "@/components/operacion/ajustes";
 import { AddTechItemForm, TechItemActions } from "@/components/operacion/planificacion";
+import { ItemAyuda } from "@/components/operacion/ayuda";
 import { Card, Empty, PageTitle, SectionTitle } from "@/components/operacion/ui";
 import { TECH_CATEGORIES, techDeadline } from "@mando/core/planning";
 import { formatDate, formatTime } from "@mando/core/time";
@@ -67,6 +68,7 @@ export default async function TechPage({ params }: { params: Promise<{ id: strin
                           ? ` · hasta ${formatDate(deadline.toISOString(), event.timezone)}, ${formatTime(deadline.toISOString(), event.timezone)}`
                           : ""}
                       </p>
+                      {i.status === "pending" && <ItemAyuda title={i.title} category={i.category} />}
                     </div>
                     {canEdit && i.status !== "not_applicable" && (
                       <div className="flex w-32 shrink-0 flex-col gap-2">
