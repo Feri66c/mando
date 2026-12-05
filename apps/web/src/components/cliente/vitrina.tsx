@@ -4,18 +4,24 @@ import { Cuenta, VitrinaViva } from "./vivo";
 import { PedirBarra } from "./pedir";
 import { VistaPreviaBarra } from "./backend";
 import {
-  BOARD_COLUMNS,
-  LIGHT_LABEL,
   REQUEST_STATUS_LABEL,
   buildBoard,
   clientHeadline,
   overallPercent,
+  type BoardLight,
   type ClientPhoto,
   type ClientView,
 } from "@mando/core/client-view";
 import type { EventBrand } from "@mando/core/data";
 import { NOTICE_LABEL } from "@mando/core/data";
 import { formatEventRange, formatDay, formatTime } from "@mando/core/time";
+
+/** Nomenclatura del cliente: corta, en mayúsculas, como etiquetas que laten. */
+type Luz = BoardLight | "pedido";
+const PILL: Record<Luz, string> = { hielo: "TE TOCA", pedido: "LO VEMOS", naranja: "AJUSTANDO", ambar: "TRABAJANDO", verde: "LISTO" };
+const ORDER: Luz[] = ["hielo", "pedido", "naranja", "ambar", "verde"];
+/** Lo que el cliente pidió no le «toca» a él: va con su propia luz. */
+const luzDe = (c: { id: string; light: BoardLight }): Luz => (c.id.startsWith("r-") ? "pedido" : c.light);
 
 /** La vitrina del cliente (decisión 147). Solo dibuja: los datos llegan de la página. */
 export function Vitrina({ id, view, brands, accent, coverUrl }: { id: string; view: ClientView; brands: EventBrand[]; accent: string; coverUrl: string | null }) {
@@ -43,7 +49,12 @@ export function Vitrina({ id, view, brands, accent, coverUrl }: { id: string; vi
   const done = board.filter((c) => c.column === "cumplido").length;
 
   return (
-    <div className="vitrina pb-36" style={{ "--acento": look.accent.color } as React.CSSProperties}>
+    <div className="vitrina vivo-b pb-36" style={{ "--acento": look.accent.color } as React.CSSProperties}>
+      <div className="aurora" aria-hidden>
+        <i />
+        <i />
+        <i />
+      </div>
       <h1 className="sr-only">{view.event.name}: tu mando</h1>
       <VitrinaViva eventId={id} />
 
@@ -76,15 +87,18 @@ export function Vitrina({ id, view, brands, accent, coverUrl }: { id: string; vi
           )}
           <p className="vitrina-kicker mt-6">{formatEventRange(view.event.startsAt, view.event.endsAt, tz)}</p>
           <p className="vitrina-titulo mt-2">{view.event.name}</p>
-          <div className="mt-5">
+          <div className="pulso-hero mt-5">
+            <p className="pulso-etiqueta">
+              <span className="punto-vivo" aria-hidden /> Mando Cliente · en vivo
+            </p>
             <Cuenta startsAt={view.event.startsAt} status={view.event.status} />
-          </div>
-          <p className="mt-4 text-xl leading-snug">{shownHeadline}</p>
-          <div className="mt-3 flex items-center gap-3">
-            <div className="vitrina-avance flex-1" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Avance">
-              <span style={{ width: `${pct}%` }} />
+            <p className="mt-3 text-lg leading-snug">{shownHeadline}</p>
+            <div className="mt-4 flex items-center gap-3">
+              <div className="pulso-avance flex-1" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Avance">
+                <span style={{ width: `${Math.max(pct, 3)}%` }} />
+              </div>
+              <span className="font-mono text-base font-semibold tabular-nums">{pct}%</span>
             </div>
-            <span className="font-mono text-sm font-semibold tabular-nums">{pct} %</span>
           </div>
         </div>
       </header>
@@ -93,7 +107,7 @@ export function Vitrina({ id, view, brands, accent, coverUrl }: { id: string; vi
 
       <main className="mx-auto max-w-2xl px-5">
         {!closed && approvals && !approvals.ready && (
-          <Link href={`${base}/aprobaciones`} className="tarjeta aparece mt-5 flex items-center justify-between gap-3" style={{ borderColor: "var(--ice-300)" }}>
+          <Link href={`${base}/aprobaciones`} className="tarjeta aparece pulso-toca mt-5 flex items-center justify-between gap-3">
             <span>
               <span className="block text-lg font-semibold">Tienes elementos por aprobar</span>
               <span className="text-[15px] text-ink-muted">
@@ -134,46 +148,40 @@ export function Vitrina({ id, view, brands, accent, coverUrl }: { id: string; vi
 
         <section aria-labelledby="tablero">
           <div className="vitrina-seccion">
-            <h2 id="tablero">Cómo vamos</h2>
+            <h2 id="tablero">Así vamos</h2>
             <small>
               {done} de {board.length} listos
             </small>
           </div>
-          <div className="tablero">
-            {BOARD_COLUMNS.map((col) => {
-              const cards = board.filter((c) => c.column === col.key);
-              return (
-                <div key={col.key} className="tablero-col aparece">
-                  <h3>
-                    {col.label} <em>{cards.length}</em>
-                  </h3>
-                  {cards.length === 0 ? (
-                    <p className="rounded-2xl border border-dashed border-line px-4 py-3 text-[15px] text-ink-muted">Nada aquí por ahora.</p>
-                  ) : (
-                    <ul>
-                      {cards.map((c) => (
-                        <li key={c.id} className={`ficha foco-${c.light}`}>
-                          <span className="foco" aria-hidden />
-                          <div className="min-w-0">
-                            <p>{c.title}</p>
-                            <p className="mt-0.5 !text-[13px] text-ink-muted">
-                              {LIGHT_LABEL[c.light]}
-                              {c.detail ? ` · ${c.detail}` : ""}
-                            </p>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              );
+          <ul className="pulso-chips" aria-label="Resumen">
+            {ORDER.map((light) => {
+              const n = board.filter((c) => luzDe(c) === light).length;
+              return n > 0 ? (
+                <li key={light} className={`pill pill-${light}`}>
+                  {n} {PILL[light]}
+                </li>
+              ) : null;
             })}
-          </div>
+          </ul>
+          {board.length === 0 ? (
+            <p className="tarjeta text-[15px] text-ink-muted">Muy pronto verás aquí cada parte de tu evento.</p>
+          ) : (
+            <ul className="pulso-tablero">
+              {[...board].sort((a, b) => ORDER.indexOf(luzDe(a)) - ORDER.indexOf(luzDe(b))).map((c, i) => (
+                <li key={c.id} className={`pulso-ficha luz-${luzDe(c)} aparece`} style={{ animationDelay: `${Math.min(i, 8) * 60}ms` }}>
+                  <span className="punto" aria-hidden />
+                  <p className="pulso-ficha-titulo">{c.title}</p>
+                  <span className={`pill pill-${luzDe(c)}`}>{PILL[luzDe(c)]}</span>
+                  {c.detail && <p className="mt-2 text-[13px] text-ink-muted">{c.detail}</p>}
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
         <section aria-labelledby="galeria">
           <div className="vitrina-seccion">
-            <h2 id="galeria">Cómo va quedando</h2>
+            <h2 id="galeria">Así va el montaje</h2>
             <small>{view.photoCount} fotos</small>
           </div>
           {before?.url && after?.url && (
@@ -214,8 +222,8 @@ export function Vitrina({ id, view, brands, accent, coverUrl }: { id: string; vi
 
         <section aria-labelledby="bitacora">
           <div className="vitrina-seccion">
-            <h2 id="bitacora">Bitácora</h2>
-            <small>Se actualiza sola</small>
+            <h2 id="bitacora">Minuto a minuto</h2>
+            <small><span className="punto-vivo" aria-hidden /> en vivo</small>
           </div>
           {feed.length === 0 ? (
             <p className="tarjeta text-[15px] text-ink-muted">Aquí verás cada avance de tu evento, minuto a minuto. No necesitas llamar a nadie.</p>

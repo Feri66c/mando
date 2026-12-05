@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { revokeInvitation } from "@/app/actions/panel";
 import { Eyebrow, LevelBadge, PanelShell, PieceChain, TierMeter } from "@/components/panel/kit";
-import { Card, Empty, buttonGhost, buttonSecondary } from "@/components/operacion/ui";
+import { Card, Empty, buttonGhost, buttonPrimary, buttonSecondary } from "@/components/operacion/ui";
 import { getAreas, getBrief, getBriefDocuments, getBriefDoubts, getCampaignTags, getCurrentUser, getEventLook, getEventSheet, getEventZone, getExportLogos, getMyLook, getMyOrgBrand, getEventTemplate, getFaces, getMyEvent, getPendingInvitations, getPrintSettings, getTeam } from "@/lib/data";
 import { Cara } from "@/components/perfil/cara";
 import { PhotoUpload } from "@/components/perfil/editar";
@@ -115,6 +115,9 @@ export default async function EventTeamPage({
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {event.tier && <TierMeter tier={event.tier} label={`Tamaño ${TIERS[event.tier as TierKey]?.nombre ?? event.tier}`} />}
+          <Link href={`/cliente/${id}`} className={`${buttonPrimary} boton-vivo`}>
+            Ver como cliente
+          </Link>
           <Link href={`/panel/${id}/brief`} className={`${buttonSecondary} boton-vivo`}>
             Brief en PDF · Imprimir
           </Link>
