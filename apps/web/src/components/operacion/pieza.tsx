@@ -39,11 +39,14 @@ export function Pieza({
   href,
   label,
   done = false,
+  canal,
   children,
 }: {
   href?: string;
   label?: string;
   done?: boolean;
+  /** Canal de color de la pieza (decisión 141). */
+  canal?: string;
   children: React.ReactNode;
 }) {
   const [pressed, setPressed] = useState(false);
@@ -63,6 +66,7 @@ export function Pieza({
     className: "pieza",
     "data-presionada": pressed ? "" : undefined,
     "data-lista": done ? "" : undefined,
+    "data-canal": canal,
   };
   if (!href) return <div {...props} data-cerrada="">{children}</div>;
   return (

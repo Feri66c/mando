@@ -1630,3 +1630,117 @@ html[data-modo="sobrio"] body.tema-operacion::before { background: #121620; }
 .exportar-logo img { width: 3.5rem; height: 2rem; padding: 0.15rem; border-radius: 0.4rem; object-fit: contain; background: #fff; }
 .hoja-logos { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
 .hoja-logos img { height: 2.75rem; width: auto; max-width: 150px; object-fit: contain; }
+
+/* ---------------------------------------------------------------------------
+   Canales de color y botones con vida (decisión 141).
+   Cada categoría tiene su canal, como las pistas de una consola. Son neón pastel,
+   lejos del rojo, amarillo, verde y naranja del semáforo, para no confundirse con estados.
+   Todo el movimiento es lento y sale con prefers-reduced-motion.
+   --------------------------------------------------------------------------- */
+.tema-operacion {
+  --canal-violeta: #c48aff;
+  --canal-orquidea: #ff8fe0;
+  --canal-hielo: #5fd8ff;
+  --canal-cobalto: #6a90ff;
+  --canal-plata: #c4cddc;
+}
+[data-canal="violeta"] { --canal: var(--canal-violeta, #c48aff); }
+[data-canal="orquidea"] { --canal: var(--canal-orquidea, #ff8fe0); }
+[data-canal="hielo"] { --canal: var(--canal-hielo, #5fd8ff); }
+[data-canal="cobalto"] { --canal: var(--canal-cobalto, #6a90ff); }
+[data-canal="plata"] { --canal: var(--canal-plata, #c4cddc); }
+
+/* Las piezas de la planificación toman el color de su canal; completas siguen en verde. */
+.pieza[data-canal]:not([data-lista]),
+.mesa-pieza[data-canal]:not([data-lista]) { --tono: var(--canal); }
+
+/* Grupos de partidas: un rótulo con su luz y debajo las fichas del mismo canal. */
+.canales { display: grid; gap: 0.9rem; }
+.canal-rotulo {
+  display: flex; align-items: center; gap: 0.55rem;
+  font-family: var(--font-mono); font-size: 0.8rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--canal);
+}
+.canal-rotulo > i {
+  width: 0.6rem; height: 0.6rem; flex: none; transform: rotate(45deg);
+  background: var(--canal); box-shadow: 0 0 8px color-mix(in srgb, var(--canal) 70%, transparent);
+}
+.canal-rotulo > span { margin-left: auto; color: var(--ink-muted); letter-spacing: 0.06em; }
+
+/* Ficha de canal: relleno oscuro, una franja de luz a la izquierda y un brillo que respira. */
+.canal-ficha {
+  --respira: 0%;
+  position: relative;
+  display: inline-flex; align-items: center;
+  min-height: 2.6rem; padding: 0.4rem 0.9rem 0.4rem 1.05rem;
+  font-size: 1rem; color: var(--ink);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--canal) 9%, #1b1f2c) 0%, #12141c 100%);
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  box-shadow:
+    inset 3px 0 0 var(--canal),
+    inset 0 0 0 1px color-mix(in srgb, var(--canal) 30%, transparent),
+    inset 0 0 18px color-mix(in srgb, var(--canal) var(--respira), transparent);
+  transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.3), box-shadow 0.25s ease, background 0.25s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.canal-ficha:hover {
+  transform: translateY(-1px);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--canal) 18%, #1d2130) 0%, #151824 100%);
+  box-shadow:
+    inset 3px 0 0 var(--canal),
+    inset 0 0 0 1.5px color-mix(in srgb, var(--canal) 65%, transparent),
+    inset 0 0 22px color-mix(in srgb, var(--canal) 22%, transparent);
+}
+.canal-ficha:active { transform: translateY(1px) scale(0.99); }
+
+/* Secundarios: al pasar o tocar, el contorno gris toma luz de hielo. */
+.tema-operacion :is(a, button, summary).rounded-full:not([class*="bg-gold"]):not([class*="bg-critical"]):not([class*="bg-record"]):not(:disabled) {
+  transition: box-shadow 0.3s ease, transform 0.12s cubic-bezier(0.2, 0.9, 0.3, 1.4), filter 0.15s ease, translate 0.12s ease;
+}
+.tema-operacion :is(a, button, summary).rounded-full:not([class*="bg-gold"]):not([class*="bg-critical"]):not([class*="bg-record"]):not(:disabled):hover,
+.tema-operacion :is(a, button, summary).rounded-full:not([class*="bg-gold"]):not([class*="bg-critical"]):not([class*="bg-record"]):not(:disabled):active {
+  box-shadow: inset 0 0 0 1.5px var(--ice-300, #8fe6ff), inset 0 0 20px color-mix(in srgb, var(--ice-500, #3dd6ff) 30%, transparent);
+}
+
+@property --respira {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Cada ficha respira a su ritmo: el desfase hace que el tablero se vea encendido, nunca un barrido. */
+  .canal-ficha { animation: canal-respira 5.5s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -0.9s); }
+  .canal-ficha:hover { animation-play-state: paused; }
+  .canal-rotulo > i { animation: canal-led 4s ease-in-out infinite; }
+  /* Los secundarios también respiran, muy bajo, para que el tablero nunca parezca apagado. */
+  .tema-operacion :is(a, button).rounded-full:not([class*="bg-gold"]):not([class*="bg-critical"]):not([class*="bg-record"]):not(:disabled):not(:hover):not(:active) {
+    animation: secundario-respira 6s ease-in-out infinite;
+  }
+  .tema-operacion :nth-child(even) > :is(a, button).rounded-full { animation-delay: -3s; }
+  /* La franja de las piezas de la planificación late suave en su canal. */
+  .pieza[data-canal]:not([data-lista]):not([data-cerrada]) { animation: pieza-respira 5s ease-in-out infinite; }
+  li:nth-child(2) > .pieza { animation-delay: -1s; }
+  li:nth-child(3) > .pieza { animation-delay: -2s; }
+  li:nth-child(4) > .pieza { animation-delay: -3s; }
+  li:nth-child(5) > .pieza { animation-delay: -4s; }
+  a.pieza:is(:hover, :focus-visible, :active, [data-presionada]) { animation: none; }
+}
+@keyframes canal-respira {
+  0%, 100% { --respira: 0%; }
+  50% { --respira: 16%; }
+}
+@keyframes canal-led {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+@keyframes secundario-respira {
+  0%, 100% { box-shadow: inset 0 0 0 1.5px #6b7590, inset 0 0 16px rgba(107, 117, 144, 0.38); }
+  50% { box-shadow: inset 0 0 0 1.5px #8590ad, inset 0 0 20px rgba(143, 230, 255, 0.16); }
+}
+@keyframes pieza-respira {
+  0%, 100% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 3px 0 0 color-mix(in srgb, var(--tono) 45%, transparent); }
+  50% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 3px 0 0 var(--tono), inset 0 0 18px color-mix(in srgb, var(--tono) 9%, transparent); }
+}
+@media print {
+  .canal-ficha { animation: none; box-shadow: inset 3px 0 0 var(--canal); background: none; color: inherit; }
+}

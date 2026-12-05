@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { Logo } from "@/components/brand";
 import { playTap } from "./pieza";
+import { canalDePieza } from "@/lib/canales";
 
 /** Flecha de la cabecera: dentro del evento vuelve a «Hoy»; solo desde «Hoy» sale a Mis eventos. */
 export function EventBack({ eventId }: { eventId: string }) {
@@ -44,11 +45,11 @@ export function Mesa({ eventId, pieces }: { eventId: string; pieces: MesaPiece[]
           return (
             <li key={p.key}>
               {p.open ? (
-                <Link href={`${base}/${p.route}`} className="mesa-pieza" data-activa={active ? "" : undefined} data-lista={p.done ? "" : undefined} aria-current={active ? "page" : undefined}>
+                <Link href={`${base}/${p.route}`} className="mesa-pieza" data-canal={canalDePieza(p.key)} data-activa={active ? "" : undefined} data-lista={p.done ? "" : undefined} aria-current={active ? "page" : undefined}>
                   {inner}
                 </Link>
               ) : (
-                <span className="mesa-pieza" data-cerrada="">{inner}</span>
+                <span className="mesa-pieza" data-canal={canalDePieza(p.key)} data-cerrada="">{inner}</span>
               )}
             </li>
           );
