@@ -1,0 +1,140 @@
+/* ---------------------------------------------------------------------------
+   Equipo y créditos (decisión 143).
+   El organigrama vivo del evento y la rueda de créditos de cierre. Cada área lleva su color
+   (neón pastel, lejos del semáforo); el brillo es lento y sutil, y sale con «reducir movimiento».
+   --------------------------------------------------------------------------- */
+
+/* Botón «Equipo» en la mesa: una franja bajo las cinco piezas. */
+.mesa-equipo {
+  display: flex; align-items: center; gap: 0.6rem; margin-top: 5px; min-height: 2.75rem; padding: 0.35rem 0.85rem;
+  color: var(--ink, #f7f9fc); background: linear-gradient(180deg, #1b1f2c 0%, #12141c 100%);
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  box-shadow: inset 3px 0 0 var(--gold-300, #ffd36b), inset 0 0 0 1px color-mix(in srgb, var(--gold-300, #ffd36b) 28%, transparent);
+  transition: transform 0.15s ease, background 0.25s ease;
+}
+.mesa-equipo:hover { background: linear-gradient(180deg, #232838 0%, #151824 100%); }
+.mesa-equipo:active { transform: translateY(1px) scale(0.99); }
+.mesa-equipo[data-activa] { background: color-mix(in srgb, var(--gold-300, #ffd36b) 16%, #1d2130); }
+.mesa-equipo-rombo { width: 0.55rem; height: 0.55rem; flex: none; transform: rotate(45deg); background: var(--gold-300, #ffd36b); }
+.mesa-equipo-texto { font-size: 0.95rem; font-weight: 600; }
+.mesa-equipo-cuenta { margin-left: auto; font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.85rem; color: var(--ink-muted, #9fb2cc); }
+html[data-modo="sol"] .mesa-equipo { color: #061428; background: #ffffff; }
+
+/* Organigrama: un árbol vertical con líneas de mando, pensado para el iPhone. */
+.org-resumen { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.org-chip {
+  display: inline-flex; align-items: center; gap: 0.45rem; min-height: 2.25rem; padding: 0.25rem 0.8rem;
+  font-size: 0.95rem; color: var(--ink, #f7f9fc); border-radius: 999px;
+  background: color-mix(in srgb, var(--tono-area, #c4cddc) 10%, #151824);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tono-area, #c4cddc) 45%, transparent);
+}
+.org-chip > i { width: 0.5rem; height: 0.5rem; transform: rotate(45deg); background: var(--tono-area, #c4cddc); }
+.org-chip > b { font-family: var(--font-mono, ui-monospace, monospace); font-weight: 600; color: var(--tono-area, #c4cddc); }
+
+.org-arbol, .org-hijos { list-style: none; margin: 0; padding: 0; }
+.org-arbol { display: grid; gap: 0.75rem; }
+.org-hijos { position: relative; display: grid; gap: 0.6rem; margin-top: 0.6rem; margin-left: 0.9rem; padding-left: 0.85rem; }
+/* La línea de mando baja por la izquierda hasta el último de los suyos y cada persona se cuelga con un trazo corto. */
+.org-hijos > li { position: relative; }
+.org-hijos > li::before {
+  content: ""; position: absolute; left: -0.85rem; top: 1.9rem; width: 0.85rem; height: 2px;
+  background: color-mix(in srgb, var(--ice-300, #8fe6ff) 45%, transparent);
+}
+.org-hijos > li::after {
+  content: ""; position: absolute; left: -0.85rem; top: -0.6rem; bottom: 0; width: 2px;
+  background: color-mix(in srgb, var(--gold-300, #ffd36b) 55%, transparent);
+}
+.org-hijos > li:last-child::after { bottom: auto; height: 2.6rem; }
+
+.org-nodo {
+  --respira: 0%;
+  position: relative; display: flex; align-items: center; gap: 0.85rem; padding: 0.7rem 0.85rem 0.7rem 1rem;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tono-area, #c4cddc) 8%, #1b1f2c) 0%, #12141c 100%);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  box-shadow:
+    inset 3px 0 0 var(--tono-area, #c4cddc),
+    inset 0 0 0 1px color-mix(in srgb, var(--tono-area, #c4cddc) 26%, transparent),
+    inset 0 0 22px color-mix(in srgb, var(--tono-area, #c4cddc) var(--respira), transparent);
+}
+.org-nodo[data-raiz] { padding: 0.95rem 1rem 0.95rem 1.1rem; box-shadow: inset 3px 0 0 var(--gold-300, #ffd36b), inset 0 0 0 1.5px color-mix(in srgb, var(--gold-300, #ffd36b) 45%, transparent), inset 0 0 26px color-mix(in srgb, var(--gold-300, #ffd36b) var(--respira), transparent); }
+.org-nodo[data-yo] { box-shadow: inset 3px 0 0 var(--gold-300, #ffd36b), inset 0 0 0 1.5px var(--gold-300, #ffd36b), inset 0 0 24px color-mix(in srgb, var(--gold-300, #ffd36b) var(--respira), transparent); }
+.org-nombre { font-family: var(--font-display); font-size: 1.2rem; font-weight: 700; line-height: 1.15; }
+.org-nodo[data-raiz] .org-nombre { font-size: 1.4rem; }
+.org-cargo { margin-top: 0.15rem; font-size: 1rem; color: var(--ink-muted, #9fb2cc); }
+.org-area { margin-top: 0.3rem; display: flex; align-items: center; gap: 0.4rem; font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--tono-area, #c4cddc); }
+.org-area > i { flex: none; width: 0.45rem; height: 0.45rem; transform: rotate(45deg); background: var(--tono-area, #c4cddc); }
+.org-mando { margin-left: auto; flex: none; text-align: right; }
+.org-mando b { display: block; font-family: var(--font-mono, ui-monospace, monospace); font-size: 1.5rem; font-weight: 600; line-height: 1; color: var(--gold-300, #ffd36b); }
+.org-mando span { display: block; max-width: 4.5rem; font-size: 0.65rem; line-height: 1.2; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted, #9fb2cc); }
+.org-estado { position: absolute; top: 0.55rem; right: 0.6rem; width: 0.5rem; height: 0.5rem; border-radius: 999px; background: #1cf2a0; box-shadow: 0 0 8px #1cf2a0; }
+.org-estado[data-fuera] { background: #ffc400; box-shadow: 0 0 6px #ffc400; }
+
+/* Vista por área: un bloque por área con su gente. */
+.org-areas { display: grid; gap: 1.1rem; }
+.org-area-titulo { display: flex; align-items: center; gap: 0.55rem; margin-bottom: 0.5rem; font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.9rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--tono-area, #c4cddc); }
+.org-area-titulo > i { width: 0.6rem; height: 0.6rem; transform: rotate(45deg); background: var(--tono-area, #c4cddc); box-shadow: 0 0 8px color-mix(in srgb, var(--tono-area, #c4cddc) 70%, transparent); }
+.org-area-titulo > span { margin-left: auto; color: var(--ink-muted, #9fb2cc); letter-spacing: 0.06em; }
+
+.org-vistas { display: inline-flex; gap: 0.35rem; padding: 0.25rem; border-radius: 999px; background: var(--surface-100, #0d1a2e); }
+.org-vistas a { display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0 1rem; border-radius: 999px; font-size: 0.95rem; font-weight: 600; color: var(--ink-muted, #9fb2cc); }
+.org-vistas a[aria-current] { color: #061428; background: var(--gold-300, #ffd36b); }
+
+/* Créditos: la rueda como en el cine. */
+.creditos-escenario {
+  position: relative; height: min(72dvh, 620px); overflow: hidden; cursor: pointer;
+  background: radial-gradient(120% 80% at 50% 0%, #11162a 0%, #05060a 70%);
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+}
+.creditos-rueda { padding: 0 1.25rem; text-align: center; will-change: transform; }
+.creditos-escenario[data-rodando] .creditos-rueda { padding-top: min(72dvh, 620px); animation: creditos-sube var(--duracion, 60s) linear forwards; }
+.creditos-escenario[data-pausa] .creditos-rueda { animation-play-state: paused; }
+.creditos-escenario:not([data-rodando]) { overflow-y: auto; cursor: default; }
+.creditos-escenario:not([data-rodando]) .creditos-rueda { padding-top: 3rem; padding-bottom: 3rem; }
+@keyframes creditos-sube { from { transform: translateY(0); } to { transform: translateY(-100%); } }
+
+.creditos-presenta { font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.85rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--ink-muted, #9fb2cc); }
+.creditos-titulo { margin-top: 0.75rem; font-family: var(--font-display); font-size: 2.3rem; font-weight: 700; line-height: 1.05; color: #fff; text-shadow: 0 0 22px color-mix(in srgb, var(--gold-300, #ffd36b) 35%, transparent); }
+.creditos-fecha { margin-top: 0.6rem; font-size: 1.1rem; color: var(--gold-300, #ffd36b); text-transform: capitalize; }
+.creditos-seccion { margin-top: 3.5rem; }
+.creditos-seccion-titulo { font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.95rem; font-weight: 600; letter-spacing: 0.28em; text-transform: uppercase; color: var(--tono-area, var(--gold-300, #ffd36b)); }
+.creditos-persona { margin-top: 1.4rem; }
+.creditos-cargo { font-size: 0.95rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-muted, #9fb2cc); }
+.creditos-nombre { margin-top: 0.2rem; font-family: var(--font-display); font-size: 1.75rem; font-weight: 700; line-height: 1.1; color: #fff; }
+.creditos-marcas { margin-top: 3.5rem; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
+.creditos-marcas img { height: 2.75rem; width: auto; max-width: 140px; padding: 0.3rem 0.5rem; border-radius: 0.4rem; object-fit: contain; background: #fff; }
+.creditos-marcas span { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 0.9rem; border: 1px solid var(--line, #33415a); font-weight: 600; }
+.creditos-gracias { margin-top: 3.5rem; padding-bottom: 2rem; font-family: var(--font-display); font-size: 1.6rem; font-weight: 700; color: var(--gold-300, #ffd36b); }
+.creditos-firma { margin-top: 0.5rem; font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.8rem; letter-spacing: 0.24em; text-transform: uppercase; color: var(--ink-muted, #9fb2cc); }
+.creditos-pista { position: absolute; left: 0; right: 0; bottom: 0.9rem; text-align: center; font-size: 0.85rem; color: var(--ink-muted, #9fb2cc); pointer-events: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .org-nodo { animation: org-respira 6s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -1.1s); }
+  .mesa-equipo-rombo { animation: org-led 4.5s ease-in-out infinite; }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Sin movimiento: los créditos se leen quietos, deslizando con el dedo. */
+  .creditos-escenario[data-rodando] .creditos-rueda { animation: none; padding-top: 3rem; padding-bottom: 3rem; }
+  .creditos-escenario[data-rodando] { overflow-y: auto; }
+}
+@property --respira { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+@keyframes org-respira { 0%, 100% { --respira: 0%; } 50% { --respira: 13%; } }
+@keyframes org-led { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+/* Guardar como PDF: solo los créditos, quietos, en una hoja blanca. */
+.creditos-hoja { display: none; }
+@media print {
+  @page { size: A4; margin: 16mm; }
+  body:has(.creditos-hoja) .tema-operacion > header,
+  body:has(.creditos-hoja) .tema-operacion > div:has(> .mesa),
+  .creditos-pantalla { display: none !important; }
+  .creditos-hoja { display: block; color: #061428; text-align: center; }
+  .creditos-hoja .creditos-titulo, .creditos-hoja .creditos-nombre { color: #061428; text-shadow: none; }
+  .creditos-hoja .creditos-titulo { font-size: 26pt; }
+  .creditos-hoja .creditos-nombre { font-size: 14pt; }
+  .creditos-hoja .creditos-seccion { margin-top: 10mm; break-inside: avoid; }
+  .creditos-hoja .creditos-persona { margin-top: 3mm; }
+  .creditos-hoja .creditos-seccion-titulo, .creditos-hoja .creditos-fecha, .creditos-hoja .creditos-gracias { color: #8a6400; }
+  .creditos-hoja * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

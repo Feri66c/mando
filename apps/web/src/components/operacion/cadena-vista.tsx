@@ -53,7 +53,15 @@ export function CommandView({
 
   return (
     <>
-      <PageTitle>Cadena de mando</PageTitle>
+      <PageTitle
+        aside={
+          <a href={`/eventos/${id}/equipo`} className="text-base text-ice-300 underline underline-offset-4">
+            Ver organigrama
+          </a>
+        }
+      >
+        Cadena de mando
+      </PageTitle>
       <p className="mb-3 mt-1 text-sm text-ink-muted">
         {full ? "Quién reporta a quién y qué ve cada persona. Lo que cambies aquí se aplica al instante." : "Tu mando, tu gente y lo que te toca ver en este evento."}
       </p>

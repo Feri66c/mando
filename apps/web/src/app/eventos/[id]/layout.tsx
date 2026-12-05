@@ -7,7 +7,8 @@ import { ROLE_LABEL } from "@mando/core/labels";
 import { formatEventRange, zoneLabel } from "@mando/core/time";
 import { modalityBadge } from "@mando/core/command";
 import { PLANNING_ELEMENTS } from "@mando/core/planning";
-import { getAlerts, getBrands, getEventContext, getMyLook, getPlanning, getRouteItems } from "@/lib/data";
+import { getAlerts, getBrands, getCommandChain, getEventContext, getMyLook, getPlanning, getRouteItems } from "@/lib/data";
+import "@/components/operacion/equipo.css";
 import { Cara } from "@/components/perfil/cara";
 import { ModoSync } from "@/components/perfil/modo-sync";
 import { ModoAvatar } from "@/components/perfil/modo-avatar";
@@ -42,12 +43,13 @@ export default async function EventLayout({ children, params }: { children: Reac
     );
   }
   if (!event.welcomedAt) redirect(`/bienvenida/${id}`); // primero la bienvenida: ahí toma el mando
-  const [alerts, brands, planning, look, items] = await Promise.all([
+  const [alerts, brands, planning, look, items, chain] = await Promise.all([
     getAlerts(id),
     getBrands(id),
     getPlanning(id),
     getMyLook(user.id),
     isTeam ? getRouteItems(id).catch(() => []) : Promise.resolve([]),
+    isTeam ? getCommandChain(id).catch(() => null) : Promise.resolve(null),
   ]);
   // La mesa: las cinco piezas a la mano. El presupuesto solo lo abren los niveles 1 y 2 y el cliente.
   const canSeeBudget = !isTeam || (event.level !== null && event.level <= 2);
@@ -119,7 +121,7 @@ export default async function EventLayout({ children, params }: { children: Reac
         )}
       </header>
       <div className="mx-auto max-w-2xl px-5">
-        <Mesa eventId={id} pieces={pieces} />
+        <Mesa eventId={id} pieces={pieces} team={chain ? chain.length : null} />
       </div>
       <main className="mx-auto max-w-2xl px-5 pt-3">{children}</main>
       <TapSounds />
