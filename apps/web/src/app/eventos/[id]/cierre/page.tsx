@@ -98,6 +98,23 @@ export default async function ClosingPage({ params }: { params: Promise<{ id: st
 
       <ScoreCard score={score} />
 
+      {isTeam && (
+        // Decisión 145: al cierre, los créditos del equipo como el final de una película.
+        <Link
+          href={`/eventos/${id}/creditos`}
+          className={`no-imprimir mt-4 flex items-center gap-4 rounded-card p-4 ${closed ? "border border-gold-300/60 bg-surface-100" : "bg-surface-100"}`}
+        >
+          <span aria-hidden className="text-3xl">🎬</span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-display text-xl font-bold leading-tight">Créditos del evento</span>
+            <span className="mt-0.5 block text-base text-ink-muted">
+              {closed ? "El equipo que lo hizo posible, por jerarquía y área." : "Míralos ahora o al cerrar: cada nombre por área y jerarquía."}
+            </span>
+          </span>
+          <span aria-hidden className="text-2xl text-gold-300">→</span>
+        </Link>
+      )}
+
       {closing.publishUrl && (
         <Card className="mt-3">
           <p className="font-mono text-xs uppercase tracking-[0.16em] text-ink-muted">Publicado</p>
