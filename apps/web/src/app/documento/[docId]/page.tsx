@@ -20,7 +20,7 @@ function stamp(iso: string, tz: string) {
   return `${formatDateEs(zonedDate(iso, tz))}, ${formatTime(iso, tz)} (${zoneLabel(tz)})`;
 }
 
-/** Un documento generado (decisión 144): hoja para PDF, papel, JPG por WhatsApp o Word, con sus firmas. */
+/** Un documento generado (decisión 146): hoja para PDF, papel, JPG por WhatsApp o Word, con sus firmas. */
 export default async function DocumentPage({ params }: { params: Promise<{ docId: string }> }) {
   const { docId } = await params;
   if (!UUID.test(docId)) notFound();

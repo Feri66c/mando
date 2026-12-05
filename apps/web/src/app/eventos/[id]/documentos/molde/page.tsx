@@ -9,7 +9,7 @@ import { builtinByKey } from "@mando/core/master-docs";
 
 export const metadata: Metadata = { title: "Ajustar molde" };
 
-/** El productor general ajusta un molde de MANDO o crea uno propio (decisión 144). Vale para toda su productora. */
+/** El productor general ajusta un molde de MANDO o crea uno propio (decisión 146). Vale para toda su productora. */
 export default async function TemplateEditPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ clave?: string }> }) {
   const { id } = await params;
   const { clave } = await searchParams;

@@ -10,7 +10,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const metadata: Metadata = { title: "Molde para imprimir" };
 
-/** Un molde vacío (decisión 144): para imprimir y llenar a mano cuando no hay señal o no hay tiempo. */
+/** Un molde vacío (decisión 146): para imprimir y llenar a mano cuando no hay señal o no hay tiempo. */
 export default async function BlankTemplatePage({ params }: { params: Promise<{ eventId: string; key: string }> }) {
   const { eventId, key } = await params;
   if (!UUID.test(eventId)) notFound();

@@ -8,7 +8,7 @@ import { DocForm } from "@/components/documentos/doc-form";
 
 export const metadata: Metadata = { title: "Llenar documento" };
 
-/** Llenar un molde y firmarlo con el dedo (decisión 144). */
+/** Llenar un molde y firmarlo con el dedo (decisión 146). */
 export default async function NewDocPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ molde?: string }> }) {
   const { id } = await params;
   const { molde } = await searchParams;

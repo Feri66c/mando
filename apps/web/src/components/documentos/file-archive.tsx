@@ -25,7 +25,7 @@ function size(bytes: number | null) {
   return bytes > 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
-/** Archivo del evento (decisión 144): se sube el día a día y queda ordenado por tipo. */
+/** Archivo del evento (decisión 146): se sube el día a día y queda ordenado por tipo. */
 export function FileArchive({
   eventId,
   files,
@@ -60,7 +60,7 @@ export function FileArchive({
         const sha = await sha256Hex(await file.arrayBuffer());
         const path = `${eventId}/archivo/${crypto.randomUUID()}-${safeFileName(file.name)}`;
         const { error } = await supabase.storage.from("documentos").upload(path, file, { contentType: file.type || "application/octet-stream", upsert: false });
-        if (error) throw new Error(/row-level|policy|permission/i.test(error.message) ? "No tienes permiso para subir aquí." : /bucket/i.test(error.message) ? "Falta instalar la pieza 44 de la base de datos." : error.message);
+        if (error) throw new Error(/row-level|policy|permission/i.test(error.message) ? "No tienes permiso para subir aquí." : /bucket/i.test(error.message) ? "Falta instalar la pieza 45 de la base de datos." : error.message);
         const r = await addEventFileAction({
           eventId,
           path,

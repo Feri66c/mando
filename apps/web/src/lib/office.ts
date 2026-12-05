@@ -595,7 +595,7 @@ export async function buildEstimateXlsx(d: {
   return Buffer.from(await wb.xlsx.writeBuffer());
 }
 
-/** Documentos máster (decisión 144): un cargo, acta o derecho de imagen en Word editable, con sus firmas. */
+/** Documentos máster (decisión 146): un cargo, acta o derecho de imagen en Word editable, con sus firmas. */
 export type MasterDocInput = {
   logo: DocLogo | null;
   orgName: string;

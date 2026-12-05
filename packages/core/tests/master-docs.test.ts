@@ -11,7 +11,7 @@ import {
   safeFileName,
 } from "../src/master-docs";
 
-describe("Documentos máster (decisión 144)", () => {
+describe("Documentos máster (decisión 146)", () => {
   it("trae ocho moldes con clave y prefijo únicos, y cada {{campo}} existe en el molde", () => {
     expect(BUILTIN_TEMPLATES).toHaveLength(8);
     expect(new Set(BUILTIN_TEMPLATES.map((t) => t.key)).size).toBe(8);

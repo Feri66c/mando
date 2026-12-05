@@ -24,7 +24,7 @@ const RIGHTS_TONE: Record<string, string> = {
 };
 
 /**
- * Documentos máster (decisión 144): los moldes de rigor a un toque, lo generado con su número y sus firmas,
+ * Documentos máster (decisión 146): los moldes de rigor a un toque, lo generado con su número y sus firmas,
  * y el archivo del día a día ordenado por tipo. Solo el equipo del evento.
  */
 export default async function MasterDocsPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ cajon?: string }> }) {

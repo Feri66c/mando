@@ -18,7 +18,7 @@ const CUSTOM_PLACEHOLDERS = [
   { key: "observaciones", label: "Observaciones" },
 ];
 
-/** Editor de moldes (decisión 144): texto con {{campos}}, prefijo del número y archivo Word o PDF propio. */
+/** Editor de moldes (decisión 146): texto con {{campos}}, prefijo del número y archivo Word o PDF propio. */
 export function TemplateEditor({
   eventId,
   orgId,
@@ -59,7 +59,7 @@ export function TemplateEditor({
         if (!supabase) throw new Error("La app aún no está conectada a Supabase.");
         const path = `org/${orgId}/moldes/${crypto.randomUUID()}-${safeFileName(file.name)}`;
         const { error } = await supabase.storage.from("documentos").upload(path, file, { contentType: file.type || "application/octet-stream" });
-        if (error) throw new Error(/bucket/i.test(error.message) ? "Falta instalar la pieza 44 de la base de datos." : error.message);
+        if (error) throw new Error(/bucket/i.test(error.message) ? "Falta instalar la pieza 45 de la base de datos." : error.message);
         fileInfo = { path, name: file.name };
       } else if (dropFile) {
         fileInfo = null;

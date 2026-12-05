@@ -1,4 +1,4 @@
--- Pieza 44 · Documentos máster de producción (decisión 144).
+-- Pieza 45 · Documentos máster de producción (decisión 146).
 --
 -- Tres cajones dentro de cada evento:
 --   1. Moldes de rigor: MANDO trae ocho (cargo, actas, derechos de imagen). El productor general ajusta sus cláusulas
@@ -595,7 +595,8 @@ language sql stable security definer set search_path = public as $$
     (41, 'Biblioteca de costos',              to_regclass('public.cost_items') is not null),
     (42, 'Carga masiva de costos',            to_regclass('public.cost_import_files') is not null),
     (43, 'Editar precios y rango',            public._has_function('save_cost_estimate')),
-    (44, 'Documentos máster',                 to_regclass('public.event_documents') is not null)
+    (44, 'Color y portada del evento',        public._has_function('set_event_look')),
+    (45, 'Documentos máster',                 to_regclass('public.event_documents') is not null)
   ) as t(piece, name, installed)
   order by piece
 $$;

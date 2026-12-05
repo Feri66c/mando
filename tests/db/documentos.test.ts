@@ -1,4 +1,4 @@
-// Migración 44 · Documentos máster (decisión 144): moldes por organización, documentos con número correlativo,
+// Migración 45 · Documentos máster (decisión 146): moldes por organización, documentos con número correlativo,
 // firmas, anulación con motivo, derechos de imagen con aviso y archivo del evento.
 // Cada prueba corre en una transacción que se deshace al final. Se corre con `npm run test:db`.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";

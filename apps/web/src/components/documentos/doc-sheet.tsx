@@ -1,4 +1,4 @@
-// La hoja de un documento máster (decisión 144): la misma en pantalla, en el PDF, en el JPG y en el papel.
+// La hoja de un documento máster (decisión 146): la misma en pantalla, en el PDF, en el JPG y en el papel.
 
 import type { MasterItem, MasterSigner } from "@mando/core/master-docs";
 

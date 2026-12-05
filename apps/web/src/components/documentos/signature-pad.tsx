@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 /**
- * Firma con el dedo (decisión 144). Dibuja en negro sobre blanco y entrega un PNG recortado y liviano.
+ * Firma con el dedo (decisión 146). Dibuja en negro sobre blanco y entrega un PNG recortado y liviano.
  * onChange recibe null mientras está vacía.
  */
 export function SignaturePad({ label, onChange }: { label: string; onChange: (png: string | null) => void }) {

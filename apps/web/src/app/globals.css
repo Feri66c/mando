@@ -1631,7 +1631,7 @@ html[data-modo="sobrio"] body.tema-operacion::before { background: #121620; }
 .hoja-logos { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
 .hoja-logos img { height: 2.75rem; width: auto; max-width: 150px; object-fit: contain; }
 
-/* ---- Documentos máster (decisión 144): la hoja del cargo, las actas y los derechos de imagen ---- */
+/* ---- Documentos máster (decisión 146): la hoja del cargo, las actas y los derechos de imagen ---- */
 .doc-hoja { overflow: hidden; }
 .doc-cuerpo { margin-top: 1.1rem; font-size: 0.98rem; line-height: 1.6; }
 .doc-cuerpo p + p { margin-top: 0.75rem; }
@@ -1651,3 +1651,179 @@ html[data-modo="sobrio"] body.tema-operacion::before { background: #121620; }
   .hoja-fondo { padding: 0; background: #fff; }
   .doc-hoja { max-width: none; padding: 0; border-radius: 0; box-shadow: none; }
 }
+/* ---------------------------------------------------------------------------
+   Canales de color y botones con vida (decisión 142).
+   Cada categoría tiene su canal, como las pistas de una consola. Son neón pastel,
+   lejos del rojo, amarillo, verde y naranja del semáforo, para no confundirse con estados.
+   Todo el movimiento es lento y sale con prefers-reduced-motion.
+   --------------------------------------------------------------------------- */
+.tema-operacion {
+  --canal-violeta: #c48aff;
+  --canal-orquidea: #ff8fe0;
+  --canal-hielo: #5fd8ff;
+  --canal-cobalto: #6a90ff;
+  --canal-plata: #c4cddc;
+}
+[data-canal="violeta"] { --canal: var(--canal-violeta, #c48aff); }
+[data-canal="orquidea"] { --canal: var(--canal-orquidea, #ff8fe0); }
+[data-canal="hielo"] { --canal: var(--canal-hielo, #5fd8ff); }
+[data-canal="cobalto"] { --canal: var(--canal-cobalto, #6a90ff); }
+[data-canal="plata"] { --canal: var(--canal-plata, #c4cddc); }
+
+/* Las piezas de la planificación toman el color de su canal; completas siguen en verde. */
+.pieza[data-canal]:not([data-lista]),
+.mesa-pieza[data-canal]:not([data-lista]) { --tono: var(--canal); }
+
+/* Grupos de partidas: un rótulo con su luz y debajo las fichas del mismo canal. */
+.canales { display: grid; gap: 0.9rem; }
+.canal-rotulo {
+  display: flex; align-items: center; gap: 0.55rem;
+  font-family: var(--font-mono); font-size: 0.8rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--canal);
+}
+.canal-rotulo > i {
+  width: 0.6rem; height: 0.6rem; flex: none; transform: rotate(45deg);
+  background: var(--canal); box-shadow: 0 0 8px color-mix(in srgb, var(--canal) 70%, transparent);
+}
+.canal-rotulo > span { margin-left: auto; color: var(--ink-muted); letter-spacing: 0.06em; }
+
+/* Ficha de canal: relleno oscuro, una franja de luz a la izquierda y un brillo que respira. */
+.canal-ficha {
+  --respira: 0%;
+  position: relative;
+  display: inline-flex; align-items: center;
+  min-height: 2.6rem; padding: 0.4rem 0.9rem 0.4rem 1.05rem;
+  font-size: 1rem; color: var(--ink);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--canal) 9%, #1b1f2c) 0%, #12141c 100%);
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  box-shadow:
+    inset 3px 0 0 var(--canal),
+    inset 0 0 0 1px color-mix(in srgb, var(--canal) 30%, transparent),
+    inset 0 0 18px color-mix(in srgb, var(--canal) var(--respira), transparent);
+  transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.3), box-shadow 0.25s ease, background 0.25s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.canal-ficha:hover {
+  transform: translateY(-1px);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--canal) 18%, #1d2130) 0%, #151824 100%);
+  box-shadow:
+    inset 3px 0 0 var(--canal),
+    inset 0 0 0 1.5px color-mix(in srgb, var(--canal) 65%, transparent),
+    inset 0 0 22px color-mix(in srgb, var(--canal) 22%, transparent);
+}
+.canal-ficha:active { transform: translateY(1px) scale(0.99); }
+
+/* Secundarios: al pasar o tocar, el contorno gris toma luz de hielo. */
+.tema-operacion :is(a, button, summary).rounded-full:not([class*="bg-gold"]):not([class*="bg-critical"]):not([class*="bg-record"]):not(:disabled) {
+  transition: box-shadow 0.3s ease, transform 0.12s cubic-bezier(0.2, 0.9, 0.3, 1.4), filter 0.15s ease, translate 0.12s ease;
+}
+.tema-operacion :is(a, button, summary).rounded-full:not([class*="bg-gold"]):not([class*="bg-critical"]):not([class*="bg-record"]):not(:disabled):hover,
+.tema-operacion :is(a, button, summary).rounded-full:not([class*="bg-gold"]):not([class*="bg-critical"]):not([class*="bg-record"]):not(:disabled):active {
+  box-shadow: inset 0 0 0 1.5px var(--ice-300, #8fe6ff), inset 0 0 20px color-mix(in srgb, var(--ice-500, #3dd6ff) 30%, transparent);
+}
+
+@property --respira {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Cada ficha respira a su ritmo: el desfase hace que el tablero se vea encendido, nunca un barrido. */
+  .canal-ficha { animation: canal-respira 5.5s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -0.9s); }
+  .canal-ficha:hover { animation-play-state: paused; }
+  .canal-rotulo > i { animation: canal-led 4s ease-in-out infinite; }
+  /* Los secundarios también respiran, muy bajo, para que el tablero nunca parezca apagado. */
+  .tema-operacion :is(a, button).rounded-full:not([class*="bg-gold"]):not([class*="bg-critical"]):not([class*="bg-record"]):not(:disabled):not(:hover):not(:active) {
+    animation: secundario-respira 6s ease-in-out infinite;
+  }
+  .tema-operacion :nth-child(even) > :is(a, button).rounded-full { animation-delay: -3s; }
+  /* La franja de las piezas de la planificación late suave en su canal. */
+  .pieza[data-canal]:not([data-lista]):not([data-cerrada]) { animation: pieza-respira 5s ease-in-out infinite; }
+  li:nth-child(2) > .pieza { animation-delay: -1s; }
+  li:nth-child(3) > .pieza { animation-delay: -2s; }
+  li:nth-child(4) > .pieza { animation-delay: -3s; }
+  li:nth-child(5) > .pieza { animation-delay: -4s; }
+  a.pieza:is(:hover, :focus-visible, :active, [data-presionada]) { animation: none; }
+}
+@keyframes canal-respira {
+  0%, 100% { --respira: 0%; }
+  50% { --respira: 16%; }
+}
+@keyframes canal-led {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+@keyframes secundario-respira {
+  0%, 100% { box-shadow: inset 0 0 0 1.5px #6b7590, inset 0 0 16px rgba(107, 117, 144, 0.38); }
+  50% { box-shadow: inset 0 0 0 1.5px #8590ad, inset 0 0 20px rgba(143, 230, 255, 0.16); }
+}
+@keyframes pieza-respira {
+  0%, 100% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 3px 0 0 color-mix(in srgb, var(--tono) 45%, transparent); }
+  50% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 3px 0 0 var(--tono), inset 0 0 18px color-mix(in srgb, var(--tono) 9%, transparent); }
+}
+@media print {
+  .canal-ficha { animation: none; box-shadow: inset 3px 0 0 var(--canal); background: none; color: inherit; }
+}
+
+/* ---------------------------------------------------------------------------
+   Color y portada del evento (decisión 144). --acento llega del evento; sin elegir, es el amarillo de MANDO.
+   --------------------------------------------------------------------------- */
+.cabecera-evento,
+.cabecera-muestra { position: relative; isolation: isolate; }
+.cabecera-evento > :not(.portada),
+.cabecera-muestra > :not(.portada) { position: relative; }
+.cabecera-muestra { padding: 1.1rem 1rem 1.25rem; overflow: hidden; clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); background: #0d0f17; }
+.portada {
+  position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+  /* Sin foto: un resplandor muy bajo del color del evento desde arriba. */
+  background: radial-gradient(120% 90% at 85% -10%, color-mix(in srgb, var(--acento) 16%, transparent) 0%, transparent 60%);
+}
+.cabecera-evento > .portada { left: 50%; width: 100vw; max-width: 100vw; transform: translateX(-50%); }
+.portada > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.72; }
+/* Velo: oscuro abajo para que el nombre, la hora y los logos se lean siempre; tinte del color arriba. */
+.portada[data-con-foto]::after {
+  content: ""; position: absolute; inset: 0;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--acento) 20%, rgba(7, 8, 12, 0.35)) 0%, rgba(7, 8, 12, 0.7) 55%, #07080c 100%);
+}
+/* La línea del color del evento al pie de la cabecera. */
+.portada::before {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; z-index: 1;
+  background: linear-gradient(90deg, transparent, var(--acento) 20%, var(--acento) 80%, transparent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--acento) 70%, transparent);
+}
+.nombre-evento { text-shadow: 0 0 18px color-mix(in srgb, var(--acento, #ffd60a) 45%, transparent); }
+.nombre-evento::after {
+  content: ""; display: block; width: 3.25rem; height: 3px; margin-top: 0.4rem;
+  background: var(--acento, #ffd60a); box-shadow: 0 0 10px color-mix(in srgb, var(--acento, #ffd60a) 70%, transparent);
+  clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%);
+}
+/* La mesa del evento lleva una franja fina con su color. */
+.tema-operacion[style*="--acento"] .mesa { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--acento) 35%, transparent); }
+
+/* Cartilla de colores: fichas que se encienden al elegirlas. */
+.cartilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.5rem; }
+.cartilla-color {
+  display: flex; align-items: center; gap: 0.6rem; min-height: 3rem; padding: 0.4rem 0.75rem; cursor: pointer;
+  background: #12141c; color: var(--ink);
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acento) 25%, transparent);
+  transition: box-shadow 0.25s ease, background 0.25s ease, transform 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.cartilla-color > i {
+  width: 1.4rem; height: 1.4rem; flex: none; background: var(--acento);
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+}
+.cartilla-color:hover { background: color-mix(in srgb, var(--acento) 10%, #12141c); }
+.cartilla-color:active { transform: scale(0.98); }
+.cartilla-color:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: -3px; }
+.cartilla-color[data-elegido] {
+  background: color-mix(in srgb, var(--acento) 16%, #12141c);
+  box-shadow: inset 0 0 0 2px var(--acento), inset 0 0 18px color-mix(in srgb, var(--acento) 25%, transparent);
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cartilla-color[data-elegido] > i { animation: canal-led 3.5s ease-in-out infinite; }
+}
+html:has(.cabecera-evento) body { overflow-x: clip; }

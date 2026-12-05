@@ -58,7 +58,7 @@ function Field({ f, value, onChange }: { f: MasterField; value: string; onChange
   );
 }
 
-/** Formulario de un molde (decisión 144): campos, ítems, vista previa y firmas con el dedo. */
+/** Formulario de un molde (decisión 146): campos, ítems, vista previa y firmas con el dedo. */
 export function DocForm({ eventId, eventName, template: t, initial }: { eventId: string; eventName: string; template: FormTemplate; initial: Record<string, string> }) {
   const router = useRouter();
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(t.fields.map((f) => [f.key, initial[f.key] ?? ""])));

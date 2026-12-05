@@ -5,7 +5,6 @@
 
 import { useRef, useState } from "react";
 import { exportBriefDocx, type Recommendation } from "@/app/actions/brief-ia";
-import { playTap } from "@/components/operacion/pieza";
 import { EXPORT_FORMATS, MAX_CUSTOM_LOGO_BYTES, customLogoStorageKey, type ExportFormat, type ExportLogo } from "@mando/core/brief-export";
 
 function download(file: { name: string; base64: string; mime: string }) {
@@ -64,7 +63,6 @@ export function BriefExport({
   }
 
   async function run() {
-    playTap("up");
     setError(null);
     setNote(null);
     if (format === "word") {
@@ -105,7 +103,6 @@ export function BriefExport({
         className={buttonClassName}
         aria-expanded={open}
         onClick={() => {
-          playTap("up");
           setOpen((v) => !v);
         }}
       >

@@ -1,6 +1,6 @@
 import "server-only";
 
-// Documentos máster (decisión 144): lecturas para las pantallas, el papel y el Word.
+// Documentos máster (decisión 146): lecturas para las pantallas, el papel y el Word.
 
 import { createClient } from "@/lib/supabase/server";
 import { mergeTemplates, type MasterItem, type MasterSigner, type MasterTemplate, type OrgTemplateRow } from "@mando/core/master-docs";

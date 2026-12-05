@@ -1,6 +1,6 @@
 "use server";
 
-// Documentos máster (decisión 144). Cada acción llama a una función de la base, que valida el rol, numera,
+// Documentos máster (decisión 146). Cada acción llama a una función de la base, que valida el rol, numera,
 // guarda la huella y escribe la bitácora. El texto del documento se arma aquí, en el servidor, con el molde
 // de la organización: lo que llega del teléfono son solo los valores llenados y las firmas.
 
@@ -34,7 +34,7 @@ function friendly(error: unknown): string {
   if (/row-level security|permission denied/i.test(message)) return "No tienes permiso para hacer eso en este evento.";
   if (/fetch failed|network/i.test(message)) return "Sin conexión con el servidor. Revisa la señal e intenta de nuevo.";
   if (/event_documents|doc_templates|event_files|create_event_document|does not exist/i.test(message))
-    return "Falta instalar la pieza 44 de la base de datos (Documentos máster).";
+    return "Falta instalar la pieza 45 de la base de datos (Documentos máster).";
   return message || "Algo falló. Intenta de nuevo.";
 }
 

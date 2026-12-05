@@ -1,6 +1,6 @@
 import "server-only";
 
-// Word editable de los documentos máster (decisión 144), generado o en blanco.
+// Word editable de los documentos máster (decisión 146), generado o en blanco.
 
 import { buildMasterDocx, type DocLogo } from "@/lib/office";
 import { getDocEvent, getDocument, getTemplates, orgLogoBytes } from "@/lib/documentos";
