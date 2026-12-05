@@ -206,6 +206,26 @@ describe("Carga masiva (pieza 42)", () => {
     });
   });
 
+  it("guarda el rango de inversión editado, solo el productor general (pieza 43)", async () => {
+    await scenario(async ({ asUser }) => {
+      const EVENT = "00000000-0000-0000-0000-0000000000e1";
+      const SAVE_EST = "select public.save_cost_estimate($1, $2::jsonb) as at";
+      const data = { currency: "PEN", lines: [{ concept: "Escenario", quantity: 1, days: 1, unitCost: 1800, stars: 3 }], notes: "" };
+      const backend = asUser(USERS.backend);
+      await backend(SAVE_EST, [EVENT, JSON.stringify(data)]);
+      await backend(SAVE_EST, [EVENT, JSON.stringify({ ...data, notes: "editado" })]);
+      const rows = (await backend("select data from cost_estimates where event_id = $1", [EVENT])).rows;
+      expect(rows).toHaveLength(1);
+      expect(rows[0].data.notes).toBe("editado");
+      expect(await errorOf(backend, SAVE_EST, [EVENT, JSON.stringify({ lines: "x" })])).toMatch(/no es válido/);
+      for (const user of [USERS.producer, USERS.viewer, USERS.outsider]) {
+        const q = asUser(user);
+        expect((await q("select count(*)::int as n from cost_estimates")).rows[0].n).toBe(0);
+        expect(await errorOf(q, SAVE_EST, [EVENT, JSON.stringify(data)])).toMatch(/solo del productor general/);
+      }
+    });
+  });
+
   it("nadie más ve la cola ni la usa", async () => {
     await scenario(async ({ asUser, anon }) => {
       await asUser(USERS.backend)(CREATE, [ORG, "{}", JSON.stringify(files(1))]);

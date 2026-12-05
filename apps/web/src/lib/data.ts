@@ -926,3 +926,10 @@ export async function getCostLeftOut(orgId: string): Promise<CostLeftOut[]> {
   }
   return out;
 }
+
+/** El rango de inversión guardado de un evento (decisión 140). Null si no hay o si no es productor general. */
+export async function getSavedEstimate(eventId: string): Promise<{ data: Record<string, unknown>; updatedAt: string } | null> {
+  const { data, error } = await (await requireClient()).from("cost_estimates").select("data, updated_at").eq("event_id", eventId).maybeSingle();
+  if (error || !data) return null;
+  return { data: data.data as Record<string, unknown>, updatedAt: data.updated_at as string };
+}

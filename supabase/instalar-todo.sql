@@ -12012,12 +12012,14 @@ commit;
 
 
 -- ===================== 20270106000043_editar_precios_raros.sql =====================
--- Pieza 43 · Editar precios raros (decisión 139).
+-- Pieza 43 · Editar precios raros y el rango de inversión (decisiones 139 y 140).
 --
 -- En «Precios raros» el productor general puede corregir una partida: nombre, a qué partida de la biblioteca
 -- pertenece, unidad, cantidad, días y precio unitario (en la moneda del presupuesto). MANDO recalcula el precio en
 -- dólares con el tipo de cambio y el ajuste de ese presupuesto, actualiza el total y vuelve a revisar si sigue
--- siendo raro. Sigue siendo privado del productor general. Este script no borra nada.
+-- siendo raro.
+-- También guarda el rango de inversión de un evento tal como el productor general lo dejó (partidas editadas a mano)
+-- para exportarlo o imprimirlo después. Sigue siendo privado del productor general. Este script no borra nada.
 
 begin;
 
@@ -12077,6 +12079,50 @@ end $$;
 revoke execute on function public.update_cost_item(uuid, jsonb) from public, anon;
 grant execute on function public.update_cost_item(uuid, jsonb) to authenticated, service_role;
 
+-- Rango de inversión guardado por evento (decisión 140): una fila por evento, privada del productor general.
+create table if not exists cost_estimates (
+  event_id         uuid primary key references events(id) on delete cascade,
+  organization_id  uuid not null references organizations(id) on delete cascade,
+  data             jsonb not null,
+  updated_by       uuid references profiles(id) on delete set null,
+  updated_at       timestamptz not null default now()
+);
+alter table cost_estimates enable row level security;
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'cost_estimates' and policyname = 'cost_estimates_admin_read') then
+    create policy cost_estimates_admin_read on cost_estimates for select to authenticated using (public.is_org_admin(organization_id));
+  end if;
+end $$;
+revoke all on cost_estimates from public, anon, authenticated;
+grant select on cost_estimates to authenticated;
+grant all on cost_estimates to service_role;
+
+create or replace function public.save_cost_estimate(p_event uuid, p_data jsonb) returns timestamptz
+language plpgsql security definer set search_path = public as $$
+declare
+  v_org uuid;
+  v_at timestamptz := now();
+begin
+  select organization_id into v_org from events where id = p_event;
+  if v_org is null or auth.uid() is null or not public.is_org_admin(v_org) then
+    raise exception 'La biblioteca de costos es solo del productor general.' using errcode = '42501';
+  end if;
+  if jsonb_typeof(p_data) <> 'object' or jsonb_typeof(p_data->'lines') <> 'array' then
+    raise exception 'El rango no es válido.' using errcode = '22023';
+  end if;
+  if jsonb_array_length(p_data->'lines') > 200 or length(p_data::text) > 400000 then
+    raise exception 'El rango es demasiado grande.' using errcode = '22023';
+  end if;
+  insert into cost_estimates (event_id, organization_id, data, updated_by, updated_at)
+  values (p_event, v_org, p_data, auth.uid(), v_at)
+  on conflict (event_id) do update set data = excluded.data, updated_by = excluded.updated_by, updated_at = excluded.updated_at;
+  return v_at;
+end $$;
+
+revoke execute on function public.save_cost_estimate(uuid, jsonb) from public, anon;
+grant execute on function public.save_cost_estimate(uuid, jsonb) to authenticated, service_role;
+
 -- Registro de piezas
 create or replace function public.mando_check()
 returns table (piece int, name text, installed boolean)
@@ -12124,7 +12170,7 @@ language sql stable security definer set search_path = public as $$
     (40, 'Asistente de ubicación',            public._has_function('set_event_zone_sheet')),
     (41, 'Biblioteca de costos',              to_regclass('public.cost_items') is not null),
     (42, 'Carga masiva de costos',            to_regclass('public.cost_import_files') is not null),
-    (43, 'Editar precios raros',              public._has_function('update_cost_item'))
+    (43, 'Editar precios y rango',            public._has_function('save_cost_estimate'))
   ) as t(piece, name, installed)
   order by piece
 $$;

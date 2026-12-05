@@ -7,12 +7,13 @@
 import { refresh } from "next/cache";
 import { AiUnavailable, aiReady, askJson } from "@/lib/ai";
 import { itemsForDb, processNextCostFile, usdRateFor } from "@/lib/cost-reader";
-import { getAdminOrgs, getBrief, getBudget, getCostStatsForEvent, getCurrentUser, getEventOrganization, getMyEvent } from "@/lib/data";
+import { getAdminOrgs, getBrief, getBudget, getCostStatsForEvent, getCurrentUser, getEventOrganization, getMyEvent, getSavedEstimate } from "@/lib/data";
 import { usdRates } from "@/lib/fx";
 import { buildEstimateXlsx } from "@/lib/office";
 import { createClient } from "@/lib/supabase/server";
 import { RUBROS } from "@mando/core/breakdown";
 import {
+  CEILING_MARGIN,
   STAR_LABELS,
   cleanDraftItems,
   conceptKey,
@@ -394,6 +395,8 @@ export type EstimateRow = {
   stars: Stars;
   samples: number;
   reason: string;
+  /** Lo cambió el productor general a mano. */
+  edited?: boolean;
 };
 export type EstimateResult =
   | {
@@ -409,17 +412,132 @@ export type EstimateResult =
       rateSource: string;
       excelBase64: string;
       excelName: string;
+      /** Cuándo se guardó (null si todavía no). */
+      savedAt: string | null;
     }
   | { ok: false; error: string };
 
-export async function estimateEventInvestment(eventId: string): Promise<EstimateResult> {
-  if (!UUID.test(eventId)) return { ok: false, error: "Evento desconocido." };
+/** Lo que se guarda y se exporta del rango (decisión 140): las partidas tal como las dejó el productor general. */
+export type EstimateDraft = { currency: string; lines: EstimateRow[]; notes: string; byType: boolean; rateSource: string };
+
+async function estimateAccess(eventId: string) {
+  if (!UUID.test(eventId)) return { error: "Evento desconocido." } as const;
   const user = await getCurrentUser();
-  if (!user) return { ok: false, error: "Tu sesión terminó. Vuelve a ingresar." };
+  if (!user) return { error: "Tu sesión terminó. Vuelve a ingresar." } as const;
   const event = await getMyEvent(eventId, user.id);
-  if (!event || event.role !== "backend") return { ok: false, error: "Solo el productor general estima la inversión." };
+  if (!event || event.role !== "backend") return { error: "Solo el productor general estima la inversión." } as const;
   const orgId = await getEventOrganization(eventId);
-  if (!orgId || !(await getAdminOrgs(user.id)).some((o) => o.id === orgId)) return { ok: false, error: PRIVATE };
+  if (!orgId || !(await getAdminOrgs(user.id)).some((o) => o.id === orgId)) return { error: PRIVATE } as const;
+  return { user, event, orgId } as const;
+}
+
+const STAR_ORDER: Stars[] = [3, 2, 1, 0];
+const round2 = (v: number) => Math.round(v * 100) / 100;
+
+/** Limpia las partidas que llegan del navegador y recalcula subtotales. Una partida «0» siempre vale 0. */
+function cleanEstimateLines(lines: EstimateRow[]): EstimateRow[] {
+  return (Array.isArray(lines) ? lines : []).slice(0, 200).map((l) => {
+    const stars = ([0, 1, 2, 3].includes(Number(l.stars)) ? Number(l.stars) : 0) as Stars;
+    const quantity = Number(l.quantity) > 0 ? round2(Number(l.quantity)) : 1;
+    const days = Number(l.days) > 0 ? round2(Number(l.days)) : 1;
+    const unitCost = stars === 0 ? 0 : Math.max(0, round2(Number(l.unitCost) || 0));
+    return {
+      concept: String(l.concept ?? "").trim().slice(0, 160) || "Partida",
+      rubro: String(l.rubro ?? "PRD").slice(0, 8),
+      unit: String(l.unit ?? "unidad").trim().slice(0, 40) || "unidad",
+      quantity,
+      days,
+      unitCost,
+      subtotal: round2(unitCost * quantity * days),
+      stars,
+      samples: Math.max(0, Math.round(Number(l.samples) || 0)),
+      reason: String(l.reason ?? "").slice(0, 200),
+      edited: Boolean(l.edited),
+    };
+  });
+}
+
+/** Totales, universos y Excel a partir de las partidas (una sola lógica para la IA, lo editado y lo guardado). */
+async function finishEstimate(eventName: string, draft: EstimateDraft, savedAt: string | null): Promise<Extract<EstimateResult, { ok: true }>> {
+  const lines = cleanEstimateLines(draft.lines);
+  const universes = STAR_ORDER.map((st) => {
+    const mine = lines.filter((l) => l.stars === st);
+    return { stars: st, count: mine.length, subtotal: round2(mine.reduce((a, l) => a + l.subtotal, 0)) };
+  });
+  const floor = round2(lines.reduce((a, l) => a + l.subtotal, 0));
+  const ceiling = round2(floor * (1 + CEILING_MARGIN));
+  const notes = String(draft.notes ?? "").slice(0, 600);
+  const xlsx = await buildEstimateXlsx({
+    eventName,
+    date: formatDate(new Date().toISOString(), "America/Lima"),
+    currency: draft.currency,
+    lines: lines.map((l) => ({
+      ...l,
+      mark: starMark(l.stars),
+      note: [STAR_LABELS[l.stars].name + (l.stars === 3 && l.samples ? ` (${l.samples} dato(s))` : ""), l.edited ? "editado por ti" : "", l.reason]
+        .filter(Boolean)
+        .join(" · "),
+    })),
+    universes: universes.map((u) => ({ mark: starMark(u.stars), name: STAR_LABELS[u.stars].name, count: u.count, subtotal: u.subtotal, note: STAR_LABELS[u.stars].note })),
+    floor,
+    ceiling,
+    assumptions: notes,
+  });
+  return {
+    ok: true,
+    currency: draft.currency,
+    floor,
+    ceiling,
+    libraryShare: floor > 0 ? round2(universes[0].subtotal / floor) : 0,
+    byType: Boolean(draft.byType),
+    lines,
+    universes,
+    notes,
+    rateSource: String(draft.rateSource ?? "").slice(0, 120),
+    excelBase64: xlsx.toString("base64"),
+    excelName: `Rango de inversión - ${eventName.replace(/[\\/:*?"<>|]+/g, " ").slice(0, 60)}.xlsx`,
+    savedAt,
+  };
+}
+
+/** Guarda el rango tal como lo dejaste (botón «Guardar»). Se puede exportar o imprimir después. */
+export async function saveEventEstimate(eventId: string, draft: EstimateDraft): Promise<EstimateResult> {
+  const a = await estimateAccess(eventId);
+  if ("error" in a) return { ok: false, error: a.error ?? PRIVATE };
+  if (!/^[A-Z]{3}$/.test(String(draft?.currency ?? ""))) return { ok: false, error: "Moneda desconocida." };
+  const lines = cleanEstimateLines(draft.lines);
+  if (!lines.length) return { ok: false, error: "No hay partidas para guardar." };
+  const supabase = await createClient();
+  if (!supabase) return { ok: false, error: "Tu sesión terminó. Vuelve a ingresar." };
+  const data = { currency: draft.currency, lines, notes: String(draft.notes ?? "").slice(0, 600), byType: Boolean(draft.byType), rateSource: String(draft.rateSource ?? "").slice(0, 120) };
+  const { data: at, error } = await supabase.rpc("save_cost_estimate", { p_event: eventId, p_data: data });
+  if (error) return { ok: false, error: dbError(error.message) };
+  return finishEstimate(a.event.name, data, String(at ?? new Date().toISOString()));
+}
+
+/** El rango guardado del evento, listo para mostrar (o null si no hay). */
+export async function savedEventEstimate(eventId: string): Promise<Extract<EstimateResult, { ok: true }> | null> {
+  const a = await estimateAccess(eventId);
+  if ("error" in a) return null;
+  const saved = await getSavedEstimate(eventId);
+  if (!saved) return null;
+  const d = saved.data as Partial<EstimateDraft>;
+  if (!Array.isArray(d.lines) || !/^[A-Z]{3}$/.test(String(d.currency ?? ""))) return null;
+  return finishEstimate(a.event.name, { currency: String(d.currency), lines: d.lines, notes: String(d.notes ?? ""), byType: Boolean(d.byType), rateSource: String(d.rateSource ?? "") }, saved.updatedAt);
+}
+
+/** El Excel con las partidas como están en pantalla (editadas o no, guardadas o no). */
+export async function estimateExcel(eventId: string, draft: EstimateDraft): Promise<{ ok: true; base64: string; name: string } | { ok: false; error: string }> {
+  const a = await estimateAccess(eventId);
+  if ("error" in a) return { ok: false, error: a.error ?? PRIVATE };
+  const r = await finishEstimate(a.event.name, draft, null);
+  return { ok: true, base64: r.excelBase64, name: r.excelName };
+}
+
+export async function estimateEventInvestment(eventId: string): Promise<EstimateResult> {
+  const a = await estimateAccess(eventId);
+  if ("error" in a) return { ok: false, error: a.error ?? PRIVATE };
+  const { user, event, orgId } = a;
   if (!aiReady()) return { ok: false, error: NOT_READY };
 
   const [brief, budget, { stats, byType }, fx] = await Promise.all([getBrief(eventId, user.id), getBudget(eventId), getCostStatsForEvent(orgId, event.eventType), usdRates()]);
@@ -501,39 +619,7 @@ export async function estimateEventInvestment(eventId: string): Promise<Estimate
       samples: l.samples,
       reason: l.reason,
     }));
-    const order: Stars[] = [3, 2, 1, 0];
-    const universes = order.map((st) => ({ stars: st, count: est.byStars[st].count, subtotal: money(est.byStars[st].subtotalUsd) }));
-    const floor = money(est.floorUsd);
-    const ceiling = money(est.ceilingUsd);
-    const notes = String(out.notas ?? "").slice(0, 600);
-    const xlsx = await buildEstimateXlsx({
-      eventName: event.name,
-      date: formatDate(new Date().toISOString(), "America/Lima"),
-      currency,
-      lines: lines.map((l) => ({
-        ...l,
-        mark: starMark(l.stars),
-        note: [STAR_LABELS[l.stars].name + (l.stars === 3 ? ` (${l.samples} dato(s))` : ""), l.reason].filter(Boolean).join(" · "),
-      })),
-      universes: universes.map((u) => ({ mark: starMark(u.stars), name: STAR_LABELS[u.stars].name, count: u.count, subtotal: u.subtotal, note: STAR_LABELS[u.stars].note })),
-      floor,
-      ceiling,
-      assumptions: notes,
-    });
-    return {
-      ok: true,
-      currency,
-      floor,
-      ceiling,
-      libraryShare: est.libraryShare,
-      byType,
-      lines,
-      universes,
-      notes,
-      rateSource: fx.source,
-      excelBase64: xlsx.toString("base64"),
-      excelName: `Rango de inversión - ${event.name.replace(/[\\/:*?"<>|]+/g, " ").slice(0, 60)}.xlsx`,
-    };
+    return await finishEstimate(event.name, { currency, lines, notes: String(out.notas ?? "").slice(0, 600), byType, rateSource: fx.source }, null);
   } catch (e) {
     if (e instanceof AiUnavailable) return { ok: false, error: e.message };
     return { ok: false, error: failure(e) };
