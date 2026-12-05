@@ -1,0 +1,7 @@
+{
+  "CFBundleDisplayName": "MANDO",
+  "NSCameraUsageDescription": "MANDO usa la cámara para tomar fotos y videos de evidencia del evento (montaje, proveedores, momentos críticos).",
+  "NSMicrophoneUsageDescription": "MANDO usa el micrófono para «GRABA AQUÍ»: dictar cambios de la hoja de ruta y grabar notas de voz del evento.",
+  "NSPhotoLibraryUsageDescription": "MANDO usa tus fotos solo cuando eliges una imagen para adjuntarla como evidencia del evento.",
+  "NSSpeechRecognitionUsageDescription": "MANDO convierte tu voz en texto con el reconocimiento de voz del iPhone para entender el cambio que dictas en «GRABA AQUÍ»."
+}
