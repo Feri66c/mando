@@ -7,23 +7,36 @@
     "icon": "./assets/images/icon.png",
     "scheme": "mando",
     "userInterfaceStyle": "dark",
+    "backgroundColor": "#061428",
     "ios": {
-      "icon": "./assets/expo.icon",
-      "bundleIdentifier": "pe.mando.app"
+      "bundleIdentifier": "pe.mando.app",
+      "buildNumber": "1",
+      "supportsTablet": false,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleDevelopmentRegion": "es",
+        "CFBundleLocalizations": [
+          "es"
+        ]
+      }
     },
     "android": {
+      "package": "pe.mando.app",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#061428",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false,
-      "package": "pe.mando.app"
+      "predictiveBackGestureEnabled": false
     },
     "web": {
-      "output": "server",
+      "output": "static",
       "favicon": "./assets/images/favicon.png"
+    },
+    "locales": {
+      "es": "./locales/es.json"
     },
     "plugins": [
       "expo-router",
@@ -32,16 +45,45 @@
         {
           "backgroundColor": "#061428",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 120
         }
       ],
       "expo-sqlite",
       "expo-secure-store",
-      "expo-audio"
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "MANDO usa el micrófono para «GRABA AQUÍ»: dictar cambios de la hoja de ruta y grabar notas de voz del evento."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "MANDO usa la cámara para tomar fotos y videos de evidencia del evento (montaje, proveedores, momentos críticos).",
+          "photosPermission": "MANDO usa tus fotos solo cuando eliges una imagen para adjuntarla como evidencia del evento.",
+          "microphonePermission": "MANDO usa el micrófono para grabar el sonido de los videos de evidencia."
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "MANDO usa el micrófono para «GRABA AQUÍ»: dictar cambios de la hoja de ruta y grabar notas de voz del evento.",
+          "speechRecognitionPermission": "MANDO convierte tu voz en texto con el reconocimiento de voz del iPhone para entender el cambio que dictas en «GRABA AQUÍ»."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#c9a227"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "eas": {}
     }
   }
 }

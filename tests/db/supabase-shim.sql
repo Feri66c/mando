@@ -24,6 +24,11 @@ create table if not exists auth.identities (
   unique (provider_id, provider)
 );
 
+create table if not exists auth.sessions (
+  id uuid primary key default gen_random_uuid(), user_id uuid references auth.users(id) on delete cascade,
+  created_at timestamptz default now()
+);
+
 -- Igual que Supabase: el id del usuario sale del JWT de la petición.
 create or replace function auth.uid() returns uuid language sql stable as $$
   select coalesce(
