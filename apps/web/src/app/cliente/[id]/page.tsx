@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import "@/components/cliente/cliente.css";
 import { Vitrina } from "@/components/cliente/vitrina";
 import { getBrands, getClientView, getEventContext, getEventLook } from "@/lib/data";
+import { getClientReport } from "@/lib/after-party";
 
 export const metadata: Metadata = { title: "Tu evento" };
 
@@ -35,7 +36,7 @@ export default async function ClientePage({ params }: { params: Promise<{ id: st
     }
   }
 
-  const [view, brands, look] = await Promise.all([getClientView(id), getBrands(id).catch(() => []), getEventLook(id)]);
+  const [view, brands, look, report] = await Promise.all([getClientView(id), getBrands(id).catch(() => []), getEventLook(id), getClientReport(id)]);
   if (!view) {
     return (
       <div className="grid min-h-dvh place-items-center px-6 text-center">
@@ -54,5 +55,15 @@ export default async function ClientePage({ params }: { params: Promise<{ id: st
     );
   }
 
-  return <Vitrina id={id} view={view} brands={brands} accent={look.accent.color} coverUrl={look.coverUrl} />;
+  return (
+    <>
+      {report && (
+        // Decisión 151: al cerrar el After Party, el cliente recibe su informe de cierre aquí.
+        <Link href={`/cliente/${id}/informe`} className="block bg-gold-500 px-5 py-3 text-center font-semibold text-black">
+          Tu informe de cierre está listo · ver PDF y CSV →
+        </Link>
+      )}
+      <Vitrina id={id} view={view} brands={brands} accent={look.accent.color} coverUrl={look.coverUrl} />
+    </>
+  );
 }
