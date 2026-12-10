@@ -88,6 +88,7 @@ describe("Nombre de la productora", () => {
       const SET = "select public.set_org_name($1, $2)";
       expect(await as(PRODUCER, SET, [ORG, "Otra"])).toMatch(/quien la administra/);
       expect(await as(BACKEND, SET, [ORG, " "])).toMatch(/Escribe el nombre/);
+      expect(await as(BACKEND, SET, [ORG, "Productora de ejemplo"])).toMatch(/Escribe el nombre/);
       expect(await as(BACKEND, SET, [ORG, "  Reel   Producciones "])).toBeNull();
       expect((await db.query("select name from organizations where id = $1", [ORG])).rows[0].name).toBe("Reel Producciones");
     } finally {

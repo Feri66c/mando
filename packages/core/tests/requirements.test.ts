@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EVENT_TEMPLATES, getTemplate } from "@mando/core/event-types";
 import { LAST_MINUTE_KINDS, validateLastMinute } from "@mando/core/evidence";
-import { PRESSURE_DAYS, REQUIREMENT_CAP_HOURS, SWORN_STATEMENT, countdown, documentsFor, dueLabel, dueState, requirementCap, requirementReminder, validateCatalog, withDocuments } from "@mando/core/requirements";
+import { PRESSURE_DAYS, REQUIREMENT_CAP_HOURS, SWORN_STATEMENT, countdown, documentsFor, nextRequirementDue, dueLabel, dueState, requirementCap, requirementReminder, validateCatalog, withDocuments } from "@mando/core/requirements";
 
 describe("expediente (config/expediente.json)", () => {
   it("el catálogo es válido y todo tipo de evento tiene documentos", () => {
@@ -72,5 +72,26 @@ describe("plazos y recordatorios", () => {
     expect(
       requirementReminder({ name: "Tatiana Ríos", title: "Permiso municipal", eventName: "Feria Sodimac", due: { state: "soon", days: 2 }, mandatory: true }),
     ).toBe("Tatiana, falta subir «Permiso municipal» de Feria Sodimac: te quedan 2 días. Recuerda que es un requisito no negociable. Súbelo en MANDO, en Más → Expediente.");
+  });
+});
+
+describe("nextRequirementDue (decisión 157)", () => {
+  const starts = "2026-12-13T15:00:00.000Z";
+  const cap = "2026-12-11T15:00:00.000Z";
+  const now = new Date("2026-12-10T03:00:00.000Z");
+  const r = (id: string, dueAt: string | null, status: "pending" | "done" | "not_applicable" = "pending") => ({ id, title: `Doc ${id}`, status, dueAt });
+
+  it("muestra el próximo que vence y cuenta los vencidos", () => {
+    const n = nextRequirementDue([r("a", "2026-12-08T15:00:00.000Z"), r("b", "2026-12-10T20:00:00.000Z"), r("c", null), r("d", "2026-12-09T00:00:00.000Z", "done")], cap, starts, now);
+    expect(n).toEqual({ title: "Doc b", dueAt: "2026-12-10T20:00:00.000Z", overdue: 1, pending: 3 });
+  });
+
+  it("los de después del evento no cuentan y la fecha tope manda si es antes", () => {
+    const n = nextRequirementDue([r("f", "2026-12-20T15:00:00.000Z"), r("g", "2026-12-12T15:00:00.000Z")], cap, starts, now);
+    expect(n).toEqual({ title: "Doc g", dueAt: cap, overdue: 0, pending: 1 });
+  });
+
+  it("sin pendientes no hay plazo", () => {
+    expect(nextRequirementDue([r("x", null, "done")], cap, starts, now)).toBeNull();
   });
 });

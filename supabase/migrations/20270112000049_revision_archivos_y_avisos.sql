@@ -171,7 +171,7 @@ begin
   if not public.is_org_admin(p_org) then
     raise exception 'El nombre de la productora lo cambia quien la administra.' using errcode = '42501';
   end if;
-  if v_name is null or length(v_name) < 2 then
+  if v_name is null or length(v_name) < 2 or lower(v_name) in ('productora de ejemplo', 'productora de prueba') then
     raise exception 'Escribe el nombre de tu productora.' using errcode = '22023';
   end if;
   if length(v_name) > 80 then

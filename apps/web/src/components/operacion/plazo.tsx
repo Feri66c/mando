@@ -5,8 +5,20 @@ import { countdown } from "@mando/core/requirements";
 
 const two = (n: number) => String(n).padStart(2, "0");
 
-/** Reloj grande del plazo: cuenta regresiva a la fecha tope de los documentos (48 horas antes del evento). */
-export function DeadlineClock({ capIso, capLabel, pending, extended = false }: { capIso: string; capLabel: string; pending: number; extended?: boolean }) {
+/** Reloj grande del plazo: cuenta regresiva al próximo documento que vence (decisión 157), con la fecha tope debajo. */
+export function DeadlineClock({
+  capIso,
+  capLabel,
+  pending,
+  extended = false,
+  next,
+}: {
+  capIso: string;
+  capLabel: string;
+  pending: number;
+  extended?: boolean;
+  next?: { title: string; dueIso: string; dueLabel: string; overdue: number } | null;
+}) {
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
     const first = setTimeout(() => setNow(new Date()), 0);
@@ -16,13 +28,13 @@ export function DeadlineClock({ capIso, capLabel, pending, extended = false }: {
       clearInterval(id);
     };
   }, []);
-  const c = now ? countdown(capIso, now) : null;
+  const c = now ? countdown(next?.dueIso ?? capIso, now) : null;
   const tone = pending === 0 ? "var(--ok)" : !c ? "var(--gold-300)" : c.past || c.days < 3 ? "var(--critical)" : c.days < 8 ? "var(--naranja)" : "var(--gold-300)";
   return (
     <div className="plazo" style={{ "--tono": tone } as React.CSSProperties} data-urgente={pending > 0 && c && (c.past || c.days < 3) ? "" : undefined}>
       <p className="plazo-rotulo">
         <i aria-hidden />
-        {pending === 0 ? "Expediente completo" : c?.past ? "El plazo tope ya pasó hace" : "El plazo se cierra en"}
+        {pending === 0 ? "Lo de antes del evento está completo" : next ? (c?.past ? "Venció hace" : "El próximo vence en") : c?.past ? "El plazo tope ya pasó hace" : "El plazo se cierra en"}
       </p>
       <p className="plazo-reloj" role="timer" aria-live="off" suppressHydrationWarning>
         {c ? (
@@ -37,18 +49,24 @@ export function DeadlineClock({ capIso, capLabel, pending, extended = false }: {
           <span>--:--:--</span>
         )}
       </p>
+      {pending > 0 && next && (
+        <p className="plazo-nota">
+          <strong>{next.title}</strong> · {next.dueLabel}.
+          {next.overdue > 0 ? ` Ya ${next.overdue === 1 ? "venció 1 documento" : `vencieron ${next.overdue} documentos`}: súbelos cuanto antes.` : ""}
+        </p>
+      )}
       <p className="plazo-nota">
-        Fecha tope: <strong>{capLabel}</strong>.{" "}
+        Fecha tope de todo: <strong>{capLabel}</strong>.{" "}
         {extended
           ? "El evento se creó con poco tiempo: los documentos urgentes tienen 48 horas desde que se crearon."
-          : "No es el día del evento: los documentos cierran 48 horas antes."}
+          : "No es el día del evento: los documentos cierran 48 horas antes. Las facturas y la cobranza de después del evento no cuentan aquí."}
       </p>
     </div>
   );
 }
 
 /** Aviso al entrar: «No olvides, te quedan N días». Una vez por visita y por evento. */
-export function DeadlineReminder({ eventId, capIso, capLabel, pending, mandatoryPending, extended = false }: { eventId: string; capIso: string; capLabel: string; pending: number; mandatoryPending: number; extended?: boolean }) {
+export function DeadlineReminder({ eventId, capIso, capLabel, pending, mandatoryPending, extended = false, nextLabel }: { eventId: string; capIso: string; capLabel: string; pending: number; mandatoryPending: number; extended?: boolean; nextLabel?: string }) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   useEffect(() => {
@@ -63,7 +81,13 @@ export function DeadlineReminder({ eventId, capIso, capLabel, pending, mandatory
     const c = countdown(capIso, new Date());
     const first = setTimeout(() => {
       setText(
-        c.past
+        nextLabel
+          ? c.past
+            ? `Un documento venció hace ${c.days === 0 ? "menos de 1 día" : c.days === 1 ? "1 día" : `${c.days} días`}.`
+            : c.days === 0
+              ? "El próximo documento vence hoy."
+              : `El próximo documento vence en ${c.days === 1 ? "1 día" : `${c.days} días`}.`
+          : c.past
           ? `El plazo tope venció hace ${c.days === 0 ? "menos de 1 día" : c.days === 1 ? "1 día" : `${c.days} días`}.`
           : c.days === 0
             ? "Te queda menos de 1 día de plazo."
@@ -72,7 +96,7 @@ export function DeadlineReminder({ eventId, capIso, capLabel, pending, mandatory
       setOpen(true);
     }, 0);
     return () => clearTimeout(first);
-  }, [eventId, capIso, pending]);
+  }, [eventId, capIso, pending, nextLabel]);
   if (!open) return null;
   return (
     <div className="aviso-fondo" role="dialog" aria-modal="true" aria-labelledby="aviso-plazo-titulo">
@@ -81,7 +105,7 @@ export function DeadlineReminder({ eventId, capIso, capLabel, pending, mandatory
         <p id="aviso-plazo-titulo" className="aviso-titulo">{text}</p>
         <p className="aviso-texto">
           Faltan <strong>{pending}</strong> {pending === 1 ? "documento" : "documentos"}
-          {mandatoryPending > 0 ? `, ${mandatoryPending} no ${mandatoryPending === 1 ? "negociable" : "negociables"}` : ""}. La fecha tope es {capLabel}{extended ? ", 48 horas desde que se crearon los urgentes" : ", 48 horas antes del evento"}. MANDO anota
+          {mandatoryPending > 0 ? `, ${mandatoryPending} no ${mandatoryPending === 1 ? "negociable" : "negociables"}` : ""}.{nextLabel ? ` El próximo: ${nextLabel}.` : ""} La fecha tope es {capLabel}{extended ? ", 48 horas desde que se crearon los urgentes" : ", 48 horas antes del evento"}. MANDO anota
           la presión en la bitácora.
         </p>
         <button type="button" autoFocus onClick={() => setOpen(false)} className="inline-flex min-h-14 w-full items-center justify-center rounded-full bg-gold-500 px-5 text-base font-semibold text-navy-950">
