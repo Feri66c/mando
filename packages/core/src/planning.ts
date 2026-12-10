@@ -55,7 +55,7 @@ export const DOC_STATE_LABEL: Record<DocState, string> = {
   vigente: "DNI vigente",
   vencido: "DNI vencido",
   sin_vigencia: "Falta la fecha de vencimiento",
-  sin_dni: "Falta el DNI",
+  sin_dni: "Falta el número o la copia del DNI",
 };
 
 // ---- Técnico ----
