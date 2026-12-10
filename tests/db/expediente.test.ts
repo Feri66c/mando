@@ -197,6 +197,9 @@ describe("Recordatorios del expediente", () => {
 
   it("varios documentos por vencer son un solo aviso, que se pone al día al subir cada uno", async () => {
     await scenario(async ({ admin, asUser }) => {
+      // El evento del seed tiene fecha fija (12/12/2026); lo alejamos un año para que la prueba no dependa del día en que corre.
+      await admin(`update events set starts_at = starts_at + interval '1 year', ends_at = ends_at + interval '1 year' where id = $1`, [EVENT]);
+      await admin(`update route_items set planned_start = planned_start + interval '1 year', planned_end = planned_end + interval '1 year', current_start = current_start + interval '1 year', current_end = current_end + interval '1 year' where event_id = $1`, [EVENT]);
       const producer = asUser(USERS.producer);
       await admin("update event_requirements set due_at = now() + interval '30 days' where event_id = $1", [EVENT]);
       const keys = ["contratos", "sctr", "carta-locacion"];
