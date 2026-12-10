@@ -1,0 +1,57 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Eyebrow, PanelShell } from "@/components/panel/kit";
+import { buttonGhost } from "@/components/operacion/ui";
+import { getAdminOrgs, getCurrentUser, getMyLook, getMyOrgBrand } from "@/lib/data";
+import { getApSettings } from "@/lib/after-party";
+import { SettingsForm } from "@/components/after-party/forms";
+
+export const metadata: Metadata = { title: "After Party" };
+
+const DEFAULT_CATEGORIES = [
+  "Producción general", "Permisos y seguros", "Locación", "Personal del evento", "Seguridad y salud", "Limpieza y residuos",
+  "Escenario y estructuras", "Audio", "Iluminación", "Pantallas y video", "Energía", "Tecnología y comunicaciones",
+  "Ambientación y mobiliario", "Alimentos e hidratación", "Marca e impresos", "Registro y acreditación", "Talento y contenido",
+  "Transporte y logística", "Foto, video y transmisión", "Contingencias",
+];
+const DEFAULT_METHODS = ["Transferencia", "Yape", "Plin", "Efectivo", "Tarjeta de la empresa"];
+
+/** Configuración de After Party por empresa (decisión 151): sin tocar código. */
+export default async function AfterPartySettingsPage() {
+  const user = await getCurrentUser();
+  const orgs = await getAdminOrgs(user.id);
+  if (orgs.length === 0) redirect("/eventos");
+  const org = orgs[0];
+  const [settings, brand, look] = await Promise.all([getApSettings(org.id), getMyOrgBrand(user.id), getMyLook(user.id)]);
+  return (
+    <PanelShell userName={user.fullName} brand={brand} face={look.faceUrl}>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <Eyebrow>{org.name} · PLUS</Eyebrow>
+          <h1 className="mt-2 font-display text-3xl font-semibold leading-tight">MANDO After Party</h1>
+          <p className="mt-2 max-w-xl text-ink-muted">
+            El cierre de cuentas de cada evento: se abre solo cuando el evento termina y se cierra cuando todo queda en cero y el cliente recibe su informe.
+            La marca es la de tu productora.
+          </p>
+        </div>
+        <Link href="/panel" className={buttonGhost}>
+          Volver al panel
+        </Link>
+      </div>
+      <div className="mt-6 max-w-2xl">
+        <SettingsForm
+          orgId={org.id}
+          enabled={settings?.enabled ?? false}
+          currency={settings?.currency ?? "PEN"}
+          igvRate={Number(settings?.igv_rate ?? 0.18)}
+          autoApprove={Number(settings?.auto_approve_below ?? 100)}
+          noReceiptMax={Number(settings?.no_receipt_max ?? 50)}
+          closeHours={settings?.close_hours ?? 72}
+          categories={settings?.categories ?? DEFAULT_CATEGORIES}
+          methods={settings?.payment_methods ?? DEFAULT_METHODS}
+        />
+      </div>
+    </PanelShell>
+  );
+}

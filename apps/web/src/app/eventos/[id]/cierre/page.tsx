@@ -115,6 +115,17 @@ export default async function ClosingPage({ params }: { params: Promise<{ id: st
         </Link>
       )}
 
+      {isTeam && closed && (
+        // Decisión 151: al cerrar el evento se abre el After Party (cuentas del equipo).
+        <Link href={`/eventos/${id}/after-party`} className="no-imprimir mt-3 flex items-center gap-4 rounded-card border border-gold-300/60 bg-surface-100 p-4">
+          <span className="min-w-0 flex-1">
+            <span className="block font-display text-xl font-bold leading-tight">After Party</span>
+            <span className="mt-0.5 block text-base text-ink-muted">Cierra las cuentas: gastos, reparto, pagos, proveedores, retro e informe al cliente.</span>
+          </span>
+          <span aria-hidden className="text-2xl text-gold-300">→</span>
+        </Link>
+      )}
+
       {closing.publishUrl && (
         <Card className="mt-3">
           <p className="font-mono text-xs uppercase tracking-[0.16em] text-ink-muted">Publicado</p>
