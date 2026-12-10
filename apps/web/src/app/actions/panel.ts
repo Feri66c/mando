@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isVisibility } from "@mando/core/command";
 import { DEFAULT_CARGOS, getTemplate, invitationMessage, parseTemplate, validateTemplate } from "@mando/core/event-types";
 import { headers } from "next/headers";
+import { normalizePhone, prettyPhone } from "@mando/core/whatsapp";
 import { withDocuments } from "@mando/core/requirements";
 import { CUSTOM_KIND, checkCustom, composeCustomTemplate } from "@mando/core/custom-event";
 import { formatDate, pickZone, zonedDateTimeToIso } from "@mando/core/time";
@@ -336,6 +337,9 @@ export async function inviteMember(_prev: PanelState, formData: FormData): Promi
   if (/[,;\s]/.test(email))
     return { ok: false, error: "En «Correo» va solo la persona que recibe el mando. A los demás ponlos en «Con copia»." };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: "Escribe un correo válido." };
+  const whatsappRaw = text(formData, "whatsapp");
+  const whatsapp = whatsappRaw ? normalizePhone(whatsappRaw) : null;
+  if (whatsappRaw && !whatsapp) return { ok: false, error: "Escribe un WhatsApp válido, por ejemplo 987 654 321." };
   const copies = parseCopyList(text(formData, "con_copia"), email);
   if (copies.invalid.length)
     return { ok: false, error: `En «Con copia» esto no es un correo: ${copies.invalid.slice(0, 3).join(", ")}. Sepáralos con coma.` };
@@ -375,6 +379,19 @@ export async function inviteMember(_prev: PanelState, formData: FormData): Promi
     if (!joined && canSendMail()) {
       const sent = await mailInvitation({ email, name, title, eventName, inviter: by });
       if (sent) message = `Listo: le mandamos la invitación por correo a ${name} (${email}).`;
+    }
+    // WhatsApp (decisión 158): si escribiste su número y MANDO tiene WhatsApp conectado, también sale por ahí.
+    const invitationId = (data as { invitation_id?: string } | null)?.invitation_id;
+    if (!joined && whatsapp && invitationId) {
+      const h = await headers();
+      const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
+      const { data: wa } = await supabase.rpc("send_whatsapp_invitation", {
+        p_invitation: invitationId,
+        p_phone: whatsapp,
+        p_inviter: by ?? "El equipo de producción",
+        p_link: `https://${host}/ingresar?correo=${encodeURIComponent(email)}`,
+      });
+      if (wa === true) message += ` También salió por WhatsApp al ${prettyPhone(whatsapp)}.`;
     }
     if (copies.emails.length) {
       // Los «con copia» solo reciben un aviso: no entran a MANDO ni ven nada del evento.

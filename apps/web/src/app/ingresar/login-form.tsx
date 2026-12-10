@@ -11,15 +11,16 @@ const primary =
   "min-h-11 w-full rounded-card bg-navy-800 px-4 font-display text-base font-semibold text-ink-inverse hover:bg-navy-950 disabled:opacity-60";
 const secondary = "min-h-11 w-full rounded-card px-4 text-sm font-medium text-navy-700 underline-offset-4 hover:underline";
 
-export function LoginForm({ returnTo, initialEmail = "" }: { returnTo: string; initialEmail?: string }) {
+export function LoginForm({ returnTo, initialEmail = "", whatsapp = false }: { returnTo: string; initialEmail?: string; whatsapp?: boolean }) {
   const [state, action, pending] = useActionState(signIn, { ...initial, email: initialEmail });
 
   return (
     <form action={action} className="space-y-4" noValidate>
       <input type="hidden" name="volver" value={returnTo} />
-      {state.step === "code" ? (
+      {state.step === "code" || state.step === "phone-code" ? (
         <>
           <input type="hidden" name="email" value={state.email} />
+          {state.step === "phone-code" && <input type="hidden" name="phone" value={state.phone ?? ""} />}
           {state.notice && <p className="text-sm text-ink">{state.notice}</p>}
           <div className="space-y-1.5">
             <label htmlFor="code" className="block text-sm font-medium text-ink">
@@ -38,6 +39,26 @@ export function LoginForm({ returnTo, initialEmail = "" }: { returnTo: string; i
             />
           </div>
         </>
+      ) : state.step === "phone" ? (
+        <div className="space-y-1.5">
+          <input type="hidden" name="email" value={state.email} />
+          <label htmlFor="phone" className="block text-sm font-medium text-ink">
+            Tu WhatsApp
+          </label>
+          <input
+            id="phone"
+            name="phone"
+            type="tel"
+            autoComplete="tel"
+            inputMode="tel"
+            placeholder="987 654 321"
+            required
+            autoFocus
+            defaultValue={state.phone ?? ""}
+            className={field}
+          />
+          <p className="text-xs text-ink-muted">Si tu número no es de Perú, escríbelo con + y el código del país.</p>
+        </div>
       ) : (
         <div className="space-y-1.5">
           <label htmlFor="email" className="block text-sm font-medium text-ink">
@@ -73,8 +94,36 @@ export function LoginForm({ returnTo, initialEmail = "" }: { returnTo: string; i
           <button type="submit" name="intent" value="send-code" disabled={pending} className={primary}>
             {pending ? "Enviando…" : "Mándame un código"}
           </button>
+          {whatsapp && (
+            <button type="submit" name="intent" value="use-whatsapp" formNoValidate className={secondary}>
+              Recibir el código por WhatsApp
+            </button>
+          )}
           <button type="submit" name="intent" value="use-password" formNoValidate className={secondary}>
             Entrar con contraseña
+          </button>
+        </>
+      )}
+      {state.step === "phone" && (
+        <>
+          <button type="submit" name="intent" value="send-whatsapp" disabled={pending} className={primary}>
+            {pending ? "Enviando…" : "Mándame el código por WhatsApp"}
+          </button>
+          <button type="submit" name="intent" value="use-code" formNoValidate className={secondary}>
+            Mejor con mi correo
+          </button>
+        </>
+      )}
+      {state.step === "phone-code" && (
+        <>
+          <button type="submit" name="intent" value="verify-whatsapp" disabled={pending} className={primary}>
+            {pending ? "Entrando…" : "Entrar"}
+          </button>
+          <button type="submit" name="intent" value="send-whatsapp" formNoValidate className={secondary}>
+            Mándame otro código
+          </button>
+          <button type="submit" name="intent" value="use-code" formNoValidate className={secondary}>
+            Mejor con mi correo
           </button>
         </>
       )}

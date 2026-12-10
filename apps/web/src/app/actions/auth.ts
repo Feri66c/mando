@@ -2,13 +2,18 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { normalizePhone, prettyPhone } from "@mando/core/whatsapp";
 
 export type SignInState = {
   error: string | null;
   email: string;
-  /** "email": pedir correo · "code": escribir el código · "password": entrar con contraseña. */
-  step: "email" | "code" | "password";
+  /**
+   * "email": pedir correo · "code": escribir el código · "password": entrar con contraseña ·
+   * "phone": pedir el WhatsApp · "phone-code": escribir el código que llegó por WhatsApp (decisión 158).
+   */
+  step: "email" | "code" | "password" | "phone" | "phone-code";
   notice?: string;
+  phone?: string;
 };
 
 /** Solo se aceptan rutas internas para volver después de iniciar sesión. */
@@ -51,8 +56,11 @@ export async function signIn(prev: SignInState, formData: FormData): Promise<Sig
   const intent = String(formData.get("intent") ?? "send-code");
   const email = String(formData.get("email") ?? prev.email ?? "").trim().toLowerCase();
 
+  const phone = normalizePhone(String(formData.get("phone") ?? prev.phone ?? "")) ?? "";
+
   if (intent === "use-password") return { error: null, email, step: "password" };
   if (intent === "use-code") return { error: null, email, step: "email" };
+  if (intent === "use-whatsapp") return { error: null, email, phone, step: "phone" };
 
   const supabase = await createClient();
   if (!supabase) return { error: NOT_CONNECTED, email, step: prev.step };
@@ -81,6 +89,36 @@ export async function signIn(prev: SignInState, formData: FormData): Promise<Sig
     if (token.length !== 6) return { error: "El código tiene 6 dígitos.", email, step: "code" };
     const { error } = await supabase.auth.verifyOtp({ email, token, type: "email" });
     if (error) return { error: "El código no es correcto o ya venció. Pide uno nuevo.", email, step: "code" };
+    redirect(await afterSignIn(supabase, safeReturnPath(formData.get("volver"))));
+  }
+
+  if (intent === "send-whatsapp") {
+    if (!phone) return { error: "Escribe tu número de WhatsApp, por ejemplo 987 654 321.", email, phone, step: "phone" };
+    // Solo entra por WhatsApp quien ya activó su número en «Mi perfil»: nunca se crea una cuenta nueva aquí.
+    const { error } = await supabase.auth.signInWithOtp({ phone, options: { shouldCreateUser: false, channel: "sms" } });
+    if (error) {
+      const msg = error.message.toLowerCase();
+      const tooMany = error.status === 429 || msg.includes("rate") || msg.includes("seconds");
+      const notReady = msg.includes("whatsapp") || msg.includes("provider") || msg.includes("hook") || msg.includes("unsupported");
+      return {
+        error: tooMany
+          ? "Pediste muchos códigos seguidos. Espera un minuto y vuelve a intentar."
+          : notReady
+            ? "El código por WhatsApp todavía no está disponible. Entra con tu correo."
+            : "Ese número no está activado en MANDO. Entra con tu correo y actívalo en «Mi perfil».",
+        email,
+        phone,
+        step: "phone",
+      };
+    }
+    return { error: null, email, phone, step: "phone-code", notice: `Te mandamos un código de 6 dígitos por WhatsApp al ${prettyPhone(phone)}.` };
+  }
+
+  if (intent === "verify-whatsapp") {
+    const token = String(formData.get("code") ?? "").replace(/\D/g, "");
+    if (token.length !== 6) return { error: "El código tiene 6 dígitos.", email, phone, step: "phone-code" };
+    const { error } = await supabase.auth.verifyOtp({ phone, token, type: "sms" });
+    if (error) return { error: "El código no es correcto o ya venció. Pide uno nuevo.", email, phone, step: "phone-code" };
     redirect(await afterSignIn(supabase, safeReturnPath(formData.get("volver"))));
   }
 

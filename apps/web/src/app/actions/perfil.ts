@@ -11,6 +11,7 @@ import { profileFilePath } from "@mando/core/command";
 import type { CierreState } from "./cierre";
 
 import { MODE_COOKIE } from "@/lib/modo";
+import { normalizePhone, prettyPhone } from "@mando/core/whatsapp";
 
 function friendly(error: unknown): string {
   const message = error instanceof Error ? error.message : String((error as { message?: string })?.message ?? error);
@@ -78,4 +79,53 @@ export async function setLookAction(input: { showAvatar?: boolean; mode?: string
   }
   refresh();
   return { ok: true, error: null, message: "Guardado." };
+}
+
+// ---------- WhatsApp (decisión 158) ----------
+
+export type WhatsappState = { step: "phone" | "code" | "done"; phone: string; error: string | null; message?: string };
+
+/** Paso 1: la persona escribe su número y le llega un código por WhatsApp para confirmar que es suyo. */
+export async function whatsappStartAction(_prev: WhatsappState, formData: FormData): Promise<WhatsappState> {
+  const phone = normalizePhone(String(formData.get("phone") ?? ""));
+  if (!phone) return { step: "phone", phone: "", error: "Escribe tu número de WhatsApp, por ejemplo 987 654 321." };
+  try {
+    const { supabase } = await session();
+    const { data: ready } = await supabase.rpc("whatsapp_ready");
+    if (ready !== true) return { step: "phone", phone, error: "MANDO todavía no tiene WhatsApp conectado. Pruébalo más tarde." };
+    const { error } = await supabase.auth.updateUser({ phone });
+    if (error) {
+      const msg = error.message.toLowerCase();
+      if (error.status === 429 || msg.includes("rate") || msg.includes("seconds"))
+        return { step: "phone", phone, error: "Pediste muchos códigos seguidos. Espera un minuto y vuelve a intentar." };
+      if (msg.includes("already") || msg.includes("registered") || msg.includes("exists"))
+        return { step: "phone", phone, error: "Ese número ya está activado en otra cuenta de MANDO." };
+      return { step: "phone", phone, error: "No pudimos mandar el código por WhatsApp. Revisa el número e intenta de nuevo." };
+    }
+    return { step: "code", phone, error: null, message: `Te mandamos un código por WhatsApp al ${prettyPhone(phone)}.` };
+  } catch (e) {
+    return { step: "phone", phone, error: friendly(e) };
+  }
+}
+
+/** Paso 2: con el código, el número queda activado. Desde ahí puede entrar a MANDO con su WhatsApp. */
+export async function whatsappConfirmAction(prev: WhatsappState, formData: FormData): Promise<WhatsappState> {
+  if (formData.get("intent") === "otro") return { step: "phone", phone: prev.phone, error: null };
+  const token = String(formData.get("code") ?? "").replace(/\D/g, "");
+  if (token.length !== 6) return { ...prev, step: "code", error: "El código tiene 6 dígitos." };
+  try {
+    const { supabase, me } = await session();
+    const { error } = await supabase.auth.verifyOtp({ phone: prev.phone, token, type: "phone_change" });
+    if (error) return { ...prev, step: "code", error: "El código no es correcto o ya venció. Pide uno nuevo." };
+    await supabase.from("profiles").update({ phone: prev.phone }).eq("id", me); // si la regla no lo deja, no pasa nada
+  } catch (e) {
+    return { ...prev, step: "code", error: friendly(e) };
+  }
+  refresh();
+  return { step: "done", phone: prev.phone, error: null, message: `Listo. Ya puedes entrar a MANDO con tu WhatsApp ${prettyPhone(prev.phone)}.` };
+}
+
+/** Un solo formulario para los dos pasos. */
+export async function whatsappAction(prev: WhatsappState, formData: FormData): Promise<WhatsappState> {
+  return prev.step === "code" ? whatsappConfirmAction(prev, formData) : whatsappStartAction(prev, formData);
 }
