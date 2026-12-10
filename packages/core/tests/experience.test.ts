@@ -73,6 +73,29 @@ describe("minuto a minuto en texto", () => {
     expect(lines.slice(3)).toEqual(["14:00 – 16:00  Prueba de sonido (Sonido)", "20:00 – 23:00  ◆ Show central"]);
   });
 
+  it("si dura varios días, cada día lleva su título (ferias y campañas)", () => {
+    const text = minuteByMinuteText({
+      eventName: "Feria",
+      version: 1,
+      timeZone: "America/Lima",
+      rows: [
+        { title: "Brief", start: "2026-11-29T14:00:00Z", end: "2026-11-29T15:00:00Z" },
+        { title: "Montaje", start: "2026-12-12T14:00:00Z", end: "2026-12-13T02:00:00Z", milestone: true },
+        { title: "Inauguración", start: "2026-12-13T14:00:00Z", end: "2026-12-13T15:00:00Z", milestone: true },
+      ],
+    });
+    expect(text.split("\n").slice(3)).toEqual([
+      "*dom, 29 nov*",
+      "09:00 – 10:00  Brief",
+      "",
+      "*sáb, 12 dic*",
+      "09:00 – 21:00  ◆ Montaje",
+      "",
+      "*dom, 13 dic*",
+      "09:00 – 10:00  ◆ Inauguración",
+    ]);
+  });
+
   it("sin actividades lo dice", () => {
     expect(minuteByMinuteText({ eventName: "Evento", version: 1, rows: [] })).toContain("Aún no hay actividades.");
   });
