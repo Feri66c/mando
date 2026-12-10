@@ -63,3 +63,35 @@ describe("Avisos de retraso y candado de la planificación", () => {
     });
   });
 });
+
+describe("Nombre de la productora", () => {
+  it("lo cambia quien administra la organización; nadie más, y no vacío", async () => {
+    const ORG = "00000000-0000-0000-0000-000000000001";
+    const BACKEND = "00000000-0000-0000-0000-0000000000a2";
+    await db.query("begin");
+    try {
+      const as = async (user: string, sql: string, params: unknown[]) => {
+        await db.query("savepoint s");
+        try {
+          await db.query("set local role authenticated");
+          await db.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: user, role: "authenticated" })]);
+          await db.query(sql, params);
+          await db.query("release savepoint s");
+          return null;
+        } catch (e) {
+          await db.query("rollback to savepoint s");
+          return (e as Error).message;
+        } finally {
+          await db.query("reset role");
+        }
+      };
+      const SET = "select public.set_org_name($1, $2)";
+      expect(await as(PRODUCER, SET, [ORG, "Otra"])).toMatch(/quien la administra/);
+      expect(await as(BACKEND, SET, [ORG, " "])).toMatch(/Escribe el nombre/);
+      expect(await as(BACKEND, SET, [ORG, "  Reel   Producciones "])).toBeNull();
+      expect((await db.query("select name from organizations where id = $1", [ORG])).rows[0].name).toBe("Reel Producciones");
+    } finally {
+      await db.query("rollback");
+    }
+  });
+});

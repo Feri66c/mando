@@ -32,6 +32,11 @@ async function run(fn: string, args: Record<string, unknown>, message: string): 
   return { ok: true, error: null, message };
 }
 
+/** Nombre de la productora (la organización). */
+export async function setOrgNameAction(orgId: string, name: string): Promise<CierreState> {
+  return run("set_org_name", { p_org: orgId, p_name: name.trim() }, "Nombre de la productora guardado.");
+}
+
 /** El logo, si hay, ya se subió al cubo privado; aquí se guarda la marca del mando. */
 export async function setOrgBrandAction(input: {
   orgId: string;

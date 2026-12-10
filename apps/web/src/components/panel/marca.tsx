@@ -3,7 +3,7 @@
 // Mando de marca (decisión 95): «MANDO Momentum» con su logo, y los pedidos especiales de cada mando.
 
 import { useActionState, useRef, useState } from "react";
-import { requestCustomizationAction, setCustomizationStatusAction, setOrgBrandAction } from "@/app/actions/marca";
+import { requestCustomizationAction, setCustomizationStatusAction, setOrgBrandAction, setOrgNameAction } from "@/app/actions/marca";
 import type { CierreState } from "@/app/actions/cierre";
 import { REQUEST_STATUSES, orgLogoPath, type RequestStatus } from "@mando/core/command";
 import { getBrowserClient } from "@/lib/supabase/browser";
@@ -32,11 +32,13 @@ function Feedback({ state }: { state: CierreState }) {
 /** Nombre que acompaña a MANDO, grupo al que pertenece y logo oficial. */
 export function OrgBrandForm({
   orgId,
+  orgName,
   brandName,
   parentName,
   hasLogo,
 }: {
   orgId: string;
+  orgName?: string;
   brandName: string | null;
   parentName: string | null;
   hasLogo: boolean;
@@ -49,6 +51,7 @@ export function OrgBrandForm({
     const name = String(fd.get("marca") ?? "").trim();
     const parent = String(fd.get("grupo") ?? "").trim();
     const clearLogo = fd.get("quitar_logo") === "si";
+    const productora = String(fd.get("productora") ?? "").trim();
     const file = fileRef.current?.files?.[0] ?? null;
     try {
       let logoPath: string | null = null;
@@ -63,6 +66,10 @@ export function OrgBrandForm({
         if (error) throw new Error(/row-level|policy|permission/i.test(error.message) ? "No tienes permiso para subir el logo." : `No se pudo subir: ${error.message}`);
       }
       setState({ ...INITIAL, working: "Guardando…" });
+      if (orgName !== undefined && productora && productora !== orgName) {
+        const renamed = await setOrgNameAction(orgId, productora);
+        if (!renamed.ok) return setState(renamed);
+      }
       setState(await setOrgBrandAction({ orgId, brandName: name, parentName: parent, logoPath, clearLogo }));
       if (fileRef.current) fileRef.current.value = "";
     } catch (e) {
@@ -72,6 +79,15 @@ export function OrgBrandForm({
 
   return (
     <form action={save} className="space-y-3">
+      {orgName !== undefined && (
+        <div>
+          <label htmlFor="org-nombre" className={label}>
+            Nombre de tu productora
+          </label>
+          <input id="org-nombre" name="productora" defaultValue={orgName} required minLength={2} maxLength={80} autoComplete="organization" className={`${inputClass} mt-1.5`} />
+          <p className="mt-1 text-xs text-ink-muted">Sale arriba del panel, en los documentos y en lo que ve tu cliente.</p>
+        </div>
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <label htmlFor="org-marca" className={label}>

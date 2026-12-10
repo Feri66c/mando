@@ -4,6 +4,8 @@
 -- (cubo «after-party», carpeta <evento>/) quedaban guardados sin dueño. Ahora se borran todos.
 -- También: el aviso «no ha empezado» ya no se enciende para una pieza clave que la base no deja empezar
 -- porque falta completar la planificación (se veía en la feria SODIMAC con el timeline bloqueado).
+-- Y: el productor general puede cambiar el nombre de su productora (la cuenta en vivo seguía como
+-- «Productora de ejemplo» y no había cómo cambiarlo desde el panel).
 -- Se puede correr más de una vez. Las piezas 47 (app de iPhone) y 48 (After Party) solo aparecen en el
 -- chequeo si están instaladas.
 
@@ -161,6 +163,25 @@ begin
 end $$;
 revoke execute on function public._evaluate_clock_rules(uuid) from public, anon, authenticated;
 
+-- Nombre de la productora: lo cambia quien la administra (2 a 80 letras).
+create or replace function public.set_org_name(p_org uuid, p_name text) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_name text := nullif(regexp_replace(trim(coalesce(p_name, '')), '\s+', ' ', 'g'), '');
+begin
+  if not public.is_org_admin(p_org) then
+    raise exception 'El nombre de la productora lo cambia quien la administra.' using errcode = '42501';
+  end if;
+  if v_name is null or length(v_name) < 2 then
+    raise exception 'Escribe el nombre de tu productora.' using errcode = '22023';
+  end if;
+  if length(v_name) > 80 then
+    raise exception 'El nombre de la productora es muy largo (máximo 80 letras).' using errcode = '22023';
+  end if;
+  update organizations set name = v_name where id = p_org;
+end $$;
+revoke execute on function public.set_org_name(uuid, text) from public, anon;
+grant execute on function public.set_org_name(uuid, text) to authenticated;
+
 -- Chequeo de piezas: suma la 49
 create or replace function public.mando_check()
 returns table (piece int, name text, installed boolean)
@@ -214,7 +235,7 @@ language sql stable security definer set search_path = public as $$
     (46, 'Mando Cliente',                     to_regclass('public.client_requests') is not null),
     (47, 'App de iPhone',                     public._has_function('delete_my_account')),
     (48, 'After Party',                       to_regclass('public.expenses') is not null),
-    (49, 'Revisión: archivos y avisos',      public._has_function('purge_events', 'after-party'))
+    (49, 'Revisión: archivos y avisos',      public._has_function('purge_events', 'after-party') and public._has_function('set_org_name'))
   ) as t(piece, name, installed)
   where t.piece not in (47, 48) or t.installed
   order by piece

@@ -146,7 +146,7 @@ export default async function PanelPage() {
                 <MandoLockup brand={myOrg} />
               </div>
               <div className="mt-4">
-                <OrgBrandForm orgId={myOrg.id} brandName={myOrg.brandName} parentName={myOrg.parentName} hasLogo={Boolean(myOrg.logoPath)} />
+                <OrgBrandForm orgId={myOrg.id} orgName={myOrg.name} brandName={myOrg.brandName} parentName={myOrg.parentName} hasLogo={Boolean(myOrg.logoPath)} />
               </div>
             </Card>
             <Card>
