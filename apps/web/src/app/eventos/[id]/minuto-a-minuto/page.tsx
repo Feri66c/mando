@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ShareMinute } from "@/components/operacion/minuto";
 import { Empty, PageTitle, SectionTitle } from "@/components/operacion/ui";
 import { minuteByMinuteText, originLabel, type MinuteRow } from "@mando/core/experience";
-import { formatDate, formatTime, zoneLabel } from "@mando/core/time";
+import { formatDate, formatDay, formatTime, zoneLabel, zonedDate } from "@mando/core/time";
 import { getEventContext, getRouteItems, getRouteVersions } from "@/lib/data";
 
 export const metadata: Metadata = { title: "Minuto a minuto" };
@@ -26,6 +26,9 @@ export default async function MinutePage({ params }: { params: Promise<{ id: str
     .map((i) => ({ title: i.title, start: i.currentStart, end: i.currentEnd, area: isTeam ? i.areaName : null, milestone: i.isMilestone, status: i.status }))
     .sort((a, b) => a.start.localeCompare(b.start));
   const version = versions[0]?.version ?? 1;
+  // Ferias y campañas: si el plan cae en más de un día, cada día lleva su título.
+  const multiDay = new Set(rows.map((r) => zonedDate(r.start, tz))).size > 1;
+  const dayStarts = new Set(rows.flatMap((r, i) => (i === 0 || zonedDate(rows[i - 1].start, tz) !== zonedDate(r.start, tz) ? [i] : [])));
   const text = minuteByMinuteText({ eventName: event.name, version, rows, timeZone: tz });
 
   return (
@@ -50,7 +53,12 @@ export default async function MinutePage({ params }: { params: Promise<{ id: str
         </div>
       ) : (
         <ol className="mt-4 grid gap-1.5" aria-label="Minuto a minuto vigente">
-          {rows.map((r, i) => (
+          {rows.map((r, i) => [
+            multiDay && dayStarts.has(i) ? (
+              <li key={`dia-${i}`} className={`${i === 0 ? "" : "mt-3 "}font-mono text-xs font-semibold uppercase tracking-wider text-gold-300`}>
+                {formatDay(r.start, tz)}
+              </li>
+            ) : null,
             <li key={`${r.start}-${i}`} className="flex items-baseline gap-3 rounded-card bg-surface-100 px-4 py-3">
               <span className="w-[108px] shrink-0 font-mono text-sm font-medium">
                 {formatTime(r.start, tz)} – {formatTime(r.end, tz)}
@@ -66,8 +74,8 @@ export default async function MinutePage({ params }: { params: Promise<{ id: str
                 </span>
                 {r.area && <span className="block text-xs text-ink-muted">{r.area}</span>}
               </span>
-            </li>
-          ))}
+            </li>,
+          ])}
         </ol>
       )}
 

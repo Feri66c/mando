@@ -3,7 +3,7 @@
 // Mando de marca (decisión 95): «MANDO Momentum» con su logo, y los pedidos especiales de cada mando.
 
 import { useActionState, useRef, useState } from "react";
-import { requestCustomizationAction, setCustomizationStatusAction, setOrgBrandAction } from "@/app/actions/marca";
+import { requestCustomizationAction, setCustomizationStatusAction, setOrgBrandAction, setOrgNameAction } from "@/app/actions/marca";
 import type { CierreState } from "@/app/actions/cierre";
 import { REQUEST_STATUSES, orgLogoPath, type RequestStatus } from "@mando/core/command";
 import { getBrowserClient } from "@/lib/supabase/browser";
@@ -29,14 +29,19 @@ function Feedback({ state }: { state: CierreState }) {
   return null;
 }
 
+/** Nombre de muestra con el que nace la productora: hay que reemplazarlo. */
+const PLACEHOLDER_ORG = /^\s*productora de (ejemplo|prueba)\s*$/i;
+
 /** Nombre que acompaña a MANDO, grupo al que pertenece y logo oficial. */
 export function OrgBrandForm({
   orgId,
+  orgName,
   brandName,
   parentName,
   hasLogo,
 }: {
   orgId: string;
+  orgName?: string;
   brandName: string | null;
   parentName: string | null;
   hasLogo: boolean;
@@ -49,6 +54,7 @@ export function OrgBrandForm({
     const name = String(fd.get("marca") ?? "").trim();
     const parent = String(fd.get("grupo") ?? "").trim();
     const clearLogo = fd.get("quitar_logo") === "si";
+    const productora = String(fd.get("productora") ?? "").trim();
     const file = fileRef.current?.files?.[0] ?? null;
     try {
       let logoPath: string | null = null;
@@ -63,6 +69,13 @@ export function OrgBrandForm({
         if (error) throw new Error(/row-level|policy|permission/i.test(error.message) ? "No tienes permiso para subir el logo." : `No se pudo subir: ${error.message}`);
       }
       setState({ ...INITIAL, working: "Guardando…" });
+      if (orgName !== undefined && (!productora || PLACEHOLDER_ORG.test(productora))) {
+        return setState({ ok: false, error: "Escribe el nombre de tu productora en la línea subrayada." });
+      }
+      if (orgName !== undefined && productora !== orgName) {
+        const renamed = await setOrgNameAction(orgId, productora);
+        if (!renamed.ok) return setState(renamed);
+      }
       setState(await setOrgBrandAction({ orgId, brandName: name, parentName: parent, logoPath, clearLogo }));
       if (fileRef.current) fileRef.current.value = "";
     } catch (e) {
@@ -72,6 +85,31 @@ export function OrgBrandForm({
 
   return (
     <form action={save} className="space-y-3">
+      {orgName !== undefined && (
+        <div>
+          <label htmlFor="org-nombre" className={label}>
+            Nombre de tu productora
+          </label>
+          {/* Línea subrayada para completar (decisión 155): sin nombre real no se guarda. */}
+          <input
+            id="org-nombre"
+            name="productora"
+            defaultValue={PLACEHOLDER_ORG.test(orgName) ? "" : orgName}
+            placeholder="Nombre de la productora"
+            required
+            minLength={2}
+            maxLength={80}
+            autoComplete="organization"
+            aria-describedby="org-nombre-nota"
+            className="mt-1.5 block w-full border-0 border-b-2 border-dashed border-gold-300 bg-transparent px-1 py-2 font-display text-xl font-semibold text-ink placeholder:font-normal placeholder:text-ink-muted focus:border-solid focus:outline-none"
+          />
+          <p id="org-nombre-nota" className={`mt-1 text-xs ${PLACEHOLDER_ORG.test(orgName) ? "font-semibold text-gold-300" : "text-ink-muted"}`}>
+            {PLACEHOLDER_ORG.test(orgName)
+              ? "Complétalo: sin el nombre de tu productora no se guarda la marca. Puedes cambiarlo cuando quieras."
+              : "Sale arriba del panel, en los documentos y en lo que ve tu cliente."}
+          </p>
+        </div>
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <label htmlFor="org-marca" className={label}>

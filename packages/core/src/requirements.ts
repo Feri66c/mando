@@ -137,3 +137,26 @@ export function validateCatalog(): string[] {
   if (!CONFIG.declaracion_jurada.trim()) problems.push("Falta el texto de la declaración jurada.");
   return problems;
 }
+
+/**
+ * El próximo documento que vence (decisión 157): un solo plazo en la cabecera.
+ * Cuenta solo los pendientes de antes del evento; los de después (facturas, cobranza) no van a la fecha tope.
+ * Cada documento vence en su propio plazo o en la fecha tope, lo que llegue primero.
+ */
+export function nextRequirementDue(
+  reqs: readonly { id: string; title: string; status: RequirementStatus; dueAt: string | null }[],
+  cap: string | null,
+  startsAt: string | null,
+  now: Date,
+): { title: string; dueAt: string; overdue: number; pending: number } | null {
+  const pre = reqs.filter((r) => r.status === "pending" && !(r.dueAt && startsAt && r.dueAt > startsAt));
+  const dated = pre
+    .map((r) => ({ title: r.title, dueAt: [r.dueAt, cap].filter((d): d is string => Boolean(d)).sort()[0] }))
+    .filter((r): r is { title: string; dueAt: string } => Boolean(r.dueAt));
+  if (dated.length === 0) return null;
+  const overdue = dated.filter((r) => new Date(r.dueAt) < now).length;
+  // Si hay vencidos, el que manda es el próximo que todavía se puede salvar; si todos vencieron, el más antiguo.
+  const sorted = [...dated].sort((a, b) => a.dueAt.localeCompare(b.dueAt));
+  const next = sorted.find((r) => new Date(r.dueAt) >= now) ?? sorted[0];
+  return { ...next, overdue, pending: pre.length };
+}

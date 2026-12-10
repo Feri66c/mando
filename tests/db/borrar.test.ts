@@ -100,6 +100,25 @@ describe("Borrar para siempre", () => {
     });
   });
 
+  it("se lleva también los archivos del evento: fotos, documentos y comprobantes; los de otros eventos quedan", async () => {
+    await scenario(async ({ admin, asUser }) => {
+      const backend = asUser(USERS.backend);
+      const a = (await backend(CREATE, [ORG, SAMPLING])).rows[0].id;
+      await admin("insert into storage.buckets (id, name) values ('after-party', 'after-party') on conflict do nothing");
+      const files: [string, string][] = [
+        ["evidences", `${a}/foto.jpg`],
+        ["documentos", `${a}/archivo/contrato.pdf`],
+        ["after-party", `${a}/boleta.jpg`],
+        ["documentos", `${EVENT}/archivo/otro.pdf`],
+      ];
+      for (const [bucket, name] of files) await admin("insert into storage.objects (bucket_id, name) values ($1, $2)", [bucket, name]);
+      await backend(TRASH, [a]);
+      await backend(PURGE, [[a], "ELIMINAR"]);
+      const left = (await admin("select bucket_id, name from storage.objects where name like $1 or name like $2 order by name", [`${a}/%`, `${EVENT}/archivo/%`])).rows;
+      expect(left).toEqual([{ bucket_id: "documentos", name: `${EVENT}/archivo/otro.pdf` }]);
+    });
+  });
+
   it("si uno de los elegidos no se puede, no se borra ninguno", async () => {
     await scenario(async ({ admin, asUser }) => {
       const backend = asUser(USERS.backend);

@@ -5,7 +5,7 @@ import { AddRequirementForm, RequirementPlanForm, RequirementStatusButton, Requi
 import { DeadlineClock, DeadlineReminder } from "@/components/operacion/plazo";
 import { Card, PageTitle, SectionTitle, buttonSecondary } from "@/components/operacion/ui";
 import { whatsappLink } from "@mando/core/guests";
-import { REQUIREMENT_CATEGORIES, dueLabel, dueState, requirementCap, requirementReminder, type DueState } from "@mando/core/requirements";
+import { REQUIREMENT_CATEGORIES, dueLabel, dueState, nextRequirementDue, requirementCap, requirementReminder, type DueState } from "@mando/core/requirements";
 import { formatDate, formatTime, zonedDate } from "@mando/core/time";
 import { delegationMarks, getDelegations, getEventContext, getRequirements, getTeam } from "@/lib/data";
 import { DelegadoMarca } from "@/components/operacion/delegado-marca";
@@ -49,6 +49,11 @@ export default async function RequirementsPage({ params }: { params: Promise<{ i
   const capLabel = cap ? `${formatDate(cap, event.timezone)}, ${formatTime(cap, event.timezone)}` : "";
   const capDate = cap ? zonedDate(cap, event.timezone) : undefined;
   const pendingCount = applicable.length - done;
+  // Un solo plazo en la cabecera: el próximo documento que vence (decisión 157).
+  const nextDue = nextRequirementDue(requirements, cap, event.startsAt, now);
+  const next = nextDue
+    ? { title: nextDue.title, dueIso: nextDue.dueAt, dueLabel: `${formatDate(nextDue.dueAt, event.timezone)}, ${formatTime(nextDue.dueAt, event.timezone)}`, overdue: nextDue.overdue }
+    : null;
   const mandatoryPending = applicable.filter((r) => r.mandatory && r.status !== "done").length;
   const LEDS = Math.max(applicable.length, 1);
   const groups = REQUIREMENT_CATEGORIES.map((c) => ({ ...c, items: requirements.filter((r) => r.category === c.clave) })).filter((g) => g.items.length > 0);
@@ -61,7 +66,7 @@ export default async function RequirementsPage({ params }: { params: Promise<{ i
         <p className="mt-1 text-[15px] leading-snug">
           No importa qué documento llega primero, pero <strong>todos deben quedar visados</strong>. El cliente no ve esta pantalla.
         </p>
-        {cap && <DeadlineClock capIso={cap} capLabel={capLabel} pending={pendingCount} extended={extended} />}
+        {cap && <DeadlineClock capIso={cap} capLabel={capLabel} pending={nextDue?.pending ?? 0} extended={extended} next={next} />}
         {applicable.length > 0 && (
           <>
             <div className="leds mt-4" role="img" aria-label={`${done} de ${applicable.length} documentos listos`}>
@@ -83,7 +88,7 @@ export default async function RequirementsPage({ params }: { params: Promise<{ i
           Delegar documentos a un tramitador
         </Link>
       )}
-      {cap && <DeadlineReminder eventId={id} capIso={cap} capLabel={capLabel} pending={pendingCount} mandatoryPending={mandatoryPending} extended={extended} />}
+      {cap && <DeadlineReminder eventId={id} capIso={next?.dueIso ?? cap} capLabel={capLabel} nextLabel={next ? `${next.title}, ${next.dueLabel}` : undefined} pending={pendingCount} mandatoryPending={mandatoryPending} extended={extended} />}
 
       {groups.map((g) => (
         <section key={g.clave} className="categoria" data-categoria={g.clave}>

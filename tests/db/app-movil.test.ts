@@ -282,8 +282,11 @@ describe("Reglas de reloj en el servidor", () => {
 
   it("no tocan eventos lejanos en el tiempo", async () => {
     await scenario(async ({ admin }) => {
+      // El evento y sus plazos quedan a dos meses (no depende de la fecha del seed, que con el tiempo se acerca).
+      await admin(`update events set starts_at = now() + interval '60 days', ends_at = now() + interval '61 days' where id = $1`, [EVENT]);
       await admin(`update route_items set current_start = now() - interval '20 minutes' where id = $1`, [ITEM.montaje]);
-      expect((await one(admin, `select public.run_clock_rules_all() as n`)).n).toBe(0); // el evento del seed es en diciembre
+      await admin(`update event_requirements set due_at = due_at + interval '60 days' where event_id = $1`, [EVENT]);
+      expect((await one(admin, `select public.run_clock_rules_all() as n`)).n).toBe(0);
     });
   });
 

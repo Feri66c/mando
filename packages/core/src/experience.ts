@@ -1,7 +1,7 @@
 // Minuto a minuto, origen de los cambios y People Experience (decisiones 65 a 69).
 // El índice explica el resultado del evento con datos. Lo ajustable vive en config/people-experience.json.
 import config from "../../../config/people-experience.json";
-import { formatDate, formatTime } from "./time";
+import { formatDate, formatDay, formatTime, zonedDate } from "./time";
 
 export type ChangeOrigin = "cliente" | "produccion" | "eventualidad";
 export type MomentTag = "wow" | "eventualidad";
@@ -107,10 +107,20 @@ export function minuteByMinuteText(input: { eventName: string; version: number; 
   const rows = input.rows.filter((r) => r.status !== "cancelled").sort((a, b) => a.start.localeCompare(b.start));
   const head = [`*${input.eventName}*`, `Minuto a minuto · versión ${input.version}${rows[0] ? ` · ${formatDate(rows[0].start, input.timeZone)}` : ""}`];
   if (input.note) head.push(input.note);
-  const lines = rows.map((r) => {
+  // Si las actividades caen en más de un día (ferias, campañas), cada día lleva su título.
+  const multiDay = new Set(rows.map((r) => zonedDate(r.start, input.timeZone))).size > 1;
+  const lines: string[] = [];
+  let day = "";
+  for (const r of rows) {
+    const d = zonedDate(r.start, input.timeZone);
+    if (multiDay && d !== day) {
+      if (day) lines.push("");
+      lines.push(`*${formatDay(r.start, input.timeZone)}*`);
+      day = d;
+    }
     const time = `${formatTime(r.start, input.timeZone)} – ${formatTime(r.end, input.timeZone)}`;
-    return `${time}  ${r.milestone ? "◆ " : ""}${r.title}${r.area ? ` (${r.area})` : ""}`;
-  });
+    lines.push(`${time}  ${r.milestone ? "◆ " : ""}${r.title}${r.area ? ` (${r.area})` : ""}`);
+  }
   return [...head, "", ...(lines.length > 0 ? lines : ["Aún no hay actividades."])].join("\n");
 }
 
