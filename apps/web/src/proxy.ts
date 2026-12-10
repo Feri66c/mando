@@ -4,7 +4,8 @@ import { getSupabaseConfig } from "@/lib/supabase/config";
 
 // /api/avisos y /api/costos/procesar los llama la base de datos, sin sesión: se protegen con su propia clave compartida.
 // /delegado/<clave> lo abre el tramitador sin cuenta: la base solo le muestra lo de esa clave (decisión 119).
-const PUBLIC_PATHS = ["/ingresar", "/api/avisos", "/api/costos/procesar", "/delegado"];
+// /after-party/<clave> lo abre el freelance sin cuenta: solo ve su saldo (decisión 151).
+const PUBLIC_PATHS = ["/ingresar", "/api/avisos", "/api/costos/procesar", "/delegado", "/after-party"];
 
 /** Refresca la sesión de Supabase en cada pedido y manda a /ingresar a quien no inició sesión. */
 export async function proxy(request: NextRequest) {

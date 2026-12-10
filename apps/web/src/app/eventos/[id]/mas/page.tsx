@@ -29,6 +29,7 @@ export default async function MorePage({ params }: { params: Promise<{ id: strin
     { href: `${base}/equipo`, label: "Equipo", hint: "El organigrama vivo: quién responde a quién, con cara, cargo y área." },
     { href: `${base}/creditos`, label: "Créditos", hint: "Todo el equipo por jerarquía y área, como el final de una película. PDF y WhatsApp." },
     { href: `${base}/cierre`, label: "Estrellas y cierre", hint: "Cómo va el evento, los no negociables y el informe para guardar en PDF." },
+    { href: `${base}/after-party`, label: "After Party", hint: "Al terminar: gastos, reparto, cuentas claras, proveedores, retro e informe al cliente. Privado." },
     { href: `${base}/aprendizajes`, label: isTeam ? "Aprendizajes" : "Ficha de satisfacción", hint: isTeam ? "Lo que te llevas de este evento, en seis puntos." : "Cuéntanos qué impresión te deja el evento." },
     { href: `${base}/planificacion`, label: "Planificación", hint: "Los 5 elementos: legal, personal, técnico, presupuesto y aprobaciones. Desbloquean el timeline." },
     { href: `${base}/aprobaciones`, label: "Aprobaciones", hint: "Casting, uniforme, utilería y referencias: el cliente aprueba antes de empezar." },
@@ -64,6 +65,7 @@ export default async function MorePage({ params }: { params: Promise<{ id: strin
     { href: `${base}/momentos`, label: "Momentos críticos", hint: "Prueba de sonido, montaje, puertas: prometido contra entregado." },
     { href: `${base}/bitacora`, label: "Bitácora", hint: "Lo que pasó en tu mando. No se edita ni se borra." },
     { href: `${base}/aprendizajes`, label: "Aprendizajes", hint: "Lo que te llevas de este evento, en seis puntos." },
+    { href: `${base}/after-party`, label: "After Party", hint: "Tus gastos del evento y tu saldo, si te invitaron." },
     { href: "/eventos", label: "Mis eventos", hint: "Cambiar de evento." },
   ];
   const links = !isTeam ? express : full ? team : submando;
