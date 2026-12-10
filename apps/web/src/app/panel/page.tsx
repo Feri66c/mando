@@ -46,6 +46,9 @@ export default async function PanelPage() {
           <Link href="/panel/after-party" className={buttonGhost}>
             After Party
           </Link>
+          <Link href="/panel/whatsapp" className={buttonGhost}>
+            WhatsApp
+          </Link>
           <a href="#backends" className={buttonGhost}>
             Crear nuevo backend
           </a>

@@ -45,6 +45,13 @@ export function InviteForm({
         <p className="text-sm text-ink-muted">Solo la persona que recibe el mando.</p>
       </div>
       <div className="space-y-1.5">
+        <label htmlFor="inv-whatsapp" className={label}>
+          WhatsApp <span className="font-normal text-ink-muted">(opcional)</span>
+        </label>
+        <input id="inv-whatsapp" name="whatsapp" type="tel" inputMode="tel" maxLength={30} autoComplete="off" placeholder="987 654 321" className={inputClass} />
+        <p className="text-sm text-ink-muted">Si MANDO tiene WhatsApp conectado, la invitación también le llega por WhatsApp.</p>
+      </div>
+      <div className="space-y-1.5">
         <label htmlFor="inv-copia" className={label}>
           Con copia <span className="font-normal text-ink-muted">(opcional)</span>
         </label>
