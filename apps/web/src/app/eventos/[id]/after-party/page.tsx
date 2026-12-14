@@ -4,17 +4,28 @@ import { notFound } from "next/navigation";
 import { balanceWords, readyToClose, soles } from "@mando/core/after-party";
 import { formatDate, formatTime } from "@mando/core/time";
 import { getEventContext } from "@/lib/data";
-import { getApSummary, getExpenses } from "@/lib/after-party";
+import { headers } from "next/headers";
+import { getApSummary, getEventOrg, getExpenses, getOrgPeople, getPartyView } from "@/lib/after-party";
+import { PartyHome } from "@/components/after-party/party-home";
 import { buttonPrimary } from "@/components/operacion/ui";
 import { Countdown, ExpenseChip } from "@/components/after-party/ui";
 
 export const metadata: Metadata = { title: "After Party" };
 
-export default async function AfterPartyHome({ params }: { params: Promise<{ id: string }> }) {
+export default async function AfterPartyHome({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ item?: string }> }) {
   const { id } = await params;
   const ctx = await getEventContext(id);
   const s = await getApSummary(id);
   if (!ctx || !s.open) notFound();
+  // Modo fiesta (decisión 160): la reunión del equipo, en una sola pantalla.
+  const party = await getPartyView(id);
+  if (party) {
+    const [{ item }, org, h] = await Promise.all([searchParams, getEventOrg(id), headers()]);
+    const invited = new Set(party.members.map((m) => m.profile).filter(Boolean));
+    const team = party.role === "aprueba" && org ? (await getOrgPeople(org)).filter((p) => !invited.has(p.id)) : [];
+    const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host") ?? ""}`;
+    return <PartyHome party={party} eventId={id} timezone={ctx.event.timezone} team={team} origin={origin} itemId={item ?? null} />;
+  }
   const tz = ctx.event.timezone;
   const mine = s.balances.find((b) => b.member === s.me)?.balance ?? 0;
   const expenses = await getExpenses(id);
