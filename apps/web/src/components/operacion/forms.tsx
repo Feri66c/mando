@@ -441,7 +441,7 @@ export function CreateMomentForm({
             }}
             className={`${buttonSecondary} w-full`}
           >
-            {suggesting ? "MANDO está pensando las preguntas…" : "Sugerir preguntas con IA"}
+            {suggesting ? "MANDO está pensando las preguntas…" : "Sugerir preguntas con la IA de MANDO"}
           </button>
           {suggestError && (
             <p role="alert" className="text-sm text-[#ff6f86]">

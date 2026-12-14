@@ -137,7 +137,7 @@ export function ZoneSheetView({ sheet, timezone = "America/Lima", compact = fals
       <footer className="zona-pie">
         <p className="zona-referencia">
           <strong>Referencia, no plano oficial.</strong> {ZONE_SHEET_NOTE}
-          {!sheet.verificada && " Esta vez la IA no pudo consultar internet: úsala con más cuidado."}
+          {!sheet.verificada && " Esta vez la IA de MANDO no pudo consultar internet: úsala con más cuidado."}
         </p>
         {links && !compact && (
           <p className="text-xs text-ink-muted">

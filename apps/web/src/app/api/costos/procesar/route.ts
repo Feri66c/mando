@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
         const r = await processNextCostFile(client, key, null);
         if (!r) return; // cola vacía
         done++;
-        if (r.status === "pending") stop = true; // la IA está ocupada o sin clave: se retoma el próximo minuto
+        if (r.status === "pending") stop = true; // la IA de MANDO está ocupada o sin clave: se retoma el próximo minuto
       } catch {
         return;
       }

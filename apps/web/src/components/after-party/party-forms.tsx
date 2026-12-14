@@ -334,8 +334,8 @@ export function InviteEditor({ eventId, text, shown }: { eventId: string; text: 
         <Feedback state={state} />
       </form>
       <div className="rounded-card border border-dashed border-line p-3">
-        <p className="font-semibold">Que la IA te ayude</p>
-        <p className="mt-1 text-sm text-ink-muted">La IA propone sobre el texto de arriba. Nada se guarda hasta que toques «Guardar invitación».</p>
+        <p className="font-semibold">La IA de MANDO te ayuda</p>
+        <p className="mt-1 text-sm text-ink-muted">Propone sobre el texto de arriba. Nada se guarda hasta que toques «Guardar invitación».</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {tasks.map((t) => (
             <button key={t.key} type="button" disabled={thinking} onClick={() => ai(t.key)} className={buttonGhost}>
@@ -349,7 +349,7 @@ export function InviteEditor({ eventId, text, shown }: { eventId: string; text: 
         </label>
         <div className="mt-2 flex flex-wrap gap-2">
           <button type="button" disabled={thinking || ask.trim() === ""} onClick={() => ai(null)} className={buttonSecondary}>
-            {thinking ? "La IA está escribiendo…" : "Pedírselo a la IA"}
+            {thinking ? "La IA de MANDO está escribiendo…" : "Pedírselo a la IA de MANDO"}
           </button>
           {before !== null && !thinking && (
             <button
@@ -360,12 +360,12 @@ export function InviteEditor({ eventId, text, shown }: { eventId: string; text: 
               }}
               className={buttonGhost}
             >
-              Deshacer lo de la IA
+              Deshacer el cambio
             </button>
           )}
         </div>
         <p role="status" aria-live="polite" className="mt-2 text-sm">
-          {thinking ? "La IA está escribiendo…" : aiError ? <span className="text-[var(--naranja)]">{aiError}</span> : before !== null ? "Listo: revisa el texto de arriba y guárdalo si te gusta." : ""}
+          {thinking ? "La IA de MANDO está escribiendo…" : aiError ? <span className="text-[var(--naranja)]">{aiError}</span> : before !== null ? "Listo: revisa el texto de arriba y guárdalo si te gusta." : ""}
         </p>
       </div>
     </div>

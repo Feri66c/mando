@@ -129,7 +129,7 @@ export default async function CostLibraryPage({ searchParams }: { searchParams: 
       <Eyebrow className="mt-4">{org.name} · Privado</Eyebrow>
       <h1 className="mt-2 font-display text-3xl font-semibold leading-tight">Biblioteca de costos</h1>
       <p className="mt-2 max-w-2xl text-ink-muted">
-        Tu know-how de costos. Sube cientos de presupuestos a la vez (archivos, una carpeta o un ZIP): la IA los lee en segundo plano, une las partidas que
+        Tu know-how de costos. Sube cientos de presupuestos a la vez (archivos, una carpeta o un ZIP): la IA de MANDO los lee en segundo plano, une las partidas que
         son la misma, aparta los precios raros y te pregunta solo lo que no tiene claro. Solo tú lo ves: ni productores, ni el cliente, ni las exportaciones.
       </p>
 
@@ -153,7 +153,7 @@ export default async function CostLibraryPage({ searchParams }: { searchParams: 
 
       {review.length > 0 && (
         <Fold title="Dudas" count={review.length} open={review.length <= 5}>
-          <p className="mb-3 text-sm text-ink-muted">La IA leyó estos archivos pero quiere tu ojo antes de sumarlos. Revisa, corrige y guarda, o descarta.</p>
+          <p className="mb-3 text-sm text-ink-muted">La IA de MANDO leyó estos archivos pero quiere tu ojo antes de sumarlos. Revisa, corrige y guarda, o descarta.</p>
           <div className="grid gap-3">
             {review.map((f) => (
               <ReviewItem
@@ -172,7 +172,7 @@ export default async function CostLibraryPage({ searchParams }: { searchParams: 
       {leftOut.length > 0 && (
         <Fold id="no-entraron" title="No entraron" count={leftOut.length} open={leftOut.length <= 5}>
           <p className="mb-3 text-sm text-ink-muted">
-            Estos archivos no están en tu biblioteca. «Volver a leer» los manda otra vez a la IA sin subirlos de nuevo; si vuelve a dudar, aparecen en
+            Estos archivos no están en tu biblioteca. «Volver a leer» los manda otra vez a la IA de MANDO sin subirlos de nuevo; si vuelve a dudar, aparecen en
             «Dudas» para que corrijas los precios a mano.
           </p>
           <Card>
@@ -317,7 +317,7 @@ export default async function CostLibraryPage({ searchParams }: { searchParams: 
 
       <Fold title="Unificar partidas" count={suggestions.length || undefined} open>
       <p className="mb-3 text-sm text-ink-muted">
-        Cada presupuesto llama distinto a lo mismo («sonido», «audio», «equipo de sonido»). La IA propone unirlas; tú decides.
+        Cada presupuesto llama distinto a lo mismo («sonido», «audio», «equipo de sonido»). La IA de MANDO propone unirlas; tú decides.
       </p>
       <Card>
         <SuggestMergesButton />

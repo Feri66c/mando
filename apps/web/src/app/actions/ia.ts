@@ -30,7 +30,7 @@ async function mustBeProducer(): Promise<string | null> {
 }
 
 function failure(e: unknown): string {
-  return e instanceof Error ? e.message : "La IA no pudo responder. Intenta de nuevo.";
+  return e instanceof Error ? e.message : "La IA de MANDO no pudo responder. Intenta de nuevo.";
 }
 
 /** Escribe la sinopsis del brief: lo esencial en dos o tres líneas. */
@@ -61,7 +61,7 @@ export async function writeSynopsis(input: { brief: string; objective?: string; 
       maxTokens: 2000,
     });
     const synopsis = String(out.sinopsis ?? "").trim().slice(0, SYNOPSIS_MAX_CHARS);
-    if (!synopsis) return { ok: false, error: "La IA no devolvió una sinopsis. Intenta de nuevo." };
+    if (!synopsis) return { ok: false, error: "La IA de MANDO no devolvió una sinopsis. Intenta de nuevo." };
     return { ok: true, synopsis };
   } catch (e) {
     return { ok: false, error: failure(e) };
@@ -114,7 +114,7 @@ export async function suggestComponents(briefText: string): Promise<SuggestResul
     return { ok: true, source: "ia", hits };
   } catch (e) {
     // Si la IA falla, el productor no se queda sin ayuda: vuelve la lectura por palabras clave.
-    const note = e instanceof AiUnavailable ? e.message : "La IA no respondió; marqué por palabras clave.";
+    const note = e instanceof AiUnavailable ? e.message : "La IA de MANDO no respondió; marqué por palabras clave.";
     return { ok: true, source: "palabras", hits: byWords(), note };
   }
 }
@@ -143,7 +143,7 @@ export async function organizeBrief(briefText: string): Promise<OrganizeBriefRes
   if (!brief) return { ok: false, error: "Escribe el brief primero." };
   const asIs = normalizeSections([{ clave: "que", texto: brief }]);
   if (!aiReady()) {
-    return { ok: true, source: "palabras", name: "", sections: asIs, hits: suggestModules(brief), note: "La IA no está conectada: dejé tu brief tal cual. Ordénalo tú en la vista previa." };
+    return { ok: true, source: "palabras", name: "", sections: asIs, hits: suggestModules(brief), note: "La IA de MANDO no está conectada: dejé tu brief tal cual. Ordénalo tú en la vista previa." };
   }
   try {
     const out = await askJson<{ nombre_tipo: string; secciones: { clave: string; texto: string }[]; componentes: { clave: string; razon: string }[] }>({
@@ -193,7 +193,7 @@ export async function organizeBrief(briefText: string): Promise<OrganizeBriefRes
     const name = String(out.nombre_tipo ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
     return { ok: true, source: "ia", name: name.length >= 3 ? name : "", sections: sections.length ? sections : asIs, hits };
   } catch (e) {
-    const note = e instanceof AiUnavailable ? e.message : "La IA no respondió: dejé tu brief tal cual y marqué por palabras.";
+    const note = e instanceof AiUnavailable ? e.message : "La IA de MANDO no respondió: dejé tu brief tal cual y marqué por palabras.";
     return { ok: true, source: "palabras", name: "", sections: asIs, hits: suggestModules(brief), note };
   }
 }
@@ -212,7 +212,7 @@ export async function briefFromVoice(spoken: string, from: "voz" | "documento" =
   const said = String(spoken ?? "").trim().slice(0, BRIEF_MAX_CHARS);
   if (said.length < 15) return { ok: false, error: "No alcancé a escucharte. Toca el micrófono y cuéntame tu evento con más detalle." };
   const byWords = () => suggestModules(said);
-  if (!aiReady()) return { ok: true, source: "palabras", name: "", brief: said, hits: byWords(), note: "La IA no está conectada: dejé tu dictado tal cual." };
+  if (!aiReady()) return { ok: true, source: "palabras", name: "", brief: said, hits: byWords(), note: "La IA de MANDO no está conectada: dejé tu dictado tal cual." };
   try {
     const out = await askJson<{ nombre_tipo: string; brief: string; componentes: { clave: string; razon: string }[] }>({
       system: STYLE,
@@ -254,7 +254,7 @@ export async function briefFromVoice(spoken: string, from: "voz" | "documento" =
     const name = String(out.nombre_tipo ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
     return { ok: true, source: "ia", name: name.length >= 3 ? name : "", brief, hits };
   } catch (e) {
-    const note = e instanceof AiUnavailable ? e.message : "La IA no respondió: dejé tu dictado tal cual y marqué por palabras.";
+    const note = e instanceof AiUnavailable ? e.message : "La IA de MANDO no respondió: dejé tu dictado tal cual y marqué por palabras.";
     return { ok: true, source: "palabras", name: "", brief: said, hits: byWords(), note };
   }
 }
@@ -379,7 +379,7 @@ export async function readBriefFile(formData: FormData): Promise<TranscribeResul
     const text = docxText(buf);
     return text === null ? { ok: false, error: "No pude abrir ese Word. Guárdalo como .docx o PDF e intenta de nuevo." } : done(text);
   }
-  if (!aiReady()) return { ok: false, error: "La IA no está conectada: por ahora sube un Word o un texto." };
+  if (!aiReady()) return { ok: false, error: "La IA de MANDO no está conectada: por ahora sube un Word o un texto." };
   const mediaType = kind === "pdf" ? "application/pdf" : file.type || "image/jpeg";
   if (kind === "image" && !/^image\/(png|jpeg|webp|gif)$/.test(mediaType)) {
     return { ok: false, error: "Esa foto viene en un formato que no leo. Mándala como captura (PNG o JPG)." };

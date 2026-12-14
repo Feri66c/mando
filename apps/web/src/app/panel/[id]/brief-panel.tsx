@@ -275,7 +275,7 @@ export function BriefForm({ eventId, brief, documents = [], logos = [] }: { even
         <label htmlFor="brief-extra" className={label}>
           Corrección o algo adicional
         </label>
-        <p className="text-xs text-ink-muted">Si en los envíos anteriores algo se nos fue, cuéntalo aquí. La IA lo suma al procesar.</p>
+        <p className="text-xs text-ink-muted">Si en los envíos anteriores algo se nos fue, cuéntalo aquí. La IA de MANDO lo suma al procesar.</p>
         <VoiceField
           id="brief-extra"
           value={extra}
@@ -294,7 +294,7 @@ export function BriefForm({ eventId, brief, documents = [], logos = [] }: { even
           Documentos complementarios
         </label>
         <p className="text-xs text-ink-muted">
-          Lo que debes conocer: noticias del local, notas policiales, una directiva municipal, planos o fotos del recinto. La IA lee los PDF y las fotos al procesar.
+          Lo que debes conocer: noticias del local, notas policiales, una directiva municipal, planos o fotos del recinto. La IA de MANDO lee los PDF y las fotos al procesar.
         </p>
         <input
           id="brief-documentos"
@@ -343,7 +343,7 @@ export function BriefForm({ eventId, brief, documents = [], logos = [] }: { even
 
       {!result && (
         <button type="button" onClick={process} disabled={busy || upload.busy || text.trim().length < 40} className={`${buttonPrimary} w-full`}>
-          {working ? "La IA está leyendo todo y buscando en internet… (1 a 3 minutos)" : "Procesar"}
+          {working ? "La IA de MANDO está leyendo todo y buscando en internet… (1 a 3 minutos)" : "Procesar"}
         </button>
       )}
       {!result && text.trim().length < 40 && <p className="text-xs text-ink-muted">Escribe o dicta el brief (al menos un par de líneas) para poder procesarlo.</p>}
@@ -365,7 +365,7 @@ export function BriefForm({ eventId, brief, documents = [], logos = [] }: { even
             <textarea aria-label="Brief procesado" rows={14} maxLength={BRIEF_MAX_CHARS} value={processed} onChange={(e) => setProcessed(e.target.value)} className={`${inputClass} py-2 text-sm`} />
             {result.changes.length > 0 && (
               <div className="revision-cambios">
-                <p className="font-semibold text-ink">Lo que sumó o corrigió la IA</p>
+                <p className="font-semibold text-ink">Lo que sumó o corrigió la IA de MANDO</p>
                 <ul className="mt-1 list-disc space-y-0.5 pl-5">
                   {result.changes.map((c, i) => (
                     <li key={i}>{c}</li>
@@ -480,7 +480,7 @@ function BriefTools({
           onClick={() => {
             playTap("up");
             download(prebuilt);
-            setNote(`Listo: ${prebuilt.count} ítems en ${prebuilt.rubros} rubros. Recórtalo en Excel y vuelve a subirlo abajo para que la IA lo revise.`);
+            setNote(`Listo: ${prebuilt.count} ítems en ${prebuilt.rubros} rubros. Recórtalo en Excel y vuelve a subirlo abajo para que la IA de MANDO lo revise.`);
           }}
         >
           Descargar el desglose para cotizar ({prebuilt.count} ítems)
@@ -495,13 +495,13 @@ function BriefTools({
               if (!r.ok) return;
               download(r);
               setNote(
-                `Listo: ${r.count} ítems en ${r.rubros} rubros. Recórtalo en Excel y vuelve a subirlo abajo para que la IA lo revise.` +
+                `Listo: ${r.count} ítems en ${r.rubros} rubros. Recórtalo en Excel y vuelve a subirlo abajo para que la IA de MANDO lo revise.` +
                   (r.saved ? " También quedó guardado en el evento: en Presupuesto puedes pasarlo a las partidas." : ""),
               );
             })
           }
         >
-          {busy === "excel" || prebuilt === "armando" ? "La IA está armando el desglose… (1 a 3 minutos)" : "Armar el desglose para cotizar (Excel)"}
+          {busy === "excel" || prebuilt === "armando" ? "La IA de MANDO está armando el desglose… (1 a 3 minutos)" : "Armar el desglose para cotizar (Excel)"}
         </button>
       )}
       {prebuilt && prebuilt !== "armando" && !prebuilt.ok && <p className="text-xs text-ink-muted">El desglose automático no salió: {prebuilt.error} Pulsa el botón para intentarlo de nuevo.</p>}
@@ -527,7 +527,7 @@ function BriefTools({
         }}
       />
       <button type="button" className="subir-audio" disabled={!!busy} onClick={() => excelInput.current?.click()}>
-        {busy === "review" ? "La IA está revisando tu Excel…" : "Subir mi Excel recortado para revisarlo"}
+        {busy === "review" ? "La IA de MANDO está revisando tu Excel…" : "Subir mi Excel recortado para revisarlo"}
       </button>
       {error && <Alert>{error}</Alert>}
       {note && (
@@ -541,7 +541,7 @@ function BriefTools({
             Tu Excel: {review.kept} ítems. Quitaste {review.removed}, cambiaste {review.changed} y sumaste {review.added}.
           </p>
           {review.findings.length === 0 ? (
-            <p className="mt-1">La IA no encontró omisiones ni cosas que no cuadren.</p>
+            <p className="mt-1">La IA de MANDO no encontró omisiones ni cosas que no cuadren.</p>
           ) : (
             <ul className="mt-2 space-y-2">
               {review.findings.map((f, i) => (

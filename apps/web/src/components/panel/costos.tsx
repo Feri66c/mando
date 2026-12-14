@@ -189,7 +189,7 @@ export function BulkUploader() {
           (duplicates ? ` ${duplicates} ya estaban cargados y se saltaron.` : "") +
           (skipped.n ? ` ${skipped.n} archivo(s) no son presupuestos y se dejaron fuera.` : "") +
           (big ? ` ${big} pesan más de 20 MB y se dejaron fuera.` : "") +
-          " La IA los lee en segundo plano: puedes cerrar la página.",
+          " La IA de MANDO los lee en segundo plano: puedes cerrar la página.",
       );
       router.refresh();
     } catch (e) {
@@ -220,7 +220,7 @@ export function BulkUploader() {
       >
         <p className="font-semibold">Arrastra aquí tus presupuestos: archivos, carpetas o ZIP</p>
         <p className="mt-1 text-sm text-ink-muted">
-          Cientos o miles a la vez. Excel (.xlsx), CSV, PDF, Word o fotos, hasta 20 MB cada uno. Los nombres de las carpetas ayudan a la IA (por ejemplo «Conciertos/2024/Lima»).
+          Cientos o miles a la vez. Excel (.xlsx), CSV, PDF, Word o fotos, hasta 20 MB cada uno. Los nombres de las carpetas ayudan a la IA de MANDO (por ejemplo «Conciertos/2024/Lima»).
         </p>
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           <label className={`${buttonPrimary} cursor-pointer ${busy ? "pointer-events-none opacity-60" : ""}`}>
@@ -347,7 +347,7 @@ export function QueueProgress({ initial }: { initial: Progress | null }) {
       </p>
       {p.done > 0 && (
         <p role="status" className="text-sm text-[#8fe0b8]">
-          ✓ Guardado. Cada archivo que la IA lee sin dudas se guarda solo en tu biblioteca: no hace falta un botón de guardar.
+          ✓ Guardado. Cada archivo que la IA de MANDO lee sin dudas se guarda solo en tu biblioteca: no hace falta un botón de guardar.
           {p.review > 0 ? " Los que tienen dudas se guardan cuando los revisas abajo." : ""}
         </p>
       )}
@@ -752,10 +752,10 @@ export function SuggestMergesButton() {
           setBusy(true);
           const r = await suggestCostMerges();
           setBusy(false);
-          setNote(r.ok ? (r.count ? `La IA propone ${r.count} unión(es). Revísalas abajo.` : "No encontré partidas repetidas con otro nombre.") : r.error);
+          setNote(r.ok ? (r.count ? `La IA de MANDO propone ${r.count} unión(es). Revísalas abajo.` : "No encontré partidas repetidas con otro nombre.") : r.error);
         }}
       >
-        {busy ? "La IA está revisando los nombres…" : "Unificar partidas con IA"}
+        {busy ? "La IA de MANDO está revisando los nombres…" : "Unificar partidas con la IA de MANDO"}
       </button>
       {note && <p role="status" className="mt-2 text-sm">{note}</p>}
     </div>

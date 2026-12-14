@@ -227,7 +227,7 @@ export default async function BudgetPage({ params }: { params: Promise<{ id: str
               <SectionTitle>Desglose para cotizar</SectionTitle>
               <Card>
                 <p className="text-sm">
-                  {breakdown.itemCount} ítems, armado por la IA el {formatDate(breakdown.createdAt, event.timezone)} a las {formatTime(breakdown.createdAt, event.timezone)}.
+                  {breakdown.itemCount} ítems, armado por la IA de MANDO el {formatDate(breakdown.createdAt, event.timezone)} a las {formatTime(breakdown.createdAt, event.timezone)}.
                   {breakdown.appliedAt ? ` Ya lo pasaste al presupuesto el ${formatDate(breakdown.appliedAt, event.timezone)}.` : ""}
                 </p>
                 {breakdown.fileUrl && (
@@ -248,13 +248,13 @@ export default async function BudgetPage({ params }: { params: Promise<{ id: str
               <SectionTitle>Rango de inversión</SectionTitle>
               <Card>
                 <p className="mb-3 text-sm text-ink-muted">
-                  La IA lee el brief, arma las partidas y MANDO les pone precio con tu biblioteca de costos. Te da el piso y el techo para responderle al
+                  La IA de MANDO lee el brief, arma las partidas y les pone precio con tu biblioteca de costos. Te da el piso y el techo para responderle al
                   cliente cuánto va a invertir. Privado: solo tú lo ves.
                 </p>
                 <InvestmentEstimate eventId={id} eventName={event.name} initial={savedEstimate} />
                 {library && library.stats.length === 0 && (
                   <p className="mt-2 text-xs text-ink-muted">
-                    Tu biblioteca está vacía: todo lo va a estimar la IA. Carga presupuestos en Panel → Biblioteca de costos.
+                    Tu biblioteca está vacía: todo lo va a estimar la IA de MANDO. Carga presupuestos en Panel → Biblioteca de costos.
                   </p>
                 )}
               </Card>

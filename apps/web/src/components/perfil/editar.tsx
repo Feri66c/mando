@@ -175,7 +175,7 @@ export function AvatarMaker({ hasPhoto, hasAvatar, showAvatar }: { hasPhoto: boo
         }}
         className={`${buttonPrimary} w-full`}
       >
-        {pending ? "Dibujando tu avatar… (hasta 1 minuto)" : hasAvatar ? "Crear otro avatar" : "Crear mi avatar con IA"}
+        {pending ? "Dibujando tu avatar… (hasta 1 minuto)" : hasAvatar ? "Crear otro avatar" : "Crear mi avatar con la IA de MANDO"}
       </button>
       {!hasPhoto && <p className="text-sm text-ink-muted">Primero sube tu foto: el avatar se crea a partir de ella.</p>}
       {hasAvatar && (

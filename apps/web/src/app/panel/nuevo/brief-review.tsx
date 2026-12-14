@@ -89,7 +89,7 @@ export function BriefReview({
     <section aria-label="Revisión del brief" className="revision">
       <p className="bloque-titulo">Revisión con tu equipo o el cliente</p>
       <p className="text-sm text-ink-muted">
-        Mándalo a revisar. Lo que te respondan lo pegas o lo dictas abajo y la IA corrige el brief.
+        Mándalo a revisar. Lo que te respondan lo pegas o lo dictas abajo y la IA de MANDO corrige el brief.
       </p>
       <div className="grid grid-cols-2 gap-2">
         <a
@@ -157,7 +157,7 @@ export function BriefReview({
         disabled={revising || dictation.listening || feedback.trim().length < 5}
         onClick={() => revise()}
       >
-        {revising ? "La IA está corrigiendo el brief…" : "Corregir el brief con esto"}
+        {revising ? "La IA de MANDO está corrigiendo el brief…" : "Corregir el brief con esto"}
       </button>
       {error && (
         <p role="alert" className="text-sm text-[#ff6f86]">
@@ -174,7 +174,7 @@ export function BriefReview({
               ))}
             </ul>
           ) : (
-            <p className="mt-1">La IA no encontró nada que cambiar.</p>
+            <p className="mt-1">La IA de MANDO no encontró nada que cambiar.</p>
           )}
           {round.add.length > 0 && (
             <p className="mt-2">

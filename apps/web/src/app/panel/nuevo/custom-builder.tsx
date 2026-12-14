@@ -233,7 +233,7 @@ function BriefReader({
       />
       {brief.trim() && !preview && (
         <p className="brief-estado" data-ok={approved ? "" : undefined} role="status">
-          {approved ? "✓ Brief aprobado. Ya puedes crear el evento." : "Falta aprobar el brief: léelo con la IA, revísalo y apruébalo."}
+          {approved ? "✓ Brief aprobado. Ya puedes crear el evento." : "Falta aprobar el brief: léelo con la IA de MANDO, revísalo y apruébalo."}
         </p>
       )}
       <button
@@ -245,7 +245,7 @@ function BriefReader({
           read(brief);
         }}
       >
-        {reading ? "La IA está ordenando el brief…" : approved ? "Volver a revisar el brief" : "Leer el brief con IA y revisar"}
+        {reading ? "La IA de MANDO está ordenando el brief…" : approved ? "Volver a revisar el brief" : "Leer el brief con la IA de MANDO y revisar"}
       </button>
       {error && (
         <p role="alert" className="text-sm text-[#ff6f86]">
