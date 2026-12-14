@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { balanceWords, soles } from "@mando/core/after-party";
+import { PARTY_STYLES, coverage, inviteMessage, inviteText, missingFrom, partyStyle, voteLeader } from "@mando/core/party-plan";
 import { formatDate, formatTime, zonedDate } from "@mando/core/time";
 import type { PartyView } from "@/lib/after-party";
-import { Empty, SectionTitle, buttonSecondary } from "@/components/operacion/ui";
+import { Empty, SectionTitle, buttonGhost, buttonSecondary } from "@/components/operacion/ui";
 import { FreelanceLink } from "./forms";
-import { AddItem, AddRide, CloseParty, ConfirmPay, EditParty, InviteGuest, PayForm, RemoveGuest, RemoveItem, RemoveRide, Rsvp, SpendForm, TakeItem, VoidSpend } from "./party-forms";
+import { AddItem, AddRide, AddSuggested, CloseParty, ConfirmPay, EditItem, EditParty, InviteEditor, InviteGuest, PartyLive, PayForm, PickStyle, RemoveGuest, RemoveItem, RemoveRide, Rsvp, SetStyle, SpendForm, TakeItem, ToggleVote, VoidSpend, VoteButton } from "./party-forms";
+import { CopyButton } from "./ui";
 import { Avatar } from "./ui";
 
 const RSVP_WORD = { voy: "Va", no_voy: "No va" } as const;
@@ -41,6 +43,17 @@ export function PartyHome({
   const item = party.items.find((i) => i.id === itemId && !i.expense) ?? null;
   const whenDate = party.party_at ? zonedDate(party.party_at, timezone) : "";
   const whenTime = party.party_at ? formatTime(party.party_at, timezone) : "";
+  // El plan de la fiesta (decisión 161). Sin la pieza 51 instalada estos datos no llegan y la pantalla queda como antes.
+  const planReady = party.facts !== undefined;
+  const style = partyStyle(party.style);
+  const votes = party.votes ?? [];
+  const leader = voteLeader(votes);
+  const headcount = going.length > 0 ? going.length : party.members.length;
+  const missing = style && !closed ? missingFrom(style.key, headcount, party.items.map((i) => i.title)) : [];
+  const free = party.items.filter((i) => !i.taken_by && !i.expense);
+  const invitation = party.invite_text ?? (party.facts ? inviteText(party.facts, party.style) : "");
+  const whenLine = party.party_at ? `${formatDate(party.party_at, timezone)} · ${whenTime}` : null;
+  const message = inviteMessage({ title: `After Party · ${party.facts?.event ?? ""}`.replace(/ · $/, ""), text: invitation, when: whenLine, place: party.party_place, link: `${origin}${base}` });
 
   return (
     <>
@@ -67,6 +80,93 @@ export function PartyHome({
           </details>
         )}
       </div>
+
+      {!closed && <PartyLive />}
+
+      {/* La invitación */}
+      {planReady && !closed && (
+        <>
+          <SectionTitle>La invitación</SectionTitle>
+          <div className="rounded-card border border-gold-500 bg-surface-100 p-4">
+            <p className="font-display text-sm font-bold uppercase tracking-[0.14em] text-gold-300">Esta vez celebramos nosotros</p>
+            <p className="mt-2 font-display text-xl font-bold leading-snug">{party.facts?.event}</p>
+            <p className="mt-2 whitespace-pre-line">{invitation}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <CopyButton text={message} label="Copiar invitación" className={buttonSecondary} />
+              <a href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer" className={buttonGhost}>
+                Enviar por WhatsApp
+              </a>
+            </div>
+            {organizer && (
+              <details className="mt-2">
+                <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm underline underline-offset-4">Cambiar el texto</summary>
+                <InviteEditor eventId={eventId} text={party.invite_text ?? ""} />
+              </details>
+            )}
+          </div>
+        </>
+      )}
+
+      {/* Qué se arma */}
+      {planReady && (
+        <>
+          <SectionTitle>¿Qué se arma?</SectionTitle>
+          {party.vote_open && !closed ? (
+            <div className="rounded-card bg-surface-100 p-4">
+              <p className="font-display text-lg font-semibold">Votemos</p>
+              <p className="mt-1 text-sm text-ink-muted">
+                {votes.reduce((n, v) => n + v.n, 0)} de {party.members.length} ya votaron. Puedes cambiar tu voto mientras siga abierta.
+              </p>
+              <ul className="mt-3 grid gap-2">
+                {PARTY_STYLES.map((s) => {
+                  const n = votes.find((v) => v.style === s.key)?.n ?? 0;
+                  return (
+                    <li key={s.key} className="rounded-card bg-surface-200 p-3">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <p className="font-medium">{s.name}</p>
+                        <span className="whitespace-nowrap font-mono text-sm font-semibold">
+                          {n} {n === 1 ? "voto" : "votos"}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-sm text-ink-muted">{s.line}</p>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {party.me && <VoteButton eventId={eventId} style={s.key} mine={party.my_vote === s.key} />}
+                        {organizer && n > 0 && <SetStyle eventId={eventId} style={s.key} label="Queda este" />}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+              {leader && <p className="mt-3 text-sm">{leader.tied ? "Va empatado: decide quien organiza." : `Va ganando ${partyStyle(leader.style)?.name ?? leader.style}.`}</p>}
+              {organizer && (
+                <div className="mt-2">
+                  <ToggleVote eventId={eventId} open={false} />
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="rounded-card bg-surface-100 p-4">
+              {style ? (
+                <>
+                  <p className="font-display text-xl font-bold">{style.name}</p>
+                  <p className="mt-1 text-ink-muted">{style.line}</p>
+                </>
+              ) : (
+                <p className="text-ink-muted">{organizer ? "Todavía no hay plan. Defínelo tú o deja que vote el equipo." : "Quien organiza todavía no define el plan."}</p>
+              )}
+              {organizer && !closed && (
+                <details className="mt-2" open={!style}>
+                  <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm underline underline-offset-4">{style ? "Cambiar el plan" : "Definir el plan"}</summary>
+                  <PickStyle eventId={eventId} styles={PARTY_STYLES.map((s) => ({ key: s.key, name: s.name }))} current={party.style ?? null} />
+                  <div className="mt-2">
+                    <ToggleVote eventId={eventId} open />
+                  </div>
+                </details>
+              )}
+            </div>
+          )}
+        </>
+      )}
 
       {/* Invitados */}
       <SectionTitle>Quién va</SectionTitle>
@@ -114,14 +214,25 @@ export function PartyHome({
         <ul className="grid gap-2">
           {party.items.map((i) => {
             const mineTaken = i.taken_by !== null && i.taken_by === party.me;
+            const cover = i.taken_by ? coverage(i.serves ?? null, headcount) : null;
             return (
               <li key={i.id} className="rounded-card bg-surface-100 p-3">
                 <div className="flex items-baseline justify-between gap-3">
-                  <p className="font-medium">{i.title}</p>
+                  <p className="font-medium">
+                    {i.title}
+                    {i.qty && <span className="font-normal text-ink-muted"> · {i.qty}</span>}
+                  </p>
                   <span className={`text-sm ${i.expense ? "text-ok" : i.taken_by ? "" : "text-ink-muted"}`}>
                     {i.expense ? `Comprado · ${mineTaken ? "yo" : name(i.taken_by ?? "")}` : mineTaken ? "Lo llevo yo" : i.taken_by ? `Lo lleva ${name(i.taken_by)}` : "Libre"}
                   </span>
                 </div>
+                {cover && <p className={`mt-1 text-sm ${cover.ok ? "text-ok" : "text-[var(--naranja)]"}`}>{cover.text}</p>}
+                {!closed && !i.expense && planReady && (mineTaken || (organizer && i.taken_by)) && (
+                  <details className="mt-1">
+                    <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm underline underline-offset-4">{i.qty || i.serves ? "Cambiar cuánto" : "Decir cuánto llevo"}</summary>
+                    <EditItem itemId={i.id} qty={i.qty ?? ""} serves={i.serves ?? null} />
+                  </details>
+                )}
                 {!closed && !i.expense && (
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     {!i.taken_by && <TakeItem itemId={i.id} take />}
@@ -139,7 +250,31 @@ export function PartyHome({
           })}
         </ul>
       )}
-      {!closed && <AddItem eventId={eventId} />}
+      {planReady && !closed && party.items.length > 0 && (
+        <p className="mt-2 text-sm text-ink-muted">
+          {free.length === 0 ? "Todo lo de la lista ya tiene quién lo lleve." : `Falta quién lleve: ${free.map((i) => i.title).join(", ")}.`} La lista se pone al día sola.
+        </p>
+      )}
+      {missing.length > 0 && style && (
+        <div className="mt-3 rounded-card border border-dashed border-line p-3">
+          <p className="font-semibold">
+            Para {style.name.toLocaleLowerCase("es")}, con {headcount} {headcount === 1 ? "persona" : "personas"}, falta sumar:
+          </p>
+          <ul className="mt-2 grid gap-1 text-sm">
+            {missing.map((m) => (
+              <li key={m.title} className="flex justify-between gap-3">
+                <span>{m.title}</span>
+                <span className="text-right text-ink-muted">{m.qty}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-sm text-ink-muted">Las cantidades son una referencia para no quedar cortos.</p>
+          <div className="mt-2">
+            <AddSuggested eventId={eventId} items={missing.map((m) => ({ title: m.title, qty: m.qty }))} />
+          </div>
+        </div>
+      )}
+      {!closed && <AddItem eventId={eventId} canTake={party.me !== null} full={planReady} />}
 
       {/* Traslados */}
       <SectionTitle>Traslados</SectionTitle>

@@ -340,10 +340,17 @@ export type PartyView = {
   party_at: string | null;
   party_place: string | null;
   party_note: string | null;
+  /** Qué se arma (decisión 161). Sin valor mientras la pieza 51 no esté instalada o nadie lo haya definido. */
+  style?: string | null;
+  vote_open?: boolean;
+  invite_text?: string | null;
+  votes?: { style: string; n: number }[];
+  my_vote?: string | null;
+  facts?: { event: string; days: number; activities: number; team: number };
   categories: string[];
   payment_methods: string[];
   members: PartyMember[];
-  items: { id: string; title: string; taken_by: string | null; expense: string | null; mine: boolean }[];
+  items: { id: string; title: string; qty?: string | null; serves?: number | null; taken_by: string | null; expense: string | null; mine: boolean }[];
   rides: { id: string; driver: string; rider: string; pickup: string | null }[];
   expenses: { id: string; number: number; what: string | null; amount: number; category: string; paid_by: string; method: string; mine: boolean; shares: string[] }[];
   payments: { id: string; from: string; to: string; amount: number; method: string; note: string | null; confirmed: boolean }[];

@@ -4,7 +4,7 @@
 -- Filas ocultas al cliente dentro del evento de ejemplo.
 insert into route_items (id, event_id, title, planned_start, planned_end, current_start, current_end, visible_to_viewer, sort_order) values
   ('00000000-0000-0000-0000-000000009901', '00000000-0000-0000-0000-0000000000e1', 'Reunión interna de seguridad',
-   '2026-12-12 07:00-05', '2026-12-12 07:30-05', '2026-12-12 07:00-05', '2026-12-12 07:30-05', false, 0);
+   '2030-12-12 07:00-05', '2030-12-12 07:30-05', '2030-12-12 07:00-05', '2030-12-12 07:30-05', false, 0);
 
 insert into log_entries (event_id, actor_id, kind, summary, visible_to_viewer) values
   ('00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000a1', 'note', 'Nota interna: renegociar con el proveedor', false),
