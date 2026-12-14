@@ -31,8 +31,8 @@ export default async function AfterPartySettingsPage() {
           <Eyebrow>{org.name} · PLUS</Eyebrow>
           <h1 className="mt-2 font-display text-3xl font-semibold leading-tight">MANDO After Party</h1>
           <p className="mt-2 max-w-xl text-ink-muted">
-            El cierre de cuentas de cada evento: se abre solo cuando el evento termina y se cierra cuando todo queda en cero y el cliente recibe su informe.
-            La marca es la de tu productora.
+            La reunión privada del equipo después del evento, con las cuentas claras entre todos. Si lo prefieres, puede ser el cierre de cuentas del evento,
+            con comprobantes e informe al cliente.
           </p>
         </div>
         <Link href="/panel" className={buttonGhost}>
@@ -43,6 +43,7 @@ export default async function AfterPartySettingsPage() {
         <SettingsForm
           orgId={org.id}
           enabled={settings?.enabled ?? false}
+          mode={settings?.mode === "cierre" ? "cierre" : "fiesta"}
           currency={settings?.currency ?? "PEN"}
           igvRate={Number(settings?.igv_rate ?? 0.18)}
           autoApprove={Number(settings?.auto_approve_below ?? 100)}

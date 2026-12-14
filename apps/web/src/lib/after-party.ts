@@ -310,7 +310,7 @@ export async function getClientReport(eventId: string): Promise<ReportContent | 
 export async function getApSettings(organizationId: string) {
   const supabase = await client();
   const { data } = await supabase.from("after_party_settings").select("*").eq("organization_id", organizationId).maybeSingle();
-  return data as (ApSettings & { enabled: boolean }) | null;
+  return data as (ApSettings & { enabled: boolean; mode?: "fiesta" | "cierre" }) | null;
 }
 
 export async function getEventOrg(eventId: string): Promise<string | null> {
@@ -327,3 +327,46 @@ export async function getOrgPeople(organizationId: string) {
     name: r.profiles?.full_name ?? "Sin nombre",
   }));
 }
+
+// --------------------------------------------------------------------------- Modo fiesta (decisión 160, pieza 50)
+
+export type PartyMember = { id: string; name: string; profile: string | null; rsvp: "voy" | "no_voy" | null; organizer: boolean; token: string | null };
+export type PartyView = {
+  mode: "fiesta";
+  role: ApRole;
+  me: string | null;
+  status: "abierto" | "cerrado";
+  closed_at: string | null;
+  party_at: string | null;
+  party_place: string | null;
+  party_note: string | null;
+  categories: string[];
+  payment_methods: string[];
+  members: PartyMember[];
+  items: { id: string; title: string; taken_by: string | null; expense: string | null; mine: boolean }[];
+  rides: { id: string; driver: string; rider: string; pickup: string | null }[];
+  expenses: { id: string; number: number; what: string | null; amount: number; category: string; paid_by: string; method: string; mine: boolean; shares: string[] }[];
+  payments: { id: string; from: string; to: string; amount: number; method: string; note: string | null; confirmed: boolean }[];
+  balances: { member: string; balance: number }[];
+  suggestions: { from: string; to: string; amount: number }[];
+  total: number;
+};
+
+/** La fiesta del equipo, en una lectura. Null si no hay After Party en modo fiesta o la persona no está invitada. */
+export const getPartyView = cache(async function getPartyView(eventId: string): Promise<PartyView | null> {
+  const supabase = await client();
+  const { data, error } = await supabase.rpc("ap_party_view", { p_event: eventId });
+  if (error) {
+    // Sin la pieza 50 instalada no hay modo fiesta: la pantalla sigue con el cierre de cuentas.
+    if (/ap_party_view|function .* does not exist/i.test(error.message)) return null;
+    throw error;
+  }
+  const v = data as PartyView | { mode: "cierre" } | null;
+  if (!v || v.mode !== "fiesta") return null;
+  v.expenses = v.expenses.map((e) => ({ ...e, amount: Number(e.amount) }));
+  v.payments = v.payments.map((p) => ({ ...p, amount: Number(p.amount) }));
+  v.balances = v.balances.map((b) => ({ ...b, balance: Number(b.balance) }));
+  v.suggestions = v.suggestions.map((x) => ({ ...x, amount: Number(x.amount) }));
+  v.total = Number(v.total);
+  return v;
+});
