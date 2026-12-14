@@ -2,24 +2,31 @@
 
 // After Party en modo fiesta (decisión 160): formularios cortos, de un toque cuando se puede.
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { ApState } from "@/app/actions/after-party";
 import {
   addItemAction,
+  addSuggestedAction,
   addRideAction,
   closePartyAction,
   confirmPayAction,
   inviteGuestAction,
   openPartyAction,
+  openVoteAction,
   payAction,
   removeGuestAction,
   removeItemAction,
   removeRideAction,
   rsvpAction,
+  setInviteAction,
+  setItemAction,
+  setStyleAction,
   spendAction,
   takeItemAction,
   updatePartyAction,
   voidSpendAction,
+  voteAction,
 } from "@/app/actions/after-party-fiesta";
 import { buttonGhost, buttonPrimary, buttonSecondary, inputClass } from "@/components/operacion/ui";
 import { Feedback, INITIAL } from "./ui";
@@ -165,18 +172,164 @@ export function RemoveGuest({ memberId }: { memberId: string }) {
   return <OneTap action={removeGuestAction} fields={{ member_id: memberId }} label="Sacar de la lista" busy="Sacando…" className={buttonGhost} />;
 }
 
-export function AddItem({ eventId }: { eventId: string }) {
+/** Con `full` (pieza 51 instalada) pide también cuánto y para cuántos alcanza. */
+export function AddItem({ eventId, canTake, full }: { eventId: string; canTake: boolean; full: boolean }) {
   const [state, action, pending] = useActionState(addItemAction, INITIAL);
   return (
-    <form action={action} className="mt-3 flex flex-wrap gap-2">
+    <form action={action} className="mt-3 grid gap-2 rounded-card bg-surface-100 p-3">
       <input type="hidden" name="event_id" value={eventId} />
-      <input name="title" required maxLength={120} placeholder="Hielo, pollo, tragos…" aria-label="Qué hace falta" className={`${inputClass} min-w-0 flex-1`} />
+      <p className="font-semibold">Sumar algo a la lista</p>
+      <label className="text-sm">
+        Qué
+        <input name="title" required maxLength={120} placeholder="Chelas, pollo, hielo, el combo…" className={`${inputClass} mt-1`} />
+      </label>
+      {full && (
+        <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-2">
+          <label className="text-sm">
+            Cuánto
+            <input name="qty" maxLength={60} placeholder="2 cajas, combo para 8…" className={`${inputClass} mt-1`} />
+          </label>
+          <label className="text-sm">
+            Alcanza para
+            <input name="serves" type="number" inputMode="numeric" min={1} max={500} placeholder="8" className={`${inputClass} mt-1`} />
+          </label>
+        </div>
+      )}
+      {full && canTake && (
+        <label className="flex min-h-11 items-center gap-3 text-sm">
+          <input type="checkbox" name="take" value="si" defaultChecked className="size-5" />
+          Yo lo llevo
+        </label>
+      )}
       <button type="submit" disabled={pending} className={buttonSecondary}>
         {pending ? "Sumando…" : "Sumar a la lista"}
       </button>
       <Feedback state={state} />
     </form>
   );
+}
+
+/** Cuánto llevo y para cuántos alcanza: lo ajusta quien lo lleva. */
+export function EditItem({ itemId, qty, serves }: { itemId: string; qty: string; serves: number | null }) {
+  const [state, action, pending] = useActionState(setItemAction, INITIAL);
+  return (
+    <form action={action} className="mt-2 grid grid-cols-[minmax(0,1fr)_6rem_auto] items-end gap-2">
+      <input type="hidden" name="item_id" value={itemId} />
+      <label className="text-sm">
+        Cuánto
+        <input name="qty" maxLength={60} defaultValue={qty} placeholder="2 cajas…" className={`${inputClass} mt-1`} />
+      </label>
+      <label className="text-sm">
+        Alcanza para
+        <input name="serves" type="number" inputMode="numeric" min={1} max={500} defaultValue={serves ?? ""} className={`${inputClass} mt-1`} />
+      </label>
+      <button type="submit" disabled={pending} className={buttonGhost}>
+        {pending ? "…" : "Guardar"}
+      </button>
+      <div className="col-span-3">
+        <Feedback state={state} />
+      </div>
+    </form>
+  );
+}
+
+/** Lo que el plan sugiere y todavía falta: una por una, o todas de una vez. */
+export function AddSuggested({ eventId, items }: { eventId: string; items: { title: string; qty: string }[] }) {
+  const [state, action, pending] = useActionState(addSuggestedAction, INITIAL);
+  return (
+    <form action={action}>
+      <input type="hidden" name="event_id" value={eventId} />
+      {items.map((s) => (
+        <span key={s.title}>
+          <input type="hidden" name="title" value={s.title} />
+          <input type="hidden" name="qty" value={s.qty} />
+        </span>
+      ))}
+      <button type="submit" disabled={pending} className={buttonSecondary}>
+        {pending ? "Sumando…" : items.length === 1 ? `Sumar «${items[0]!.title}»` : `Sumar las ${items.length} a la lista`}
+      </button>
+      <Feedback state={state} />
+    </form>
+  );
+}
+
+/** Quien organiza define el plan de una vez. */
+export function PickStyle({ eventId, styles, current }: { eventId: string; styles: { key: string; name: string }[]; current: string | null }) {
+  const [state, action, pending] = useActionState(setStyleAction, INITIAL);
+  return (
+    <form action={action} className="mt-2 flex flex-wrap items-end gap-2">
+      <input type="hidden" name="event_id" value={eventId} />
+      <label className="min-w-0 flex-1 text-sm">
+        El plan
+        <select name="style" defaultValue={current ?? ""} required className={`${inputClass} mt-1`}>
+          <option value="" disabled>
+            Elige qué se arma…
+          </option>
+          {styles.map((s) => (
+            <option key={s.key} value={s.key}>
+              {s.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <button type="submit" disabled={pending} className={buttonSecondary}>
+        {pending ? "Guardando…" : "Queda este"}
+      </button>
+      <div className="basis-full">
+        <Feedback state={state} />
+      </div>
+    </form>
+  );
+}
+
+export function ToggleVote({ eventId, open }: { eventId: string; open: boolean }) {
+  return <OneTap action={openVoteAction} fields={{ event_id: eventId, open: open ? "si" : "no" }} label={open ? "Que vote el equipo" : "Cerrar la votación sin elegir"} className={open ? buttonSecondary : buttonGhost} />;
+}
+
+export function VoteButton({ eventId, style, mine }: { eventId: string; style: string; mine: boolean }) {
+  return <OneTap action={voteAction} fields={{ event_id: eventId, style }} label={mine ? "Mi voto ✓" : "Voto por este"} className={mine ? `${buttonSecondary} !bg-gold-500 !text-navy-950` : buttonGhost} />;
+}
+
+export function SetStyle({ eventId, style, label }: { eventId: string; style: string; label: string }) {
+  return <OneTap action={setStyleAction} fields={{ event_id: eventId, style }} label={label} className={buttonSecondary} />;
+}
+
+export function InviteEditor({ eventId, text }: { eventId: string; text: string }) {
+  const [state, action, pending] = useActionState(setInviteAction, INITIAL);
+  return (
+    <form action={action} className="mt-2 grid gap-2">
+      <input type="hidden" name="event_id" value={eventId} />
+      <textarea name="text" rows={5} maxLength={600} defaultValue={text} aria-label="Texto de la invitación" className={`${inputClass} py-2`} />
+      <p className="text-sm text-ink-muted">Déjalo vacío y guarda para volver al texto que arma MANDO con los datos del evento.</p>
+      <button type="submit" disabled={pending} className={buttonSecondary}>
+        {pending ? "Guardando…" : "Guardar invitación"}
+      </button>
+      <Feedback state={state} />
+    </form>
+  );
+}
+
+/**
+ * La fiesta se pone al día sola: cada pocos segundos vuelve a leer la lista, para que nadie repita el pedido.
+ * No lee mientras la pestaña está oculta ni mientras alguien escribe.
+ */
+export function PartyLive({ seconds = 8 }: { seconds?: number }) {
+  const router = useRouter();
+  useEffect(() => {
+    const tick = () => {
+      if (document.visibilityState !== "visible") return;
+      const el = document.activeElement;
+      if (el && ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName)) return;
+      router.refresh();
+    };
+    const id = window.setInterval(tick, seconds * 1000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [router, seconds]);
+  return null;
 }
 
 export function TakeItem({ itemId, take, label }: { itemId: string; take: boolean; label?: string }) {

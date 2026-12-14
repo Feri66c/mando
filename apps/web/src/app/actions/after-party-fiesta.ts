@@ -18,7 +18,7 @@ function friendly(error: unknown): string {
   const message = error instanceof Error ? error.message : String((error as { message?: string })?.message ?? error);
   if (/row-level security|permission denied/i.test(message)) return "No tienes permiso para hacer eso en este After Party.";
   if (/fetch failed|network/i.test(message)) return "Sin conexión con el servidor. Revisa la señal e intenta de nuevo.";
-  if (/does not exist/i.test(message)) return "Falta instalar la pieza 50 (After Party en modo fiesta) en la base de datos.";
+  if (/does not exist|Could not find the function/i.test(message)) return "Falta instalar una pieza del After Party en la base de datos (la 50 o la 51).";
   return message || "Algo falló. Intenta de nuevo.";
 }
 
@@ -69,8 +69,64 @@ export async function rsvpAction(_prev: ApState, fd: FormData): Promise<ApState>
   return run("ap_party_rsvp", { p_member: text(fd, "member_id"), p_going: text(fd, "going") === "si" });
 }
 
+/** Sin la pieza 51 la base solo conoce «qué»: cuánto, para cuántos y «yo lo llevo» viajan solo si se usaron. */
+function itemArgs(fd: FormData, title: string, qty: string, serves: number | null, take: boolean) {
+  const args: Record<string, unknown> = { p_event: text(fd, "event_id"), p_title: title };
+  if (qty) args.p_qty = qty;
+  if (serves) args.p_serves = serves;
+  if (take) args.p_take = true;
+  return args;
+}
+
 export async function addItemAction(_prev: ApState, fd: FormData): Promise<ApState> {
-  return run("ap_party_add_item", { p_event: text(fd, "event_id"), p_title: text(fd, "title") });
+  const serves = num(fd, "serves");
+  return run("ap_party_add_item", itemArgs(fd, text(fd, "title"), text(fd, "qty"), serves && serves > 0 ? Math.round(serves) : null, text(fd, "take") === "si"));
+}
+
+export async function setItemAction(_prev: ApState, fd: FormData): Promise<ApState> {
+  const serves = num(fd, "serves");
+  return run("ap_party_set_item", { p_item: text(fd, "item_id"), p_qty: text(fd, "qty") || null, p_serves: serves && serves > 0 ? Math.round(serves) : null }, "Guardado.");
+}
+
+/** Suma de una vez todo lo que el plan sugiere y todavía falta. Lo que ya está en la lista se salta. */
+export async function addSuggestedAction(_prev: ApState, fd: FormData): Promise<ApState> {
+  let added = 0;
+  try {
+    const supabase = await createClient();
+    if (!supabase) throw new Error("La app aún no está conectada a Supabase.");
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) throw new Error("Tu sesión terminó. Vuelve a ingresar.");
+    const titles = fd.getAll("title").map(String);
+    const qtys = fd.getAll("qty").map(String);
+    for (let i = 0; i < titles.length && i < 20; i++) {
+      const title = titles[i]!.trim();
+      if (!title) continue;
+      const { error } = await supabase.rpc("ap_party_add_item", itemArgs(fd, title, (qtys[i] ?? "").trim(), null, false));
+      if (!error) added++;
+      else if (error.code !== "23505") throw error;
+    }
+  } catch (e) {
+    return { ok: false, error: friendly(e) };
+  }
+  refresh();
+  return { ok: true, error: null, message: added === 0 ? "Ya estaba todo en la lista." : `${added} ${added === 1 ? "cosa sumada" : "cosas sumadas"} a la lista. Ahora cada quien toma la suya.` };
+}
+
+export async function setStyleAction(_prev: ApState, fd: FormData): Promise<ApState> {
+  return run("ap_party_set_style", { p_event: text(fd, "event_id"), p_style: text(fd, "style") || null }, "Listo: ese es el plan.");
+}
+
+export async function openVoteAction(_prev: ApState, fd: FormData): Promise<ApState> {
+  const open = text(fd, "open") === "si";
+  return run("ap_party_open_vote", { p_event: text(fd, "event_id"), p_open: open }, open ? "Votación abierta." : "Votación cerrada.");
+}
+
+export async function voteAction(_prev: ApState, fd: FormData): Promise<ApState> {
+  return run("ap_party_vote", { p_event: text(fd, "event_id"), p_style: text(fd, "style") });
+}
+
+export async function setInviteAction(_prev: ApState, fd: FormData): Promise<ApState> {
+  return run("ap_party_set_invite", { p_event: text(fd, "event_id"), p_text: text(fd, "text") || null }, "Invitación guardada.");
 }
 
 export async function takeItemAction(_prev: ApState, fd: FormData): Promise<ApState> {
