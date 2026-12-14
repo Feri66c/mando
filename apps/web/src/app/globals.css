@@ -115,6 +115,23 @@ body {
   .piso-lectura .etiqueta-mando { font-size: 0.8125rem; }
 }
 
+/* Torre de control (decisión 159): en escritorio la pantalla usa el ancho; la hoja de ruta va en tablas por estado. */
+@media (min-width: 1024px) {
+  .tema-operacion main:has(.torre) { max-width: 80rem; }
+  .torre-rejilla { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 2rem; align-items: start; }
+  .torre-rejilla > aside > :first-child { margin-top: 0; }
+}
+.torre-tabla { width: 100%; min-width: 38rem; table-layout: fixed; border-collapse: collapse; font-size: 0.9375rem; }
+.torre-tabla th[scope="col"]:nth-child(1) { width: 32%; }
+.torre-tabla th[scope="col"]:nth-child(3) { width: 19%; }
+.torre-tabla th[scope="col"] {
+  padding: 0.6rem 0.75rem; text-align: left;
+  font-family: var(--font-mono); font-size: 0.8125rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted);
+}
+.torre-tabla tbody td,
+.torre-tabla tbody th { height: 3rem; padding: 0.35rem 0.75rem; border-top: 1px solid var(--line); text-align: left; font-weight: 400; }
+.torre-tabla .torre-estado { width: 8.5rem; text-align: center; font-family: var(--font-mono); font-size: 0.8125rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+
 /* Barra inferior flotante y botón «+»: respetan la zona segura del iPhone. */
 .barra-inferior {
   bottom: max(12px, env(safe-area-inset-bottom));
