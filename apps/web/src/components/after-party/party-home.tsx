@@ -107,7 +107,7 @@ export function PartyHome({
             </div>
             {organizer && (
               <details className="mt-2">
-                <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm underline underline-offset-4">Cambiar el texto o pedirle ayuda a la IA</summary>
+                <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm underline underline-offset-4">Cambiar el texto o pedirle ayuda a la IA de MANDO</summary>
                 <InviteEditor eventId={eventId} text={party.invite_text ?? ""} shown={invitation} />
               </details>
             )}

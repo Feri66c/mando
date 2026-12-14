@@ -184,7 +184,7 @@ export function marketChecks(
 export type Stars = 3 | 2 | 1 | 0;
 export const STAR_LABELS: Record<Stars, { mark: string; name: string; note: string }> = {
   3: { mark: "***", name: "Know-how", note: "Costo referencial de tu biblioteca de presupuestos." },
-  2: { mark: "**", name: "Mercado internacional", note: "Estimado por la IA con datos de mercado; confírmalo con una cotización." },
+  2: { mark: "**", name: "Mercado internacional", note: "Estimado por la IA de MANDO con datos de mercado; confírmalo con una cotización." },
   1: { mark: "*", name: "Sui generis", note: "Valor de referencia sin confirmar: hace falta un estudio de mercado." },
   0: { mark: "", name: "Por estudiar (0)", note: "Sin dato: va en 0 y hay que preparar un estudio previo del costo." },
 };

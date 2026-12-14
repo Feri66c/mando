@@ -113,7 +113,7 @@ export function MapPicker({
       if (r.guess?.corregido) return setGuess({ g: r.guess, point: r.point });
       if (!r.point) return setError("No encontré ese lugar en el mapa. Pega el enlace de Google Maps o usa «Estoy aquí».");
       onPoint(r.point);
-      if (r.guess?.aproximado) setNote("Punto aproximado de la IA: revísalo en el mapa. Si no es exacto, pega el enlace de Google Maps.");
+      if (r.guess?.aproximado) setNote("Punto aproximado de la IA de MANDO: revísalo en el mapa. Si no es exacto, pega el enlace de Google Maps.");
       else setNote(r.label ? `Lo ubiqué en: ${r.label}. Revisa que el punto sea el correcto.` : "Ubicación lista. Revisa que el punto sea el correcto.");
     });
   }
@@ -304,7 +304,7 @@ export function MapPicker({
               {analyzing ? "Analizando la zona…" : zone ? "Analizar de nuevo" : "Analizar accesos"}
             </button>
           </div>
-          {analyzing && <p className="mt-2 text-xs text-ink-muted">La IA busca el lugar en internet. Puede tardar hasta un minuto.</p>}
+          {analyzing && <p className="mt-2 text-xs text-ink-muted">La IA de MANDO busca el lugar en internet. Puede tardar hasta un minuto.</p>}
           {zoneNote && (
             <p role={zoneNote.ok ? "status" : "alert"} className={`mt-2 text-sm ${zoneNote.ok ? "text-ok" : "text-[#ff6f86]"}`}>
               {zoneNote.text}

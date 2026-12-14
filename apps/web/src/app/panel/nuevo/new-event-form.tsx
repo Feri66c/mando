@@ -478,7 +478,7 @@ export function NewEventForm({
         )}
         {!briefOk && (
           <p role="status" className="brief-estado">
-            Aprueba el brief antes de crear el evento: toca «Leer el brief con IA y revisar», corrige lo que haga falta y
+            Aprueba el brief antes de crear el evento: toca «Leer el brief con la IA de MANDO y revisar», corrige lo que haga falta y
             toca «Aprobar el brief».
           </p>
         )}

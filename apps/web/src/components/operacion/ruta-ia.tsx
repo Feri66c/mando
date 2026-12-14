@@ -18,7 +18,7 @@ export function RouteFromBrief({ eventId, startsAt, timezone }: { eventId: strin
   if (!startsAt) return <p className="text-sm text-ink-muted">Primero pon la fecha y la hora del evento.</p>;
   return (
     <div>
-      <p className="text-sm text-ink-muted">La IA lee el brief guardado y arma la hoja de ruta del día. Tú la revisas antes de que reemplace la actual.</p>
+      <p className="text-sm text-ink-muted">La IA de MANDO lee el brief guardado y arma la hoja de ruta del día. Tú la revisas antes de que reemplace la actual.</p>
       <button
         type="button"
         disabled={busy !== null}
@@ -32,7 +32,7 @@ export function RouteFromBrief({ eventId, startsAt, timezone }: { eventId: strin
           setBusy(null);
         }}
       >
-        {busy === "propose" ? "La IA está armando la hoja de ruta… (hasta 2 minutos)" : items ? "Proponer otra" : "Proponer la hoja de ruta desde el brief"}
+        {busy === "propose" ? "La IA de MANDO está armando la hoja de ruta… (hasta 2 minutos)" : items ? "Proponer otra" : "Proponer la hoja de ruta desde el brief"}
       </button>
       {items && (
         <>

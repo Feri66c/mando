@@ -215,7 +215,7 @@ export async function inviteWithAiAction(input: { eventId: string; current: stri
     const current = (String(input.current ?? "").trim() || inviteText(facts, party.style)).slice(0, 600);
     const instruction = String(input.instruction ?? "").trim().slice(0, 300);
     const task = INVITE_AI_TASKS[String(input.task ?? "")] ?? "";
-    if (!task && !instruction) return { ok: false, error: "Dile a la IA qué quieres cambiar o sumar." };
+    if (!task && !instruction) return { ok: false, error: "Dile a la IA de MANDO qué quieres cambiar o sumar." };
     const style = partyStyle(party.style);
     const data = [
       `Evento: ${facts.event}`,
@@ -242,7 +242,7 @@ export async function inviteWithAiAction(input: { eventId: string; current: stri
       timeoutMs: 45_000,
     });
     const text = String(out.invitacion ?? "").trim().slice(0, 600);
-    if (!text) return { ok: false, error: "La IA no devolvió un texto. Intenta de nuevo." };
+    if (!text) return { ok: false, error: "La IA de MANDO no devolvió un texto. Intenta de nuevo." };
     return { ok: true, text };
   } catch (e) {
     if (e instanceof AiUnavailable) return { ok: false, error: e.message };

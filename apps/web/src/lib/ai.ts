@@ -56,13 +56,13 @@ export async function askJson<T>({
   } catch (e) {
     throw friendlyError(e);
   }
-  if (response.stop_reason === "refusal") throw new Error("La IA no quiso responder a ese texto. Revísalo e intenta de nuevo.");
-  if (response.stop_reason === "max_tokens") throw new Error("La respuesta de la IA salió incompleta. Intenta con un texto más corto.");
+  if (response.stop_reason === "refusal") throw new Error("La IA de MANDO no quiso responder a ese texto. Revísalo e intenta de nuevo.");
+  if (response.stop_reason === "max_tokens") throw new Error("La respuesta de la IA de MANDO salió incompleta. Intenta con un texto más corto.");
   const text = response.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
   try {
     return JSON.parse(text) as T;
   } catch {
-    throw new Error("La IA respondió algo que no se pudo leer. Intenta de nuevo.");
+    throw new Error("La IA de MANDO respondió algo que no se pudo leer. Intenta de nuevo.");
   }
 }
 
@@ -80,13 +80,13 @@ function toBlocks(a: Attachment): Anthropic.Beta.BetaContentBlockParam[] {
 
 function friendlyError(e: unknown): unknown {
   if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError)
-    return new AiUnavailable("La clave de la IA no funciona. Revísala en Vercel.");
-  if (e instanceof Anthropic.RateLimitError) return new Error("La IA está muy pedida en este momento. Intenta en un minuto.");
+    return new AiUnavailable("La clave de la IA de MANDO no funciona. Revísala en Vercel.");
+  if (e instanceof Anthropic.RateLimitError) return new Error("La IA de MANDO está muy pedida en este momento. Intenta en un minuto.");
   if (e instanceof Anthropic.BadRequestError && /credit|balance|billing/i.test(e.message))
-    return new AiUnavailable("La cuenta de la IA se quedó sin saldo. Recárgala en console.anthropic.com.");
-  if (e instanceof Anthropic.APIConnectionTimeoutError) return new Error("La IA tardó demasiado. Intenta de nuevo.");
-  if (e instanceof Anthropic.APIConnectionError) return new Error("No se pudo hablar con la IA. Intenta de nuevo.");
-  if (e instanceof Anthropic.APIError) return new Error("La IA no pudo responder. Intenta de nuevo.");
+    return new AiUnavailable("La cuenta de la IA de MANDO se quedó sin saldo. Recárgala en console.anthropic.com.");
+  if (e instanceof Anthropic.APIConnectionTimeoutError) return new Error("La IA de MANDO tardó demasiado. Intenta de nuevo.");
+  if (e instanceof Anthropic.APIConnectionError) return new Error("No se pudo hablar con la IA de MANDO. Intenta de nuevo.");
+  if (e instanceof Anthropic.APIError) return new Error("La IA de MANDO no pudo responder. Intenta de nuevo.");
   return e;
 }
 
