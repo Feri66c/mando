@@ -101,6 +101,20 @@ body {
   --color-surface-300: var(--surface-300, #eef3f9);
 }
 
+/* Piso de lectura (decisión 158): en las pantallas del evento nada baja de 13 px.
+   Solo en pantalla; lo que se imprime o se guarda en PDF conserva su medida. */
+@media screen {
+  .piso-lectura .text-xs,
+  .piso-lectura .sm\:text-xs,
+  .piso-lectura .text-\[10px\],
+  .piso-lectura .text-\[11px\] {
+    font-size: 0.8125rem;
+    line-height: 1.35;
+  }
+  /* Los rótulos de sección («Bitácora», «Sigue») estaban en 11 px. */
+  .piso-lectura .etiqueta-mando { font-size: 0.8125rem; }
+}
+
 /* Barra inferior flotante y botón «+»: respetan la zona segura del iPhone. */
 .barra-inferior {
   bottom: max(12px, env(safe-area-inset-bottom));
