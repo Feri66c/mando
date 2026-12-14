@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { balanceWords, soles } from "@mando/core/after-party";
-import { PARTY_STYLES, coverage, inviteMessage, inviteText, missingFrom, partyStyle, voteLeader } from "@mando/core/party-plan";
+import { INVITE_TEMPLATES, PARTY_STYLES, coverage, inviteMessage, inviteTemplate, inviteText, missingFrom, partyStyle, voteLeader } from "@mando/core/party-plan";
 import { formatDate, formatTime, zonedDate } from "@mando/core/time";
 import type { PartyView } from "@/lib/after-party";
 import { Empty, SectionTitle, buttonGhost, buttonSecondary } from "@/components/operacion/ui";
 import { FreelanceLink } from "./forms";
-import { AddItem, AddRide, AddSuggested, CloseParty, ConfirmPay, EditItem, EditParty, InviteEditor, InviteGuest, PartyLive, PayForm, PickStyle, RemoveGuest, RemoveItem, RemoveRide, Rsvp, SetStyle, SpendForm, TakeItem, ToggleVote, VoidSpend, VoteButton } from "./party-forms";
+import { AddItem, AddRide, AddSuggested, CloseParty, ConfirmPay, EditItem, EditParty, InviteEditor, InviteGuest, PartyLive, PayForm, PickStyle, RemoveGuest, RemoveItem, RemoveRide, Rsvp, SetStyle, SpendForm, TakeItem, TemplatePicker, ToggleVote, VoidSpend, VoteButton } from "./party-forms";
+import { InvitePoster } from "./invite-poster";
 import { CopyButton } from "./ui";
 import { Avatar } from "./ui";
 
@@ -52,6 +53,9 @@ export function PartyHome({
   const missing = style && !closed ? missingFrom(style.key, headcount, party.items.map((i) => i.title)) : [];
   const free = party.items.filter((i) => !i.taken_by && !i.expense);
   const invitation = party.invite_text ?? (party.facts ? inviteText(party.facts, party.style) : "");
+  // La invitación con foto (decisión 162). Sin la pieza 52 no hay cómo guardar la elección: sale la de por defecto, sin selector.
+  const photoReady = party.invite_template !== undefined;
+  const template = inviteTemplate(party.invite_template);
   const whenLine = party.party_at ? `${formatDate(party.party_at, timezone)} · ${whenTime}` : null;
   const message = inviteMessage({ title: `After Party · ${party.facts?.event ?? ""}`.replace(/ · $/, ""), text: invitation, when: whenLine, place: party.party_place, link: `${origin}${base}` });
 
@@ -87,14 +91,18 @@ export function PartyHome({
       {planReady && !closed && (
         <>
           <SectionTitle>La invitación</SectionTitle>
-          <div className="rounded-card border border-gold-500 bg-surface-100 p-4">
-            <p className="font-display text-sm font-bold uppercase tracking-[0.14em] text-gold-300">Esta vez celebramos nosotros</p>
-            <p className="mt-2 font-display text-xl font-bold leading-snug">{party.facts?.event}</p>
-            <p className="mt-2 whitespace-pre-line">{invitation}</p>
+          <div className="rounded-card bg-surface-100 p-4">
+            <InvitePoster
+              canShare
+              data={{ photo: template.photo, alt: template.alt, phrase: template.phrase, event: party.facts?.event ?? "", text: invitation, when: whenLine, place: party.party_place }}
+            />
+            {organizer && photoReady && (
+              <TemplatePicker eventId={eventId} templates={INVITE_TEMPLATES.map((t) => ({ key: t.key, phrase: t.phrase, photo: t.photo }))} current={template.key} />
+            )}
             <div className="mt-3 flex flex-wrap gap-2">
-              <CopyButton text={message} label="Copiar invitación" className={buttonSecondary} />
+              <CopyButton text={message} label="Copiar el texto" className={buttonGhost} />
               <a href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer" className={buttonGhost}>
-                Enviar por WhatsApp
+                Enviar el texto por WhatsApp
               </a>
             </div>
             {organizer && (

@@ -136,3 +136,18 @@ export function voteLeader(votes: { style: string; n: number }[]): { style: stri
   if (sorted.length === 0) return null;
   return { ...sorted[0]!, tied: sorted.length > 1 && sorted[1]!.n === sorted[0]!.n };
 }
+
+/** Las plantillas con foto de la invitación (decisión 162). La foto vive en /after-party/invitacion-<key>.jpg. */
+export type InviteTemplate = { key: string; phrase: string; photo: string; alt: string };
+
+export const INVITE_TEMPLATES: InviteTemplate[] = [
+  { key: "cansados", phrase: "Cansados pero felices", photo: "/after-party/invitacion-cansados.jpg", alt: "El equipo descansa detrás del escenario, de espaldas, frente a un reflector dorado." },
+  { key: "celebrar", phrase: "Nos merecemos celebrar", photo: "/after-party/invitacion-celebrar.jpg", alt: "El equipo brinda de espaldas, con los vasos en alto contra una luz dorada." },
+  { key: "ultimo", phrase: "¡En el último trago nos vamos!", photo: "/after-party/invitacion-ultimo.jpg", alt: "Una caja de equipo con los últimos vasos; atrás, dos brindan y uno ya tiene la mochila puesta." },
+  { key: "chelas", phrase: "¡Felicidad! ¡Por fin unas chelas!", photo: "/after-party/invitacion-chelas.jpg", alt: "Manos del equipo chocan vasos de cerveza helada a contraluz." },
+];
+
+/** La plantilla elegida, o la de por defecto («Nos merecemos celebrar») si no hay ninguna o ya no existe. */
+export function inviteTemplate(key: string | null | undefined): InviteTemplate {
+  return INVITE_TEMPLATES.find((t) => t.key === key) ?? INVITE_TEMPLATES[1]!;
+}

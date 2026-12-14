@@ -194,4 +194,19 @@ describe("After Party · el plan de la fiesta", () => {
       expect(await errorOf(asUser(USERS.backend), "select public.ap_party_set_invite($1, 'Hola')", [EVENT])).toMatch(/ya se cerró/);
     });
   });
+
+  it("la plantilla de la invitación la elige quien organiza y llega a todos, también al enlace sin cuenta (pieza 52)", async () => {
+    await scenario(async ({ admin, asUser, anon }) => {
+      const p = await party(admin, asUser);
+      expect((await asUser(USERS.producer)(VIEW, [EVENT])).rows[0].v.invite_template).toBe("");
+      expect(await errorOf(asUser(USERS.producer), "select public.ap_party_set_template($1, 'chelas')", [EVENT])).toMatch(/la arma quien organiza/);
+      expect(await errorOf(asUser(USERS.backend), "select public.ap_party_set_template($1, 'No Existe')", [EVENT])).toMatch(/Esa plantilla no existe/);
+      await asUser(USERS.backend)("select public.ap_party_set_template($1, 'chelas')", [EVENT]);
+      expect((await asUser(USERS.producer)(VIEW, [EVENT])).rows[0].v.invite_template).toBe("chelas");
+      const token = (await admin("select access_token from after_party_members where id = $1", [p.guest])).rows[0].access_token;
+      expect((await anon("select public.ap_member_view($1) as v", [token])).rows[0].v.party.invite_template).toBe("chelas");
+      await asUser(USERS.backend)("select public.ap_party_set_template($1, null)", [EVENT]);
+      expect((await asUser(USERS.producer)(VIEW, [EVENT])).rows[0].v.invite_template).toBe("");
+    });
+  });
 });

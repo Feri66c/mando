@@ -344,6 +344,8 @@ export type PartyView = {
   style?: string | null;
   vote_open?: boolean;
   invite_text?: string | null;
+  /** Plantilla con foto elegida ('' = ninguna). Sin valor mientras la pieza 52 no esté instalada. */
+  invite_template?: string;
   votes?: { style: string; n: number }[];
   my_vote?: string | null;
   facts?: { event: string; days: number; activities: number; team: number };
