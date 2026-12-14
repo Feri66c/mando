@@ -12,6 +12,7 @@ import {
   closePartyAction,
   confirmPayAction,
   inviteGuestAction,
+  inviteWithAiAction,
   openPartyAction,
   openVoteAction,
   payAction,
@@ -295,18 +296,79 @@ export function SetStyle({ eventId, style, label }: { eventId: string; style: st
   return <OneTap action={setStyleAction} fields={{ event_id: eventId, style }} label={label} className={buttonSecondary} />;
 }
 
-export function InviteEditor({ eventId, text }: { eventId: string; text: string }) {
+/** `text` es lo guardado ('' si usa el texto de MANDO); `shown` es lo que hoy se ve en la invitación, para editar desde ahí. */
+export function InviteEditor({ eventId, text, shown }: { eventId: string; text: string; shown: string }) {
   const [state, action, pending] = useActionState(setInviteAction, INITIAL);
+  const [value, setValue] = useState(text || shown);
+  const [before, setBefore] = useState<string | null>(null);
+  const [ask, setAsk] = useState("");
+  const [thinking, setThinking] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+
+  async function ai(task: string | null) {
+    setThinking(true);
+    setAiError(null);
+    const r = await inviteWithAiAction({ eventId, current: value, task: task ?? undefined, instruction: task ? undefined : ask });
+    setThinking(false);
+    if (!r.ok) return setAiError(r.error);
+    setBefore(value);
+    setValue(r.text);
+    if (!task) setAsk("");
+  }
+
+  const tasks = [
+    { key: "corregir", label: "Corregir redacción" },
+    { key: "criolla", label: "Más criolla" },
+    { key: "emotiva", label: "Más emotiva" },
+    { key: "corta", label: "Más corta" },
+  ];
   return (
-    <form action={action} className="mt-2 grid gap-2">
-      <input type="hidden" name="event_id" value={eventId} />
-      <textarea name="text" rows={5} maxLength={600} defaultValue={text} aria-label="Texto de la invitación" className={`${inputClass} py-2`} />
-      <p className="text-sm text-ink-muted">Déjalo vacío y guarda para volver al texto que arma MANDO con los datos del evento.</p>
-      <button type="submit" disabled={pending} className={buttonSecondary}>
-        {pending ? "Guardando…" : "Guardar invitación"}
-      </button>
-      <Feedback state={state} />
-    </form>
+    <div className="mt-2 grid gap-3">
+      <form action={action} className="grid gap-2">
+        <input type="hidden" name="event_id" value={eventId} />
+        <textarea name="text" rows={6} maxLength={600} value={value} onChange={(e) => setValue(e.target.value)} aria-label="Texto de la invitación" className={`${inputClass} py-2`} />
+        <p className="text-sm text-ink-muted">{value.length} de 600. Con menos de 300 se lee mejor sobre la foto. Vacío y guardado vuelve al texto que arma MANDO.</p>
+        <button type="submit" disabled={pending || thinking} className={buttonSecondary}>
+          {pending ? "Guardando…" : "Guardar invitación"}
+        </button>
+        <Feedback state={state} />
+      </form>
+      <div className="rounded-card border border-dashed border-line p-3">
+        <p className="font-semibold">Que la IA te ayude</p>
+        <p className="mt-1 text-sm text-ink-muted">La IA propone sobre el texto de arriba. Nada se guarda hasta que toques «Guardar invitación».</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {tasks.map((t) => (
+            <button key={t.key} type="button" disabled={thinking} onClick={() => ai(t.key)} className={buttonGhost}>
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <label className="mt-3 block text-sm">
+          O dile qué sumar o cambiar
+          <input value={ask} onChange={(e) => setAsk(e.target.value)} maxLength={300} placeholder="Suma que hay piscina y que traigan ropa de baño" className={`${inputClass} mt-1`} />
+        </label>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button type="button" disabled={thinking || ask.trim() === ""} onClick={() => ai(null)} className={buttonSecondary}>
+            {thinking ? "La IA está escribiendo…" : "Pedírselo a la IA"}
+          </button>
+          {before !== null && !thinking && (
+            <button
+              type="button"
+              onClick={() => {
+                setValue(before);
+                setBefore(null);
+              }}
+              className={buttonGhost}
+            >
+              Deshacer lo de la IA
+            </button>
+          )}
+        </div>
+        <p role="status" aria-live="polite" className="mt-2 text-sm">
+          {thinking ? "La IA está escribiendo…" : aiError ? <span className="text-[var(--naranja)]">{aiError}</span> : before !== null ? "Listo: revisa el texto de arriba y guárdalo si te gusta." : ""}
+        </p>
+      </div>
+    </div>
   );
 }
 
