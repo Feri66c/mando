@@ -22,6 +22,7 @@ import {
   setInviteAction,
   setItemAction,
   setStyleAction,
+  setTemplateAction,
   spendAction,
   takeItemAction,
   updatePartyAction,
@@ -525,6 +526,39 @@ export function CloseParty({ eventId, ready }: { eventId: string; ready: boolean
         {pending ? "Cerrando…" : "Cerrar el After Party"}
       </button>
       {!ready && <p className="mt-2 text-sm text-ink-muted">Se puede cerrar cuando todos estén en cero.</p>}
+      <Feedback state={state} />
+    </form>
+  );
+}
+
+/** Las plantillas con foto: quien organiza toca una y esa queda. */
+export function TemplatePicker({ eventId, templates, current }: { eventId: string; templates: { key: string; phrase: string; photo: string }[]; current: string }) {
+  const [state, action, pending] = useActionState(setTemplateAction, INITIAL);
+  return (
+    <form action={action} className="mt-3">
+      <input type="hidden" name="event_id" value={eventId} />
+      <p className="text-sm font-semibold">Elige la foto y la frase</p>
+      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {templates.map((t) => (
+          <button
+            key={t.key}
+            type="submit"
+            name="template"
+            value={t.key}
+            disabled={pending}
+            aria-pressed={t.key === current}
+            className={`relative isolate flex aspect-[4/5] min-h-11 items-end overflow-hidden border-2 p-2 text-left disabled:opacity-60 ${t.key === current ? "border-gold-500" : "border-line"}`}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={t.photo} alt="" className="absolute inset-0 -z-20 size-full object-cover" />
+            <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,rgba(5,7,12,0)_35%,rgba(5,7,12,0.92)_100%)]" />
+            <span className="font-display text-[13px] font-bold leading-tight text-white">
+              {t.phrase}
+              {t.key === current && <span className="block text-gold-300">Elegida ✓</span>}
+            </span>
+          </button>
+        ))}
+      </div>
       <Feedback state={state} />
     </form>
   );

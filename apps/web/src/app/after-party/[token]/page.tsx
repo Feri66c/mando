@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { Logo } from "@/components/brand";
 import { createClient } from "@/lib/supabase/server";
 import { balanceWords, soles } from "@mando/core/after-party";
-import { inviteText, partyStyle } from "@mando/core/party-plan";
+import { inviteTemplate, inviteText, partyStyle } from "@mando/core/party-plan";
+import { InvitePoster } from "@/components/after-party/invite-poster";
 import { formatDate, formatTime } from "@mando/core/time";
 
 export const metadata: Metadata = { title: "After Party", robots: { index: false, follow: false } };
@@ -24,6 +25,7 @@ type View = {
     note: string | null;
     style: string | null;
     invite_text: string | null;
+    invite_template?: string;
     timezone: string;
     rsvp: "voy" | "no_voy" | null;
     facts: { event: string; days: number; activities: number; team: number };
@@ -45,6 +47,7 @@ export default async function FreelanceBalancePage({ params }: { params: Promise
   const party = v.party ?? null;
   const style = partyStyle(party?.style);
   const fiesta = party !== null;
+  const template = inviteTemplate(party?.invite_template);
   return (
     <div className="tema-operacion flex min-h-dvh flex-col">
       <header className="mx-auto w-full max-w-md px-5 pt-[max(1.25rem,env(safe-area-inset-top))]">
@@ -55,11 +58,22 @@ export default async function FreelanceBalancePage({ params }: { params: Promise
         <h1 className="mt-2 font-display text-3xl font-bold">Hola, {v.name.split(" ")[0]}</h1>
         {party && v.status !== "cerrado" && (
           <>
-            <div className="mt-4 rounded-card border border-gold-500 bg-surface-100 p-4">
+            <div className="mt-4">
+              <InvitePoster
+                canShare={false}
+                data={{
+                  photo: template.photo,
+                  alt: template.alt,
+                  phrase: template.phrase,
+                  event: party.facts.event,
+                  text: party.invite_text ?? inviteText(party.facts, party.style),
+                  when: party.at ? `${formatDate(party.at, party.timezone)} · ${formatTime(party.at, party.timezone)}` : "Fecha por definir",
+                  place: party.place ?? "Lugar por definir",
+                }}
+              />
+            </div>
+            <div className="mt-3 rounded-card bg-surface-100 p-4">
               <p className="font-display text-sm font-bold uppercase tracking-[0.14em] text-gold-300">Estás invitado</p>
-              <p className="mt-2 font-display text-2xl font-bold leading-tight">{party.at ? `${formatDate(party.at, party.timezone)} · ${formatTime(party.at, party.timezone)}` : "Fecha por definir"}</p>
-              <p className="mt-1 text-ink-muted">{party.place ?? "Lugar por definir"}</p>
-              <p className="mt-3 whitespace-pre-line">{party.invite_text ?? inviteText(party.facts, party.style)}</p>
               {party.note && <p className="mt-2 text-sm">{party.note}</p>}
               {style && (
                 <p className="mt-3 text-sm">

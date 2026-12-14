@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PARTY_STYLES, coverage, inviteMessage, inviteText, missingFrom, suggestFor, voteLeader } from "../src/party-plan";
+import { INVITE_TEMPLATES, PARTY_STYLES, coverage, inviteTemplate, inviteMessage, inviteText, missingFrom, suggestFor, voteLeader } from "../src/party-plan";
 
 describe("After Party · el plan de la fiesta", () => {
   it("cada plan tiene nombre, una línea y su lista; las claves no se repiten", () => {
@@ -62,5 +62,18 @@ describe("After Party · el plan de la fiesta", () => {
     expect(voteLeader([])).toBeNull();
     expect(voteLeader([{ style: "parrilla", n: 3 }, { style: "piqueo", n: 1 }])).toEqual({ style: "parrilla", n: 3, tied: false });
     expect(voteLeader([{ style: "parrilla", n: 2 }, { style: "piqueo", n: 2 }])?.tied).toBe(true);
+  });
+
+  it("las plantillas de la invitación tienen frase y foto, y sin elegir sale «Nos merecemos celebrar»", () => {
+    expect(INVITE_TEMPLATES).toHaveLength(4);
+    expect(new Set(INVITE_TEMPLATES.map((t) => t.key)).size).toBe(4);
+    for (const t of INVITE_TEMPLATES) {
+      expect(t.key).toMatch(/^[a-z_]{2,40}$/);
+      expect(t.photo).toBe(`/after-party/invitacion-${t.key}.jpg`);
+      expect(t.alt.length).toBeGreaterThan(20);
+    }
+    expect(inviteTemplate("chelas").phrase).toBe("¡Felicidad! ¡Por fin unas chelas!");
+    expect(inviteTemplate(null).key).toBe("celebrar");
+    expect(inviteTemplate("ya_no_existe").key).toBe("celebrar");
   });
 });

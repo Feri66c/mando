@@ -18,7 +18,7 @@ function friendly(error: unknown): string {
   const message = error instanceof Error ? error.message : String((error as { message?: string })?.message ?? error);
   if (/row-level security|permission denied/i.test(message)) return "No tienes permiso para hacer eso en este After Party.";
   if (/fetch failed|network/i.test(message)) return "Sin conexión con el servidor. Revisa la señal e intenta de nuevo.";
-  if (/does not exist|Could not find the function/i.test(message)) return "Falta instalar una pieza del After Party en la base de datos (la 50 o la 51).";
+  if (/does not exist|Could not find the function/i.test(message)) return "Falta instalar una pieza del After Party en la base de datos (la 50, la 51 o la 52).";
   return message || "Algo falló. Intenta de nuevo.";
 }
 
@@ -182,4 +182,8 @@ export async function confirmPayAction(_prev: ApState, fd: FormData): Promise<Ap
 
 export async function closePartyAction(_prev: ApState, fd: FormData): Promise<ApState> {
   return run("ap_party_close", { p_event: text(fd, "event_id") }, "After Party cerrado: todos en cero.");
+}
+
+export async function setTemplateAction(_prev: ApState, fd: FormData): Promise<ApState> {
+  return run("ap_party_set_template", { p_event: text(fd, "event_id"), p_template: text(fd, "template") || null });
 }
