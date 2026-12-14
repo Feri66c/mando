@@ -79,7 +79,7 @@ describe("Base de personas", () => {
       const producer = asUser(USERS.producer);
       const photo = `personas/${ORG}/foto/a.jpg`;
       const copy = `personas/${ORG}/dni/a.jpg`;
-      const a = (await producer(SAVE, [EVENT, null, " Tatiana Rojas ", "4567 8901", "2030-01-01", "999", "Anfitriona", photo, copy])).rows[0].id;
+      const a = (await producer(SAVE, [EVENT, null, " Tatiana Rojas ", "4567 8901", "2035-01-01", "999", "Anfitriona", photo, copy])).rows[0].id;
       // Mismo DNI: se actualiza la ficha, no se duplica.
       const again = (await backend(SAVE, [EVENT, null, "Tatiana Rojas Paz", "45678901", null, null, null, null, null])).rows[0].id;
       expect(again).toBe(a);
