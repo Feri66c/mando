@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { getEventContext } from "@/lib/data";
-import { getApSummary, getPartyView } from "@/lib/after-party";
+import { getApSummary, getPartyView, isFiestaInstalled } from "@/lib/after-party";
 import { Empty, PageTitle } from "@/components/operacion/ui";
 import { ApTabs } from "@/components/after-party/ui";
 import { OpenAfterParty } from "@/components/after-party/forms";
@@ -26,6 +26,9 @@ export default async function AfterPartyLayout({ children, params }: { children:
             <Empty>Este After Party es privado y no estás en la lista.</Empty>
           ) : !s.enabled ? (
             <Empty>After Party es un PLUS de MANDO. El productor general lo activa en Panel → After Party.</Empty>
+          ) : !(await isFiestaInstalled()) ? (
+            // Sin la pieza 50 todo sigue como antes: el cierre de cuentas, al cerrar el evento.
+            closed ? <OpenAfterParty eventId={id} /> : <Empty>El After Party se abre cuando el evento se cierra.</Empty>
           ) : (
             <>
               <div className="rounded-card bg-surface-100 p-4">

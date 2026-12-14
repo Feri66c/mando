@@ -370,3 +370,10 @@ export const getPartyView = cache(async function getPartyView(eventId: string): 
   v.total = Number(v.total);
   return v;
 });
+
+/** ¿Está instalada la pieza 50? Sin ella la app sigue como antes: solo el cierre de cuentas. */
+export const isFiestaInstalled = cache(async function isFiestaInstalled(): Promise<boolean> {
+  const supabase = await client();
+  const { error } = await supabase.from("after_party_settings").select("mode").limit(1);
+  return !error;
+});

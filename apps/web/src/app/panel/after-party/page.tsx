@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { Eyebrow, PanelShell } from "@/components/panel/kit";
 import { buttonGhost } from "@/components/operacion/ui";
 import { getAdminOrgs, getCurrentUser, getMyLook, getMyOrgBrand } from "@/lib/data";
-import { getApSettings } from "@/lib/after-party";
+import { getApSettings, isFiestaInstalled } from "@/lib/after-party";
 import { SettingsForm } from "@/components/after-party/forms";
 
 export const metadata: Metadata = { title: "After Party" };
@@ -23,7 +23,7 @@ export default async function AfterPartySettingsPage() {
   const orgs = await getAdminOrgs(user.id);
   if (orgs.length === 0) redirect("/eventos");
   const org = orgs[0];
-  const [settings, brand, look] = await Promise.all([getApSettings(org.id), getMyOrgBrand(user.id), getMyLook(user.id)]);
+  const [settings, brand, look, fiestaReady] = await Promise.all([getApSettings(org.id), getMyOrgBrand(user.id), getMyLook(user.id), isFiestaInstalled()]);
   return (
     <PanelShell userName={user.fullName} brand={brand} face={look.faceUrl}>
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -43,7 +43,7 @@ export default async function AfterPartySettingsPage() {
         <SettingsForm
           orgId={org.id}
           enabled={settings?.enabled ?? false}
-          mode={settings?.mode === "cierre" ? "cierre" : "fiesta"}
+          mode={fiestaReady ? (settings?.mode === "cierre" ? "cierre" : "fiesta") : undefined}
           currency={settings?.currency ?? "PEN"}
           igvRate={Number(settings?.igv_rate ?? 0.18)}
           autoApprove={Number(settings?.auto_approve_below ?? 100)}

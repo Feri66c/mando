@@ -547,7 +547,8 @@ export function SettingsForm({
 }: {
   orgId: string;
   enabled: boolean;
-  mode: "fiesta" | "cierre";
+  /** Sin valor: la pieza 50 no está instalada y no hay modo que elegir. */
+  mode?: "fiesta" | "cierre";
   currency: string;
   igvRate: number;
   autoApprove: number;
@@ -567,6 +568,7 @@ export function SettingsForm({
           <span className="block text-sm text-ink-muted">El productor general puede abrir el After Party de cada evento.</span>
         </span>
       </label>
+      {mode && (
       <fieldset className="grid gap-2">
         <legend className="mb-1 font-semibold">Qué es el After Party en tu productora</legend>
         <label className="flex items-start gap-3 rounded-card bg-surface-100 p-4">
@@ -584,6 +586,7 @@ export function SettingsForm({
           </span>
         </label>
       </fieldset>
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="text-sm">
           Moneda principal
