@@ -70,7 +70,8 @@ const receipt = (name: string) => `${EVENT}/${name}.jpg`;
 
 /** Prende el PLUS, crea a la persona de administración y cierra el evento: el After Party se abre solo. */
 async function open(admin: Q) {
-  await admin("insert into after_party_settings (organization_id, enabled) values ($1, true)", [ORG]);
+  // Modo cierre (pieza 50): el modo por defecto es fiesta, que no se abre sola al cerrar el evento.
+  await admin("insert into after_party_settings (organization_id, enabled, mode) values ($1, true, 'cierre')", [ORG]);
   await admin("insert into auth.users (id, email, raw_user_meta_data) values ($1, 'admin@mando.test', '{\"full_name\":\"Administración\"}')", [USERS.admin]);
   await admin("insert into organization_members (organization_id, profile_id, is_admin) values ($1, $2, false)", [ORG, USERS.admin]);
   await admin("update events set status = 'closed', closed_at = now() where id = $1", [EVENT]);
