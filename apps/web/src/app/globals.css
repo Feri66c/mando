@@ -111,6 +111,8 @@ body {
     font-size: 0.8125rem;
     line-height: 1.35;
   }
+  /* Los rótulos de sección («Bitácora», «Sigue») estaban en 11 px. */
+  .piso-lectura .etiqueta-mando { font-size: 0.8125rem; }
 }
 
 /* Barra inferior flotante y botón «+»: respetan la zona segura del iPhone. */
