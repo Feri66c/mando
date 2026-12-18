@@ -6,6 +6,8 @@ import { Cara } from "@/components/perfil/cara";
 import { AvatarMaker, ModePicker, PhotoUpload } from "@/components/perfil/editar";
 import { ModoSync } from "@/components/perfil/modo-sync";
 import { SonidoPicker } from "@/components/perfil/sonidos";
+import { WhatsappActivate } from "@/components/perfil/whatsapp";
+import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser, getMyLook, getMyOrgBrand } from "@/lib/data";
 import { avatarReady } from "@/lib/avatar";
 
@@ -16,7 +18,7 @@ export const maxDuration = 180;
 /** Mi perfil (decisión 96): foto, avatar con IA y modo de pantalla y sonido de los botones. */
 export default async function ProfilePage() {
   const user = await getCurrentUser();
-  const [look, brand] = await Promise.all([getMyLook(user.id), getMyOrgBrand(user.id)]);
+  const [look, brand, wa] = await Promise.all([getMyLook(user.id), getMyOrgBrand(user.id), myWhatsapp()]);
 
   return (
     <>
@@ -69,6 +71,18 @@ export default async function ProfilePage() {
           </div>
         </Card>
 
+        {wa.ready && (
+          <Card>
+            <h2 id="whatsapp" className="scroll-mt-6 font-display text-xl font-bold uppercase tracking-wide">Entrar con WhatsApp</h2>
+            <p className="mt-1 text-sm text-ink-muted">
+              Activa tu número una vez y el código para entrar a MANDO te llega por WhatsApp, sin buscar el correo.
+            </p>
+            <div className="mt-4">
+              <WhatsappActivate current={wa.current} suggested={wa.suggested} />
+            </div>
+          </Card>
+        )}
+
         <Card>
           <h2 className="font-display text-xl font-bold uppercase tracking-wide">Cómo ves MANDO</h2>
           <p className="mt-1 text-sm text-ink-muted">En los tres modos los números, letras y botones son grandes. Cambia al instante.</p>
@@ -87,4 +101,21 @@ export default async function ProfilePage() {
       </main>
     </>
   );
+}
+
+/** Mi número activado (el de la cuenta) y el que puso quien me invitó, si MANDO ya tiene WhatsApp. */
+async function myWhatsapp(): Promise<{ ready: boolean; current: string | null; suggested: string | null }> {
+  try {
+    const supabase = await createClient();
+    if (!supabase) return { ready: false, current: null, suggested: null };
+    const [{ data: ready }, { data: auth }, { data: invited }] = await Promise.all([
+      supabase.rpc("whatsapp_ready"),
+      supabase.auth.getUser(),
+      supabase.rpc("my_invited_phone"),
+    ]);
+    const phone = auth.user?.phone && auth.user.phone_confirmed_at ? auth.user.phone : null;
+    return { ready: ready === true, current: phone, suggested: typeof invited === "string" ? invited : null };
+  } catch {
+    return { ready: false, current: null, suggested: null };
+  }
 }
