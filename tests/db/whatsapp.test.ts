@@ -1,4 +1,4 @@
-// WhatsApp (pieza 50, decisión 158): la clave vive solo en la base, el código de ingreso sale con el hook de Supabase
+// WhatsApp (pieza 54, decisión 165): la clave vive solo en la base, el código de ingreso sale con el hook de Supabase
 // y las invitaciones pueden salir por WhatsApp. Cada prueba corre en una transacción que se deshace al final.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import pg from "pg";
@@ -150,9 +150,9 @@ describe("WhatsApp", () => {
     });
   });
 
-  it("el chequeo de piezas suma la 50", async () => {
+  it("el chequeo de piezas suma la 54", async () => {
     await scenario(async ({ asUser }) => {
-      const r = await asUser(USERS.backend)("select installed from public.mando_check() where piece = 50");
+      const r = await asUser(USERS.backend)("select installed from public.mando_check() where piece = 54");
       expect(r.rows[0].installed).toBe(true);
     });
   });

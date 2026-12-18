@@ -81,17 +81,17 @@ describe("Hoja de ruta viva: pedir, ver la vista previa y confirmar", () => {
       expect(preview.affected[0]).toMatchObject({ item_id: ITEM.sonido, is_target: true });
 
       const before = await one(admin, `select current_end from route_items where id = $1`, [ITEM.sonido]);
-      expect(new Date(before.current_end).toISOString()).toBe("2026-12-12T21:00:00.000Z"); // 16:00 Lima
+      expect(new Date(before.current_end).toISOString()).toBe("2030-12-12T21:00:00.000Z"); // 16:00 Lima
 
       await producer(`select public.confirm_change($1)`, [preview.request_id]);
       const after = await one(admin, `select current_end, planned_end from route_items where id = $1`, [ITEM.sonido]);
-      expect(new Date(after.current_end).toISOString()).toBe("2026-12-12T22:00:00.000Z"); // 17:00 Lima
-      expect(new Date(after.planned_end).toISOString()).toBe("2026-12-12T21:00:00.000Z"); // el plan publicado no cambia
+      expect(new Date(after.current_end).toISOString()).toBe("2030-12-12T22:00:00.000Z"); // 17:00 Lima
+      expect(new Date(after.planned_end).toISOString()).toBe("2030-12-12T21:00:00.000Z"); // el plan publicado no cambia
 
       // Aceptación 1: el cliente ve el cambio y su entrada de bitácora.
       const viewer = await asUser(USERS.viewer);
       const seen = await one(viewer, `select current_end from route_items where id = $1`, [ITEM.sonido]);
-      expect(new Date(seen.current_end).toISOString()).toBe("2026-12-12T22:00:00.000Z");
+      expect(new Date(seen.current_end).toISOString()).toBe("2030-12-12T22:00:00.000Z");
       const log = await one(viewer, `select summary from log_entries where kind = 'change_applied' order by id desc limit 1`);
       expect(log.summary).toContain("«Prueba de sonido»: 14:00 – 16:00 → 14:00 – 17:00");
     });
@@ -105,15 +105,15 @@ describe("Hoja de ruta viva: pedir, ver la vista previa y confirmar", () => {
       const ids = preview.affected.map((a: { item_id: string }) => a.item_id);
       expect(ids).toEqual([ITEM.sonido, ITEM.puertas, ITEM.show]);
       const unchanged = await one(admin, `select current_start from route_items where id = $1`, [ITEM.puertas]);
-      expect(new Date(unchanged.current_start).toISOString()).toBe("2026-12-12T23:30:00.000Z");
+      expect(new Date(unchanged.current_start).toISOString()).toBe("2030-12-12T23:30:00.000Z");
 
       await producer(`select public.confirm_change($1)`, [preview.request_id]);
       const rows = (await admin(`select id, current_start, current_end, status from route_items where id = any($1) order by current_start`, [
         [ITEM.puertas, ITEM.show],
       ])).rows;
       expect(rows.map((r) => [new Date(r.current_start).toISOString(), new Date(r.current_end).toISOString(), r.status])).toEqual([
-        ["2026-12-13T00:00:00.000Z", "2026-12-13T01:30:00.000Z", "moved"],
-        ["2026-12-13T01:30:00.000Z", "2026-12-13T04:30:00.000Z", "moved"],
+        ["2030-12-13T00:00:00.000Z", "2030-12-13T01:30:00.000Z", "moved"],
+        ["2030-12-13T01:30:00.000Z", "2030-12-13T04:30:00.000Z", "moved"],
       ]);
 
       const alerts = (await admin(`select rule_key, level, visible_to_viewer from alerts where rule_key is not null order by level, rule_key`)).rows;

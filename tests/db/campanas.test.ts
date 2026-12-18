@@ -71,7 +71,7 @@ describe("Campañas con varias fechas", () => {
       const dates = [
         { key_time: "2026-12-10T15:00:00Z", nombre: "Día 1" },
         { key_time: "2026-12-11T15:00:00Z", nombre: "Día 2", lugar: "Stand B" },
-        { key_time: "2026-12-12T15:00:00Z" },
+        { key_time: "2030-12-12T15:00:00Z" },
       ];
       const r = (await backend(CAMPAIGN, [ORG, SAMPLING, JSON.stringify(dates)])).rows[0].r;
       expect(r.events).toHaveLength(3);

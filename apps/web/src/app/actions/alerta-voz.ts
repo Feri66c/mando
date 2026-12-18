@@ -225,11 +225,11 @@ export async function liftAlert(alertId: string, explanation: string): Promise<L
     }
   }
 
-  const note = [String(explanation ?? "").trim(), reading && `La IA leyó la evidencia: ${reading}`].filter(Boolean).join(". ").slice(0, 800);
+  const note = [String(explanation ?? "").trim(), reading && `La IA de MANDO leyó la evidencia: ${reading}`].filter(Boolean).join(". ").slice(0, 800);
   const { error } = await supabase.rpc("resolve_alert", { p_alert: alertId, p_note: note || null });
   if (error) return { ok: false, error: clean(error) };
   refresh();
-  return { ok: true, message: reading ? `Alerta levantada. La IA leyó: ${reading}` : "Alerta levantada con evidencia. Quedó en la bitácora." };
+  return { ok: true, message: reading ? `Alerta levantada. La IA de MANDO leyó: ${reading}` : "Alerta levantada con evidencia. Quedó en la bitácora." };
 }
 
 /**
@@ -244,7 +244,7 @@ export async function suggestMomentQuestions(input: {
   if (!who.ok) return who;
   const name = input.name.trim().slice(0, 160);
   if (name.length < 3) return { ok: false, error: "Escribe primero el nombre del momento." };
-  if (!aiReady()) return { ok: false, error: "La IA no está conectada. Escribe las preguntas tú mismo." };
+  if (!aiReady()) return { ok: false, error: "La IA de MANDO no está conectada. Escribe las preguntas tú mismo." };
   try {
     const out = await askJson<{ preguntas: string[]; compromisos: string[] }>({
       system:
@@ -269,6 +269,6 @@ export async function suggestMomentQuestions(input: {
     const clean = (list: string[], max: number) => list.map((s) => String(s).trim()).filter(Boolean).slice(0, max).map((s) => s.slice(0, 200));
     return { ok: true, questions: clean(out.preguntas ?? [], 8), commitments: clean(out.compromisos ?? [], 5) };
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : "La IA no respondió. Escribe las preguntas tú mismo." };
+    return { ok: false, error: e instanceof Error ? e.message : "La IA de MANDO no respondió. Escribe las preguntas tú mismo." };
   }
 }

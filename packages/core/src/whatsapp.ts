@@ -1,4 +1,4 @@
-// WhatsApp (decisión 158): números en formato internacional. Perú por defecto.
+// WhatsApp (decisión 165): números en formato internacional. Perú por defecto.
 // Igual que public._whatsapp_phone en la base: «987 654 321» → «+51987654321».
 
 export function normalizePhone(input: string): string | null {

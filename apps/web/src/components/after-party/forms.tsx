@@ -536,6 +536,7 @@ export function SendReport({ eventId, ready }: { eventId: string; ready: boolean
 export function SettingsForm({
   orgId,
   enabled,
+  mode,
   currency,
   igvRate,
   autoApprove,
@@ -546,6 +547,8 @@ export function SettingsForm({
 }: {
   orgId: string;
   enabled: boolean;
+  /** Sin valor: la pieza 50 no está instalada y no hay modo que elegir. */
+  mode?: "fiesta" | "cierre";
   currency: string;
   igvRate: number;
   autoApprove: number;
@@ -562,9 +565,28 @@ export function SettingsForm({
         <input type="checkbox" name="enabled" value="si" defaultChecked={enabled} className="size-6" />
         <span>
           <span className="block font-semibold">After Party activo</span>
-          <span className="block text-sm text-ink-muted">Cada evento que cierres abre su After Party solo.</span>
+          <span className="block text-sm text-ink-muted">El productor general puede abrir el After Party de cada evento.</span>
         </span>
       </label>
+      {mode && (
+      <fieldset className="grid gap-2">
+        <legend className="mb-1 font-semibold">Qué es el After Party en tu productora</legend>
+        <label className="flex items-start gap-3 rounded-card bg-surface-100 p-4">
+          <input type="radio" name="mode" value="fiesta" defaultChecked={mode === "fiesta"} className="mt-1 size-5" />
+          <span>
+            <span className="block font-semibold">La fiesta del equipo</span>
+            <span className="block text-sm text-ink-muted">La reunión privada después del evento. La abres cuando quieras, invitas a quien quieras y las cuentas se reparten entre amigos. Sin comprobantes ni aprobaciones.</span>
+          </span>
+        </label>
+        <label className="flex items-start gap-3 rounded-card bg-surface-100 p-4">
+          <input type="radio" name="mode" value="cierre" defaultChecked={mode === "cierre"} className="mt-1 size-5" />
+          <span>
+            <span className="block font-semibold">El cierre de cuentas del evento</span>
+            <span className="block text-sm text-ink-muted">Se abre solo al cerrar el evento. Gastos con comprobante y aprobación, presupuesto contra real, proveedores e informe al cliente. Lo de abajo aplica a este modo.</span>
+          </span>
+        </label>
+      </fieldset>
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="text-sm">
           Moneda principal

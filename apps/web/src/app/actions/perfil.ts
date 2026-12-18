@@ -81,7 +81,7 @@ export async function setLookAction(input: { showAvatar?: boolean; mode?: string
   return { ok: true, error: null, message: "Guardado." };
 }
 
-// ---------- WhatsApp (decisión 158) ----------
+// ---------- WhatsApp (decisión 165) ----------
 
 export type WhatsappState = { step: "phone" | "code" | "done"; phone: string; error: string | null; message?: string };
 

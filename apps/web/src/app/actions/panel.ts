@@ -380,7 +380,7 @@ export async function inviteMember(_prev: PanelState, formData: FormData): Promi
       const sent = await mailInvitation({ email, name, title, eventName, inviter: by });
       if (sent) message = `Listo: le mandamos la invitación por correo a ${name} (${email}).`;
     }
-    // WhatsApp (decisión 158): si escribiste su número y MANDO tiene WhatsApp conectado, también sale por ahí.
+    // WhatsApp (decisión 165): si escribiste su número y MANDO tiene WhatsApp conectado, también sale por ahí.
     const invitationId = (data as { invitation_id?: string } | null)?.invitation_id;
     if (!joined && whatsapp && invitationId) {
       const h = await headers();

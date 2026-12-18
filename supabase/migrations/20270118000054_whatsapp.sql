@@ -1,4 +1,4 @@
--- Pieza 50 · WhatsApp (decisión 158): el código de ingreso y las invitaciones también llegan por WhatsApp.
+-- Pieza 54 · WhatsApp (decisión 165): el código de ingreso y las invitaciones también llegan por WhatsApp.
 --
 -- Cómo funciona:
 --   * Proveedor: la API oficial de WhatsApp de Meta (WhatsApp Cloud API), sin intermediarios.
@@ -272,7 +272,7 @@ $$;
 revoke execute on function public.my_invited_phone() from public, anon;
 grant execute on function public.my_invited_phone() to authenticated;
 
--- Chequeo de piezas: suma la 50
+-- Chequeo de piezas: suma la 54
 create or replace function public.mando_check()
 returns table (piece int, name text, installed boolean)
 language sql stable security definer set search_path = public as $$
@@ -326,7 +326,11 @@ language sql stable security definer set search_path = public as $$
     (47, 'App de iPhone',                     public._has_function('delete_my_account')),
     (48, 'After Party',                       to_regclass('public.expenses') is not null),
     (49, 'Revisión: archivos y avisos',      public._has_function('purge_events', 'after-party') and public._has_function('set_org_name')),
-    (50, 'WhatsApp',                          public._has_function('mando_whatsapp_code_hook'))
+    (50, 'After Party en modo fiesta',        to_regclass('public.party_items') is not null),
+    (51, 'After Party: plan de la fiesta',    to_regclass('public.party_votes') is not null),
+    (52, 'After Party: invitación con foto',  public._has_column('after_parties', 'invite_template')),
+    (53, 'La IA de MANDO en la bitácora',     public._has_function('record_document_review', 'la IA de MANDO')),
+    (54, 'WhatsApp',                          public._has_function('mando_whatsapp_code_hook'))
   ) as t(piece, name, installed)
   where t.piece not in (47, 48) or t.installed
   order by piece

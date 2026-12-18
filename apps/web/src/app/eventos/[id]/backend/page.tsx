@@ -51,6 +51,13 @@ export default async function BackendPage({ params }: { params: Promise<{ id: st
       <PageTitle>Backend</PageTitle>
       <p className="mb-3 mt-1 text-sm text-ink-muted">Desde aquí das instrucciones al productor e informas al cliente.</p>
       <Link
+        href={`/eventos/${id}/torre`}
+        className="mb-3 flex min-h-12 items-center justify-between gap-3 rounded-card border border-line px-4 text-sm font-semibold"
+      >
+        <span>Torre de control · el evento completo en una pantalla</span>
+        <span aria-hidden>→</span>
+      </Link>
+      <Link
         href={`/cliente/${id}`}
         className="mb-3 flex min-h-12 items-center justify-between gap-3 rounded-card border border-gold-300/60 px-4 text-sm font-semibold text-gold-300"
       >

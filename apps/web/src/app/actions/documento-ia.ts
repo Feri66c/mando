@@ -44,7 +44,7 @@ const VERDICTS = ["vigente", "sin_fecha", "vencido", "no_corresponde", "ilegible
  */
 export async function reviewRequirementDocument(requirementId: string): Promise<ReviewResult> {
   if (!UUID.test(requirementId)) return { reviewed: false };
-  if (!aiReady()) return { reviewed: false, note: "La revisión con IA no está activa todavía." };
+  if (!aiReady()) return { reviewed: false, note: "La revisión con la IA de MANDO no está activa todavía." };
   const supabase = await createClient();
   if (!supabase) return { reviewed: false };
   const { data: req } = await supabase
@@ -56,9 +56,9 @@ export async function reviewRequirementDocument(requirementId: string): Promise<
   const path = String(req.file_path);
   const ext = path.split(".").pop()?.toLowerCase() ?? "";
   const media = ext === "pdf" ? "application/pdf" : ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : ext === "jpg" || ext === "jpeg" ? "image/jpeg" : null;
-  if (!media) return { reviewed: false, note: "La IA revisa PDF y fotos; este archivo quedó sin revisión automática." };
+  if (!media) return { reviewed: false, note: "La IA de MANDO revisa PDF y fotos; este archivo quedó sin revisión automática." };
   const { data: blob } = await supabase.storage.from("evidences").download(path);
-  if (!blob || blob.size > MAX_BYTES) return { reviewed: false, note: "El archivo es muy pesado para la revisión con IA." };
+  if (!blob || blob.size > MAX_BYTES) return { reviewed: false, note: "El archivo es muy pesado para la revisión con la IA de MANDO." };
   const { data: ev } = await supabase.from("events").select("name, starts_at, timezone").eq("id", req.event_id).maybeSingle();
   const tz = String(ev?.timezone ?? "America/Lima");
   const today = formatDate(new Date().toISOString(), tz);
@@ -111,7 +111,7 @@ export async function reviewRequirementDocument(requirementId: string): Promise<
     return { reviewed: true, verdict, summary, expiresOn };
   } catch (e) {
     if (e instanceof AiUnavailable) return { reviewed: false, note: e.message };
-    return { reviewed: false, note: "La IA no pudo revisar el documento esta vez; quedó en el expediente bajo tu declaración jurada." };
+    return { reviewed: false, note: "La IA de MANDO no pudo revisar el documento esta vez; quedó en el expediente bajo tu declaración jurada." };
   }
 }
 

@@ -77,10 +77,10 @@ export function VoiceBrief({ onResult }: { onResult: (r: Extract<VoiceBriefResul
         </span>
         <span className="cuentame-texto">
           <span className="block font-display text-xl font-bold leading-tight">
-            {thinking ? "La IA está armando tu brief…" : listening ? "Te escucho… toca para terminar" : "Cuéntame tu brief"}
+            {thinking ? "La IA de MANDO está armando tu brief…" : listening ? "Te escucho… toca para terminar" : "Cuéntame tu brief"}
           </span>
           <span className="mt-0.5 block text-sm font-normal opacity-80">
-            {thinking ? "Ordena lo que dijiste y marca los componentes." : listening ? "Habla con calma: qué, dónde, con quién y qué llega de fuera." : "Toca y explícale a la IA tu evento, como se lo contarías a tu equipo."}
+            {thinking ? "Ordena lo que dijiste y marca los componentes." : listening ? "Habla con calma: qué, dónde, con quién y qué llega de fuera." : "Toca y explícale a la IA de MANDO tu evento, como se lo contarías a tu equipo."}
           </span>
         </span>
       </button>

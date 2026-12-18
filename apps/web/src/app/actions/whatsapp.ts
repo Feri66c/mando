@@ -1,6 +1,6 @@
 "use server";
 
-// «Panel → WhatsApp» (decisión 158): el backend conecta el WhatsApp de MANDO una sola vez.
+// «Panel → WhatsApp» (decisión 165): el backend conecta el WhatsApp de MANDO una sola vez.
 // La clave (token) de Meta se guarda en la base y nunca vuelve a la pantalla ni pasa por Vercel.
 
 import { refresh } from "next/cache";
@@ -20,7 +20,7 @@ export type WhatsappStatus = {
 
 function friendly(error: unknown): string {
   const message = error instanceof Error ? error.message : String((error as { message?: string })?.message ?? error);
-  if (/could not find the function|does not exist/i.test(message)) return "Falta instalar la pieza 50 (WhatsApp) en la base.";
+  if (/could not find the function|does not exist/i.test(message)) return "Falta instalar la pieza 54 (WhatsApp) en la base.";
   if (/fetch failed|network/i.test(message)) return "Sin conexión con el servidor. Intenta de nuevo.";
   return message || "Algo falló. Intenta de nuevo.";
 }

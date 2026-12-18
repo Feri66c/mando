@@ -9,7 +9,7 @@ export type SignInState = {
   email: string;
   /**
    * "email": pedir correo · "code": escribir el código · "password": entrar con contraseña ·
-   * "phone": pedir el WhatsApp · "phone-code": escribir el código que llegó por WhatsApp (decisión 158).
+   * "phone": pedir el WhatsApp · "phone-code": escribir el código que llegó por WhatsApp (decisión 165).
    */
   step: "email" | "code" | "password" | "phone" | "phone-code";
   notice?: string;

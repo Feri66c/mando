@@ -1,6 +1,6 @@
 "use client";
 
-// «Mi perfil» → WhatsApp (decisión 158): la persona activa su número una vez y desde ahí puede entrar con él.
+// «Mi perfil» → WhatsApp (decisión 165): la persona activa su número una vez y desde ahí puede entrar con él.
 
 import { useActionState } from "react";
 import { whatsappAction, type WhatsappState } from "@/app/actions/perfil";

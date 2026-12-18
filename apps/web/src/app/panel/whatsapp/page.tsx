@@ -20,7 +20,7 @@ function result(r: { note: string | null; status_code: number | null; error: str
   return `Meta lo rechazó (${r.status_code})${r.error ? `: ${r.error}` : ""}`;
 }
 
-/** WhatsApp de MANDO (decisión 158): conectar una vez, ver si los mensajes salen. Solo backend. */
+/** WhatsApp de MANDO (decisión 165): conectar una vez, ver si los mensajes salen. Solo backend. */
 export default async function WhatsappPage() {
   const user = await getCurrentUser();
   const orgs = await getAdminOrgs(user.id);

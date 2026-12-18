@@ -221,7 +221,7 @@ export async function buildBreakdownXlsx(d: BreakdownSheetInput): Promise<Buffer
   [
     "1   Elige el país en «Resumen»: moneda, impuesto y dólares cambian solos.",
     "2   En «Desglose» borra las filas que no van, corrige cantidades y escribe tu precio unitario.",
-    "3   Vuelve a subir este archivo en MANDO: la IA revisa lo que falta o no cuadra.",
+    "3   Vuelve a subir este archivo: la IA de MANDO revisa lo que falta o no cuadra.",
   ].forEach((t, k) => {
     cover.mergeCells(`B${19 + k}:E${19 + k}`);
     cover.getCell(`B${19 + k}`).value = t;
@@ -428,7 +428,7 @@ export async function addReviewSheet(data: ArrayBuffer, findings: ReviewFinding[
     const r = ws.addRow([TIPO[f.tipo] ?? f.tipo, f.item, f.mensaje, f.sugerencia]);
     r.alignment = { wrapText: true, vertical: "top" };
   }
-  if (!findings.length) ws.addRow(["", "", "La IA no encontró omisiones ni cosas que no cuadren.", ""]);
+  if (!findings.length) ws.addRow(["", "", "La IA de MANDO no encontró omisiones ni cosas que no cuadren.", ""]);
   // El archivo abre en la hoja de la revisión.
   wb.views = [{ x: 0, y: 0, width: 20000, height: 12000, firstSheet: 0, activeTab: wb.worksheets.indexOf(ws), visibility: "visible" }];
   return Buffer.from(await wb.xlsx.writeBuffer());

@@ -30,7 +30,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   );
 }
 
-/** ¿MANDO ya tiene WhatsApp conectado? Sin la pieza 50 o sin conexión, no se ofrece. */
+/** ¿MANDO ya tiene WhatsApp conectado? Sin la pieza 54 o sin conexión, no se ofrece. */
 async function whatsappReady(): Promise<boolean> {
   try {
     const supabase = await createClient();

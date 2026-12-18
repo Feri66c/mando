@@ -95,7 +95,7 @@ export async function findPlace(text: string, near = ""): Promise<FindPlaceResul
     return {
       ok: false,
       error: aiReady()
-        ? "No encontré ese lugar, ni en el mapa ni con la IA. Escribe el nombre con el distrito y la ciudad, pega el enlace de Google Maps o usa «Estoy aquí»."
+        ? "No encontré ese lugar, ni en el mapa ni con la IA de MANDO. Escribe el nombre con el distrito y la ciudad, pega el enlace de Google Maps o usa «Estoy aquí»."
         : "No encontré esa dirección en el mapa. Agrega el distrito y la ciudad, o pega el enlace de Google Maps.",
     };
   }
@@ -206,9 +206,9 @@ export async function analyzeAccess(input: { eventId?: string | null; address: s
       .map((l) => l.trim());
     sheet = normalizeZoneSheet({ ...out, fuentes: sources, verificada: Boolean(notes), generadaEl: new Date().toISOString(), punto: point });
   } catch (e) {
-    return { ok: false, error: e instanceof AiUnavailable ? e.message : e instanceof Error ? e.message : "La IA no pudo armar la ficha. Intenta de nuevo." };
+    return { ok: false, error: e instanceof AiUnavailable ? e.message : e instanceof Error ? e.message : "La IA de MANDO no pudo armar la ficha. Intenta de nuevo." };
   }
-  if (!sheet) return { ok: false, error: "La IA no encontró datos útiles de ese lugar. Revisa la dirección e intenta de nuevo." };
+  if (!sheet) return { ok: false, error: "La IA de MANDO no encontró datos útiles de ese lugar. Revisa la dirección e intenta de nuevo." };
 
   if (!input.eventId) return { ok: true, sheet, saved: false };
   const saved = await saveZoneSheet(input.eventId, sheet);

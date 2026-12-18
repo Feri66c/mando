@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Eyebrow, PanelShell } from "@/components/panel/kit";
-import { buttonGhost } from "@/components/operacion/ui";
-import { getAdminOrgs, getCurrentUser, getMyLook, getMyOrgBrand } from "@/lib/data";
-import { getApSettings } from "@/lib/after-party";
+import { buttonGhost, buttonSecondary } from "@/components/operacion/ui";
+import { getAdminOrgs, getCurrentUser, getMyEvents, getMyLook, getMyOrgBrand } from "@/lib/data";
+import { getApSettings, isFiestaInstalled } from "@/lib/after-party";
 import { SettingsForm } from "@/components/after-party/forms";
 
 export const metadata: Metadata = { title: "After Party" };
@@ -23,7 +23,10 @@ export default async function AfterPartySettingsPage() {
   const orgs = await getAdminOrgs(user.id);
   if (orgs.length === 0) redirect("/eventos");
   const org = orgs[0];
-  const [settings, brand, look] = await Promise.all([getApSettings(org.id), getMyOrgBrand(user.id), getMyLook(user.id)]);
+  const [settings, brand, look, fiestaReady, myEvents] = await Promise.all([getApSettings(org.id), getMyOrgBrand(user.id), getMyLook(user.id), isFiestaInstalled(), getMyEvents(user.id)]);
+  // Aquí solo se configura. La fiesta se arma dentro de cada evento: esta lista lleva directo.
+  const fiesta = fiestaReady && (settings?.enabled ?? false) && settings?.mode !== "cierre";
+  const mine = myEvents.filter((e) => e.role === "backend" && !e.archivedAt && !e.hiddenAt).slice(0, 8);
   return (
     <PanelShell userName={user.fullName} brand={brand} face={look.faceUrl}>
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -31,18 +34,43 @@ export default async function AfterPartySettingsPage() {
           <Eyebrow>{org.name} · PLUS</Eyebrow>
           <h1 className="mt-2 font-display text-3xl font-semibold leading-tight">MANDO After Party</h1>
           <p className="mt-2 max-w-xl text-ink-muted">
-            El cierre de cuentas de cada evento: se abre solo cuando el evento termina y se cierra cuando todo queda en cero y el cliente recibe su informe.
-            La marca es la de tu productora.
+            La reunión privada del equipo después del evento, con las cuentas claras entre todos. Si lo prefieres, puede ser el cierre de cuentas del evento,
+            con comprobantes e informe al cliente.
           </p>
         </div>
         <Link href="/panel" className={buttonGhost}>
           Volver al panel
         </Link>
       </div>
+      {fiesta && (
+        <div className="mt-6 max-w-2xl rounded-card border border-gold-500 bg-surface-100 p-4">
+          <p className="font-display text-lg font-semibold">La fiesta se arma dentro de cada evento</p>
+          <p className="mt-1 text-sm text-ink-muted">
+            Esta página solo guarda la configuración. Para abrir la fiesta, definir qué se arma, invitar y ver qué lleva cada uno, entra al After Party del evento.
+          </p>
+          {mine.length === 0 ? (
+            <p className="mt-3 text-sm">
+              Todavía no tienes eventos a tu cargo. Crea uno en el <Link href="/panel" className="underline underline-offset-4">panel</Link> y vuelve.
+            </p>
+          ) : (
+            <ul className="mt-3 grid gap-2">
+              {mine.map((e) => (
+                <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 rounded-card bg-surface-200 p-3">
+                  <span className="min-w-0 font-medium">{e.name}</span>
+                  <Link href={`/eventos/${e.id}/after-party`} className={buttonSecondary}>
+                    Ir a su After Party
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
       <div className="mt-6 max-w-2xl">
         <SettingsForm
           orgId={org.id}
           enabled={settings?.enabled ?? false}
+          mode={fiestaReady ? (settings?.mode === "cierre" ? "cierre" : "fiesta") : undefined}
           currency={settings?.currency ?? "PEN"}
           igvRate={Number(settings?.igv_rate ?? 0.18)}
           autoApprove={Number(settings?.auto_approve_below ?? 100)}

@@ -197,6 +197,7 @@ export async function saveApSettingsAction(_prev: ApState, fd: FormData): Promis
       p_org: text(fd, "org_id"),
       p: {
         enabled: text(fd, "enabled") === "si",
+        mode: text(fd, "mode") === "cierre" ? "cierre" : "fiesta",
         currency: text(fd, "currency") || "PEN",
         igv_rate: (num(fd, "igv") ?? 18) / 100,
         auto_approve_below: num(fd, "auto_approve_below") ?? 100,

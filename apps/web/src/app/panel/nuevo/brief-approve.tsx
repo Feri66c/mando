@@ -52,7 +52,7 @@ export function BriefApprove({
         <p className="bloque-titulo">Así quedó tu brief</p>
         <p className="mt-1 text-sm text-ink-muted">
           {result.source === "ia"
-            ? "La IA lo ordenó. Corrige lo que haga falta y apruébalo: recién entonces se crea el evento."
+            ? "La IA de MANDO lo ordenó. Corrige lo que haga falta y apruébalo: recién entonces se crea el evento."
             : "Revisa y ordena tu brief aquí. Al aprobarlo se puede crear el evento."}
         </p>
         {result.note && <p className="mt-1 text-sm text-ink-muted">{result.note}</p>}

@@ -75,7 +75,7 @@ export default async function EventLayout({ children, params }: { children: Reac
   const when = formatEventRange(event.startsAt, event.endsAt, event.timezone).split(" · ");
 
   return (
-    <div className="tema-operacion min-h-dvh pb-44" style={{ "--acento": eventLook.accent.color } as React.CSSProperties}>
+    <div className="tema-operacion piso-lectura min-h-dvh pb-44" style={{ "--acento": eventLook.accent.color } as React.CSSProperties}>
       <header className="cabecera-evento mx-auto max-w-2xl px-5 pb-3 pt-[max(1.1rem,env(safe-area-inset-top))]">
         <Portada color={eventLook.accent.color} url={eventLook.coverUrl} />
         <div className="flex items-center justify-between gap-3">

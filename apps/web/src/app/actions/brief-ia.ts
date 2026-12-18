@@ -34,7 +34,7 @@ async function backendEvent(eventId: string): Promise<EventInfo | string> {
   const user = await getCurrentUser();
   if (!user) return "Tu sesión terminó. Vuelve a ingresar.";
   const event = await getMyEvent(eventId, user.id);
-  if (!event || event.role !== "backend") return "Solo el productor general usa la IA en este evento.";
+  if (!event || event.role !== "backend") return "Solo el productor general usa la IA de MANDO en este evento.";
   return {
     id: event.id,
     name: event.name,
@@ -46,7 +46,7 @@ async function backendEvent(eventId: string): Promise<EventInfo | string> {
   };
 }
 
-const failure = (e: unknown) => (e instanceof Error ? e.message : "La IA no pudo responder. Intenta de nuevo.");
+const failure = (e: unknown) => (e instanceof Error ? e.message : "La IA de MANDO no pudo responder. Intenta de nuevo.");
 const today = () => formatDate(new Date().toISOString(), "America/Lima");
 const fileName = (s: string) => s.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 80) || "evento";
 const eventLine = (e: EventInfo) =>
@@ -121,7 +121,7 @@ async function loadAttachments(eventId: string): Promise<{ files: Attachment[]; 
     const media = ext === "pdf" ? "application/pdf" : ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : ext === "jpg" || ext === "jpeg" ? "image/jpeg" : null;
     if (!media) {
       // Los audios de referencia llegan a la IA por su nota (lo que dicen), no como archivo.
-      if (!/\.(mp3|m4a|aac|wav|ogg|oga|opus|webm|amr|caf)$/i.test(path)) skipped.push(`${name} (la IA lee PDF o fotos)`);
+      if (!/\.(mp3|m4a|aac|wav|ogg|oga|opus|webm|amr|caf)$/i.test(path)) skipped.push(`${name} (la IA de MANDO lee PDF o fotos)`);
       continue;
     }
     const { data: blob } = await supabase.storage.from("evidences").download(path);
@@ -130,7 +130,7 @@ async function loadAttachments(eventId: string): Promise<{ files: Attachment[]; 
       continue;
     }
     if (blob.size > DOC_MAX_BYTES || total + blob.size > DOCS_MAX_BYTES) {
-      skipped.push(`${name} (muy pesado para la IA)`);
+      skipped.push(`${name} (muy pesado para la IA de MANDO)`);
       continue;
     }
     total += blob.size;
@@ -488,7 +488,7 @@ export async function buildQuoteBreakdown(input: { eventId: string; brief: strin
       }),
     );
     const items = assignCodes(parts.flat());
-    if (items.length < 10) return { ok: false, error: "La IA devolvió muy pocos ítems. Intenta de nuevo." };
+    if (items.length < 10) return { ok: false, error: "La IA de MANDO devolvió muy pocos ítems. Intenta de nuevo." };
     const buffer = await buildBreakdownXlsx({
       eventName: ev.name,
       client: ev.client,
@@ -542,11 +542,11 @@ export async function reviewQuoteExcel(formData: FormData): Promise<ReviewResult
         `${eventLine(ev)}\n\n<brief>\n${brief || "(no llegó el brief)"}\n</brief>\n\n` +
         `<excel_actual>\n${current.slice(0, 250).map(line).join("\n")}\n</excel_actual>\n\n` +
         (diff
-          ? `Comparado con el desglose original de la IA:\n` +
+          ? `Comparado con el desglose original de la IA de MANDO:\n` +
             `<quitados>\n${diff.removed.map(line).join("\n") || "ninguno"}\n</quitados>\n` +
             `<cambiados>\n${diff.changed.map((c) => `${c.item.codigo} ${c.item.item}: de ${c.before.cantidad}×${c.before.dias} a ${c.after.cantidad}×${c.after.dias}`).join("\n") || "ninguno"}\n</cambiados>\n` +
             `<sumados>\n${diff.added.map(line).join("\n") || "ninguno"}\n</sumados>\n\n`
-          : "Este Excel no trae el original de la IA: revisa solo lo que tiene.\n\n") +
+          : "Este Excel no trae el original de la IA de MANDO: revisa solo lo que tiene.\n\n") +
         "Revisa el Excel como un productor general con experiencia, en función de lo que pide el brief y de lo que ya se recortó. Dime solo lo importante, hasta 25 hallazgos:\n" +
         "- «quitaste»: algo que se quitó y que el evento sí necesita (por ejemplo, los puntos de hidratación o el agua del staff).\n" +
         "- «cantidad»: una cantidad que no cuadra con el aforo, la potencia o la duración (por ejemplo, grupos electrógenos frente a los kW de audio, luces y pantallas).\n" +
@@ -670,7 +670,7 @@ export async function proposeRouteFromBrief(eventId: string): Promise<RoutePropo
         visible_cliente: i.visible_cliente !== false,
       }))
       .sort((a, b) => a.inicio_min - b.inicio_min);
-    if (items.length < 3) return { ok: false, error: "La IA devolvió muy pocas actividades. Intenta de nuevo." };
+    if (items.length < 3) return { ok: false, error: "La IA de MANDO devolvió muy pocas actividades. Intenta de nuevo." };
     return { ok: true, items };
   } catch (e) {
     return { ok: false, error: failure(e) };
